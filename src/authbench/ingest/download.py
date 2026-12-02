@@ -94,7 +94,7 @@ def _exclusive_lock(dest: Path) -> Iterator[None]:
         os.close(fd)
     except FileExistsError as exc:
         raise ConcurrentDownloadError(
-            f"{lock_path} already exists — another download of {dest.name} is likely in "
+            f"{lock_path} already exists: another download of {dest.name} is likely in "
             "progress. If you're sure that's not the case (e.g. a previous run crashed "
             "without cleaning up), delete the lock file and retry."
         ) from exc
@@ -128,7 +128,7 @@ def fetch_lanl_fence_token(
             f"{LANL_FENCE_BASE}/data-fence/token did not return a usable token for "
             f"{email!r}. Got {len(token)} characters starting with: {preview!r}. "
             "The data-use gate at https://csr.lanl.gov/data/cyber1/ has most likely "
-            "changed — open it in a browser, accept the form, and check the URL the "
+            "changed: open it in a browser, accept the form, and check the URL the "
             "download links point at."
         )
     return token
@@ -173,7 +173,7 @@ def _download_attempt(
         if response.status_code == 416:
             raise CorruptPartialDownloadError(
                 f"{dest.name}: server rejected resuming from byte {resume_from} (416 Range Not "
-                "Satisfiable) — the partial file is almost certainly larger than the real "
+                "Satisfiable): the partial file is almost certainly larger than the real "
                 "resource (e.g. from a previous concurrent/corrupted download). Delete "
                 f"{dest} and restart."
             )
@@ -192,7 +192,7 @@ def _download_attempt(
             if not match or int(match.group(1)) != resume_from:
                 logger.warning(
                     "%s: server returned 206 but Content-Range %r doesn't confirm resuming "
-                    "from byte %d — restarting this file from scratch.",
+                    "from byte %d; restarting this file from scratch.",
                     dest.name,
                     content_range,
                     resume_from,

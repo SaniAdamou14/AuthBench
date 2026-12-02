@@ -58,7 +58,7 @@ def verify_temporal_order(
         train_max = train.select(pl.col("time").max()).collect().item()
         test_min = test.select(pl.col("time").min()).collect().item()
         if train_max is None or test_min is None:
-            raise LeakageError("Train or test is empty — cannot verify temporal order.")
+            raise LeakageError("Train or test is empty: cannot verify temporal order.")
         if not (train_max < test_min):
             raise LeakageError(
                 f"Train/test leakage: train max time {train_max} >= test min time {test_min}."
@@ -70,7 +70,7 @@ def verify_temporal_order(
     test_min = test.select(pl.col("time").min()).collect().item()
 
     if train_max is None or val_min is None or val_max is None or test_min is None:
-        raise LeakageError("One of train/val/test is empty — cannot verify temporal order.")
+        raise LeakageError("One of train/val/test is empty: cannot verify temporal order.")
 
     if not (train_max < val_min):
         raise LeakageError(

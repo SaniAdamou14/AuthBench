@@ -155,7 +155,7 @@ class PairedBootstrap:
             logger.warning(
                 "%d resamples cannot resolve a p-value below %.5f, but Holm-Bonferroni over "
                 "%d pairs demands %.5f. Every comparison will come back non-significant by "
-                "arithmetic alone — indistinguishable from a real null result. Raise "
+                "arithmetic alone: indistinguishable from a real null result. Raise "
                 "eval.bootstrap.n_resamples to at least %d.",
                 self.n_resamples,
                 self.minimum_resolvable_p_value,
@@ -187,7 +187,7 @@ class PairedBootstrap:
                 "%d positive block(s) in the resampled split: a block bootstrap has "
                 "no block-level variation to draw on, so every pairwise p-value collapses "
                 "onto its own resolution floor (%.5f). All %d comparisons are reported as "
-                "not significant — the point estimates and intervals still stand, the "
+                "not significant; the point estimates and intervals still stand, the "
                 "significance verdict does not.",
                 self.n_campaign_blocks,
                 self.minimum_resolvable_p_value,

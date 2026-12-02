@@ -53,7 +53,7 @@ def test_every_demo_partition_contains_redteam_activity(partition: str) -> None:
 
     assert days_in_partition, (
         f"The demo sample has no red-team events in the {partition} partition "
-        f"(days {start}-{end}). Regenerate it with scripts/generate_demo_data.py — "
+        f"(days {start}-{end}). Regenerate it with scripts/generate_demo_data.py; "
         "an empty validation window silently reduces M1's weight calibration to a "
         "single arbitrary random draw."
     )

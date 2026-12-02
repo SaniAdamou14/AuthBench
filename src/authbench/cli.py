@@ -85,9 +85,7 @@ for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, "reconfigure"):
         _stream.reconfigure(encoding="utf-8", errors="replace")
 
-app = typer.Typer(
-    help="AuthBench — leak-free, alert-budget-constrained auth-log anomaly benchmark."
-)
+app = typer.Typer(help="AuthBench: leak-free, alert-budget-constrained auth-log anomaly benchmark.")
 data_app = typer.Typer(help="Data acquisition and conversion.")
 app.add_typer(data_app, name="data")
 
@@ -205,7 +203,7 @@ def data_download(
 
     outstanding = [k for k in wanted if k not in satisfied]
     if not outstanding:
-        console.print("[green]Nothing to download — every file matches its recorded SHA-256.[/]")
+        console.print("[green]Nothing to download: every file matches its recorded SHA-256.[/]")
         return
 
     if not email:
@@ -230,7 +228,7 @@ def data_download(
         )
         if expected is None:
             console.print(
-                f"  [yellow]No checksum recorded yet for '{key}' — add sha256.{key}: "
+                f"  [yellow]No checksum recorded yet for '{key}': add sha256.{key}: "
                 f"{result.sha256} to conf/dataset/{dataset}.yaml to verify future runs.[/]"
             )
 
@@ -281,8 +279,8 @@ def data_to_parquet(
     )
     if day_window is not None:
         console.print(
-            f"[yellow]Partial conversion: days {day_window[0]}–{day_window[1]} only. "
-            "Every number downstream describes that window, not the whole dataset — "
+            f"[yellow]Partial conversion: days {day_window[0]}-{day_window[1]} only. "
+            "Every number downstream describes that window, not the whole dataset; "
             "label it that way in anything you report.[/]"
         )
 
@@ -347,7 +345,7 @@ def preflight(
     ram_total = available_memory_bytes()
     ram_free = free_memory_bytes()
 
-    table = Table(title=f"Budget for {dataset} — {n_events:,} auth events")
+    table = Table(title=f"Budget for {dataset}: {n_events:,} auth events")
     table.add_column("Stage")
     table.add_column("Disk added", justify="right")
     table.add_column("Peak RAM", justify="right")
@@ -435,7 +433,7 @@ def demo(
     conf_dir: Path = typer.Option(Path("conf")),
     reports_dir: Path = typer.Option(
         Path("reports/demo"),
-        help="Where the demo writes its artifacts. The default is versioned in git — "
+        help="Where the demo writes its artifacts. The default is versioned in git; "
         "see reports/demo/RUN.md.",
     ),
 ) -> None:
@@ -575,7 +573,7 @@ def demo(
     )
 
     # Two tables, two claims: what a SOC gets at a budget, and figures comparable to the literature.
-    operational = Table(title="Operational — what an analyst at this budget actually gets")
+    operational = Table(title="Operational: what an analyst at this budget actually gets")
     operational.add_column("Model")
     operational.add_column("AUC-PR [95% CI]")
     for k in DEFAULT_BUDGETS:
@@ -584,7 +582,7 @@ def demo(
     operational.add_column("Budget→1st", justify="right")
     operational.add_column("TTD@100", justify="right")
 
-    comparable = Table(title="Literature-comparable — reported for placement, not for ranking")
+    comparable = Table(title="Literature-comparable: reported for placement, not for ranking")
     comparable.add_column("Model")
     comparable.add_column("ROC-AUC", justify="right")
     for k in DEFAULT_BUDGETS:
@@ -627,7 +625,7 @@ def demo(
             (
                 f"{curve.budget_for_first_detection:,}"
                 if curve.budget_for_first_detection is not None
-                else "—"
+                else "n/a"
             ),
             (
                 f"{ttd.median_delay_seconds / 60:.0f}min"
@@ -637,7 +635,7 @@ def demo(
         )
         comparable.add_row(
             name,
-            f"{evaluation.roc_auc:.4f}" if evaluation.roc_auc is not None else "—",
+            f"{evaluation.roc_auc:.4f}" if evaluation.roc_auc is not None else "n/a",
             *[f"{evaluation.precision_at_k_global[k]:.3f}" for k in DEFAULT_BUDGETS],
             *[f"{evaluation.recall_at_fixed_fpr.get(fpr, 0.0):.3f}" for fpr in DEMO_FPR_TARGETS],
         )
@@ -674,7 +672,7 @@ def demo(
         curves,
         reports_dir / "figures" / CAMPAIGN_RECALL_FIGURE,
         subtitle=(
-            f"Demo sample — {n_test_campaigns} campaign(s) in the test split of "
+            f"Demo sample: {n_test_campaigns} campaign(s) in the test split of "
             f"{label_report.n_campaigns} total, {test_feat.height:,} test events. "
             "Not a LANL result."
         ),
@@ -710,7 +708,7 @@ def demo(
         # Signals a test split thin on campaigns, which limits what every interval means.
         console.print(
             f"  ({bootstrap.n_degenerate_discarded} resamples drew no positive at all and "
-            f"were redrawn — {n_test_campaigns} campaign(s) in the test split.)"
+            f"were redrawn; {n_test_campaigns} campaign(s) in the test split.)"
         )
 
     elapsed = time.time() - t0

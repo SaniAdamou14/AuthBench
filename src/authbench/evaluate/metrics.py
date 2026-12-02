@@ -12,8 +12,8 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 
 ROC_AUC_WARNING = (
     "ROC-AUC is reported for literature comparability only. At this dataset's "
-    "positive rate, ROC-AUC stays high even for operationally useless models "
-    "— see docs/limitations.md. Do not use it to rank models."
+    "positive rate, ROC-AUC stays high even for operationally useless models; "
+    "see docs/limitations.md. Do not use it to rank models."
 )
 
 

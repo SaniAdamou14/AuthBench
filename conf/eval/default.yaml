@@ -35,7 +35,7 @@ roc_auc:
   warn: true
   warning_message: >-
     ROC-AUC is reported for literature comparability only. At a positive rate
-    near 1e-7, ROC-AUC stays high even for operationally useless models — see
+    near 1e-7, ROC-AUC stays high even for operationally useless models; see
     docs/limitations.md. Do not use it to rank models.
 # Positives ledger (evaluate/ledger.py): per-campaign detection budgets and their summaries.
 ledger:

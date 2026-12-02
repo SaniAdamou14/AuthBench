@@ -36,7 +36,7 @@ def test_each_lanl_partition_overlaps_the_red_teams_active_days(partition: str) 
         f"split.{partition} = [{low}, {high}] does not overlap the red team's active window "
         f"[{first_active}, {last_active}], so that partition would contain zero positives. "
         "This is what the first planned 0-29 / 30-39 / 40-57 split does to validation "
-        "and test. Pick a window inside the active range — see docs/scaling.md."
+        "and test. Pick a window inside the active range; see docs/scaling.md."
     )
 
 
@@ -53,7 +53,7 @@ def test_the_first_planned_split_is_recorded_as_unusable() -> None:
 
     assert empty == ["val_days", "test_days"], (
         "The first planned split leaves validation and test with no red-team events. If this "
-        "assertion changes, the dataset's measured active window did — recheck "
+        "assertion changes, the dataset's measured active window did; recheck "
         "conf/dataset/lanl.yaml against redteam.txt.gz before trusting any result."
     )
 

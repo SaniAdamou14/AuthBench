@@ -211,7 +211,7 @@ def to_parquet_partitioned(
             if source_is_time_ordered and block_min_day > days[1]:
                 report.stopped_early = True
                 logger.info(
-                    "Reached day %d, past the requested window %s — stopping early.",
+                    "Reached day %d, past the requested window %s: stopping early.",
                     block_min_day,
                     days,
                 )

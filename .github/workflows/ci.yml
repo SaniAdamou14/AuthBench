@@ -49,7 +49,7 @@ jobs:
       - name: Committed reference results must regenerate byte for byte
         run: |
           git diff --exit-code -- reports/demo/tables reports/demo/data_quality.json \
-            || { echo "::error::reports/demo/ drifted — a seeded run is no longer reproducible."; exit 1; }
+            || { echo "::error::reports/demo/ drifted: a seeded run is no longer reproducible."; exit 1; }
 
       - name: Report numbers, tables and figure must regenerate from the committed runs
         run: |

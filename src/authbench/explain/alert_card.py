@@ -21,7 +21,7 @@ class AlertCard:
 
     def render_markdown(self) -> str:
         lines = [
-            f"### Alert — event {self.event_id} (rank #{self.rank_in_day} today)",
+            f"### Alert: event {self.event_id} (rank #{self.rank_in_day} today)",
             f"- **User:** {self.src_user}",
             f"- **Source computer:** {self.src_computer}",
             f"- **Destination computer:** {self.dst_computer}",
