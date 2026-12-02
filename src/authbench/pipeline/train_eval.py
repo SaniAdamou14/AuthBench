@@ -43,6 +43,7 @@ from authbench.evaluate.summary import (
     pairwise_comparisons,
     score_column,
 )
+from authbench.evaluate.unseen import unseen_computers
 from authbench.features import MODEL_FEATURE_COLUMNS
 from authbench.models.base import DEFAULT_FIT_SAMPLE_SIZE, AnomalyScorer
 from authbench.models.classical import ECODScorer, HBOSScorer, IsolationForestScorer
@@ -427,6 +428,10 @@ def evaluate_regime(
     figures_dir.mkdir(parents=True, exist_ok=True)
     metrics_path.parent.mkdir(parents=True, exist_ok=True)
     budgets = list(cfg.eval.budgets)
+    # Read before any fit or score: which test events Euler sees through its unseen node.
+    (tables_dir / "unseen_computers.json").write_text(
+        json.dumps(unseen_computers(train, test), indent=2)
+    )
     models = build_model_catalog(
         fit_sample_size=int(cfg.runtime.fit_sample_size) or None,
         exclude=exclude_models,

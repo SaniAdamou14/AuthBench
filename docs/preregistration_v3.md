@@ -136,7 +136,10 @@ their code as it is.
 Any departure from this plan, including a corrected bug, is listed here with its date and reason
 before the v3 report is written, and repeated in the report.
 
-(none yet)
+- 2 December 2026, before the code freeze: C4 is computed by `train_eval` for each protocol and
+  regime (`unseen_computers.json`, module `evaluate/unseen.py`), not by a separate script. The
+  quantity is the one defined in C4; training nodes are those of the regime's training events,
+  the ones M5c is fitted on. No score is read.
 
 ## 9. AI use
 

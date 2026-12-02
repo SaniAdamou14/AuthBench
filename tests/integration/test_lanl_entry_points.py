@@ -77,10 +77,18 @@ def test_build_features_then_train_eval_agree(converted: Path, split: str) -> No
         "fit_variance.json",
         "bootstrap_sensitivity.json",
         "rolling_thresholds.json",
+        "unseen_computers.json",
     ):
         assert (tables / name).exists(), name
     sensitivity = json.loads((tables / "bootstrap_sensitivity.json").read_text())
     assert [r["scheme"]["benign"] for r in sensitivity] == ["independent", "fixed", "common"]
+    unseen = json.loads((tables / "unseen_computers.json").read_text())
+    assert (
+        unseen["n_test_events"]
+        == pl.read_parquet(
+            next((out / "processed" / "features").iterdir()) / "test" / "*.parquet"
+        ).height
+    )
     rolling = json.loads((tables / "rolling_thresholds.json").read_text())
     for records in rolling.values():
         # Four budgets, two windows, fixed and adaptive.
