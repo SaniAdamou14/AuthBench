@@ -247,7 +247,7 @@ def main(cfg: DictConfig) -> None:
         )
 
     processed_dir = Path(cfg.paths.processed_dir) / "features"
-    version = feature_store_version(cfg.features)
+    version = feature_store_version(cfg)
     version_dir = processed_dir / version
 
     # Scanned, not read: each step pulls only what it needs (a sampled fit, a day of scoring).
