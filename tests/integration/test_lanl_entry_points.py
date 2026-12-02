@@ -75,8 +75,11 @@ def test_build_features_then_train_eval_agree(converted: Path, split: str) -> No
         "day_sizes.csv",
         "budget_summary.json",
         "fit_variance.json",
+        "bootstrap_sensitivity.json",
     ):
         assert (tables / name).exists(), name
+    sensitivity = json.loads((tables / "bootstrap_sensitivity.json").read_text())
+    assert [r["scheme"]["benign"] for r in sensitivity] == ["independent", "fixed", "common"]
 
     (store,) = (out / "processed" / "features").iterdir()
     test = pl.read_parquet(store / "test" / "*.parquet")

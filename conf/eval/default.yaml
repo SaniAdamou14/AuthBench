@@ -12,6 +12,12 @@ bootstrap:
   block: account
   confidence: 0.95
   seed: 42
+  # Intervals and Holm verdicts again under other schemes (stats_tests.bootstrap_sensitivity):
+  # benign draws per model or held fixed, and block counts fixed in every resample.
+  sensitivity:
+    - {benign: independent}
+    - {benign: fixed}
+    - {stratified: true}
 
 # At most n_configs candidates per tunable model (M1, PCA, Isolation Forest, HBOS), its
 # default among them, chosen on validation AUC-PR; smaller grids give fewer.

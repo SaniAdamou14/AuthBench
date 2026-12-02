@@ -30,6 +30,7 @@ from authbench.evaluate.statistics import (
     alert_thresholds,
 )
 from authbench.evaluate.stats_tests import (
+    bootstrap_sensitivity,
     cluster_bootstrap,
     cluster_bootstrap_record,
     paired_campaign_bootstrap,
@@ -443,6 +444,20 @@ def evaluate_regime(
         seed=int(cfg.eval.bootstrap.seed),
         block_of=block_of,
     )
+    variants = OmegaConf.to_container(cfg.eval.bootstrap.get("sensitivity", []), resolve=True)
+    if variants:
+        assert isinstance(variants, list)
+        sensitivity = bootstrap_sensitivity(
+            statistics,
+            bootstrap,
+            [dict(v) for v in variants],
+            alpha=float(cfg.eval.pairwise_test.alpha),
+            n_resamples=int(cfg.eval.bootstrap.n_resamples),
+            confidence=float(cfg.eval.bootstrap.confidence),
+            seed=int(cfg.eval.bootstrap.seed),
+            block_of=block_of,
+        )
+        (tables_dir / "bootstrap_sensitivity.json").write_text(json.dumps(sensitivity, indent=2))
 
     by_user = cluster_bootstrap(
         statistics,
