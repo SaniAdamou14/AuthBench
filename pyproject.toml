@@ -43,8 +43,7 @@ all = ["authbench[classical,deep,graph,explain,dashboard,tracking,dev]"]
 [project.scripts]
 authbench = "authbench.cli:app"
 
-# CPU wheels everywhere: the deep models are sized to train on a CPU, and the
-# default Linux wheel would pull several GB of CUDA libraries into CI.
+# CPU wheels: the deep models train on CPU, and CUDA wheels would add gigabytes to CI.
 [tool.uv.sources]
 torch = [{ index = "pytorch-cpu" }]
 
@@ -68,17 +67,13 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "N"]
 # E501: line length is a formatter concern, not a lint error.
-# B008: typer.Option()/typer.Argument() as argument defaults is the documented,
-# idiomatic Typer pattern — not the mutable-default footgun B008 targets.
+# B008: typer.Option() defaults are Typer's documented pattern.
 ignore = ["E501", "B008"]
 
 [tool.mypy]
 python_version = "3.11"
 strict = true
-# numpy's ndarray is generic but nearly always used unparameterized in this
-# codebase (scores, feature matrices of varying dtype) — disabling just this
-# one strict sub-check avoids NDArray[Any] noise on every signature without
-# weakening any other strict guarantee.
+# ndarray is used unparameterised here; only this strict sub-check is disabled.
 disallow_any_generics = false
 ignore_missing_imports = true
 exclude = ["notebooks/"]

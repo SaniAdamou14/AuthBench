@@ -4,25 +4,17 @@ budgets: [10, 50, 100, 500]  # alerts/day
 fpr_targets: [1.0e-4, 1.0e-5]
 
 bootstrap:
-  # 2000, not 1000. A percentile bootstrap cannot report a p-value below
-  # 2/(R+1); Holm-Bonferroni over the catalog's 8 models (28 pairs) demands
-  # 0.05/28 = 0.00179. At R=1000 the floor is 0.00200 — above the threshold,
-  # so every comparison would come back non-significant by arithmetic and
-  # read exactly like a real null result. See
-  # `stats_tests.minimum_resamples_for_family`, which warns if this is ever
-  # set too low for the number of models actually in the catalog.
+  # The smallest p-value is 2/(R+1), so R must allow Holm over every pair
+  # (stats_tests.minimum_resamples_for_family warns when it does not).
   n_resamples: 10000
-  # The resampling block of the positives: `account` (every campaign of one
-  # account moves together; two campaigns of one account are not independent)
-  # or `campaign`. Benign events are singleton blocks either way. Events inside
-  # a campaign are anything but independent, so an event-level resample would
-  # understate variance; anything else here is rejected rather than ignored.
+  # Block of the positives: `account` (its campaigns move together) or `campaign`;
+  # benign events are singletons. Any other value is rejected.
   block: account
   confidence: 0.95
   seed: 42
 
-# Every tunable model (M1's rule weights, PCA, Isolation Forest, HBOS) gets the same
-# number of candidates, its default among them, chosen on validation AUC-PR.
+# At most n_configs candidates per tunable model (M1, PCA, Isolation Forest, HBOS), its
+# default among them, chosen on validation AUC-PR; smaller grids give fewer.
 tuning:
   n_configs: 20
   seed: 42
@@ -33,11 +25,7 @@ fit_variance:
   seeds: [42, 7, 13, 21, 99]
 
 pairwise_test:
-  # The only method: the comparisons reuse the bootstrap pass above, so the
-  # per-model CIs and the pairwise differences share one sampling
-  # distribution. The per-event permutation test was removed on 22 October
-  # 2026: it assumed events exchangeable, which campaigns are not, and it
-  # needed every event's score in memory.
+  # Reuses the bootstrap above, so intervals and pairwise tests share one resampling.
   method: paired_bootstrap
   alpha: 0.05
   correction: holm_bonferroni
