@@ -148,6 +148,9 @@ before the v3 report is written, and repeated in the report.
   The configurations with a vocabulary keep 0: every node has its own identifier there.
 - 3 December 2026: the power analysis of section 5 is computed (`scripts/power_analysis.py`,
   `reports/power/`) from the October 2026 ledgers; exploratory, as planned.
+- 3 December 2026: section 7 said the rehearsal takes about 20 minutes. From the October step
+  times (conversion 12 min, feature stores 24 and 30 min), it takes about one hour; the full run
+  then reuses its conversion (`REUSE_INTERIM=1`). Nothing else changes.
 
 ## 9. AI use
 
