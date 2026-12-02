@@ -303,6 +303,22 @@ class EulerScorer(BaseAnomalyScorer):
         store.flush()
         self._embeddings, self._first_snapshot = store, first
 
+    def __getstate__(self) -> dict[str, object]:
+        """Pickled with the store's file and shape, not its gigabytes: scoring processes reopen it."""
+        state = self.__dict__.copy()
+        store = state.pop("_embeddings")
+        state["_store"] = (str(store.filename), store.shape) if store is not None else None
+        return state
+
+    def __setstate__(self, state: dict[str, object]) -> None:
+        store = state.pop("_store")
+        self.__dict__.update(state)
+        self._embeddings = None
+        if isinstance(store, tuple):
+            path: str = store[0]
+            shape: tuple[int, ...] = tuple(store[1])
+            self._embeddings = np.memmap(path, dtype=np.float32, mode="r", shape=shape)
+
     def score(self, data: pl.LazyFrame) -> pl.Series:
         if self._embeddings is None:
             raise RuntimeError(f"{self.name} must be prepared on the timeline before scoring.")

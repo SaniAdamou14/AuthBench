@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import json
 import logging
+import multiprocessing
 import os
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -57,6 +59,8 @@ logger = logging.getLogger(__name__)
 
 #: Rows scored at once by the row-local models: bounds design-matrix memory, never changes a score.
 DEFAULT_SCORING_CHUNK_ROWS = 2_000_000
+#: Hydra's console format, for the logs of scoring processes, which Hydra does not configure.
+LOG_FORMAT = "[%(asctime)s][%(name)s][%(levelname)s] - %(message)s"
 
 # Descriptive keys of `conf/model/*.yaml` that are not constructor arguments.
 _MODEL_CONFIG_METADATA = frozenset({"name", "id", "family", "requires_labels"})
@@ -169,11 +173,13 @@ def score_split(
     alert_thresholds: dict[str, np.ndarray] | None = None,
     cluster_column: str | None = None,
     with_units: bool = False,
+    n_jobs: int = 1,
 ) -> tuple[dict[str, ModelStatistics], dict[str, str]]:
     """Score `test` by day into each model's statistics; return them and the skipped models.
 
     Positives are scored first, alone, and each day must reproduce their scores bit for bit. A model
-    out of memory is excluded with its reason. `names` labels models that share a class.
+    out of memory is excluded with its reason. `names` labels models that share a class. With
+    `n_jobs` > 1 each model is scored in its own process; a model's statistics never read another's.
     """
     labels = names or [m.name for m in models]
     not_row_local = [
@@ -183,6 +189,44 @@ def score_split(
     ]
     if not_row_local:
         raise ValueError(f"{not_row_local} are not row-local and cannot be scored by day.")
+    options = {
+        "budgets": budgets,
+        "top_k": top_k,
+        "chunk_rows": chunk_rows,
+        "alert_thresholds": alert_thresholds,
+        "cluster_column": cluster_column,
+        "with_units": with_units,
+    }
+    if n_jobs > 1 and len(models) > 1:
+        statistics: dict[str, ModelStatistics] = {}
+        skipped: dict[str, str] = {}
+        # Spawn, not fork: forking a process that runs Polars threads can deadlock.
+        context = multiprocessing.get_context("spawn")
+        with ProcessPoolExecutor(min(n_jobs, len(models)), mp_context=context) as pool:
+            jobs = [
+                pool.submit(_score_models, [model], test, [label], options)
+                for model, label in zip(models, labels, strict=True)
+            ]
+            for job in jobs:
+                part, part_skipped = job.result()
+                statistics.update(part)
+                skipped.update(part_skipped)
+        statistics = {label: statistics[label] for label in labels if label in statistics}
+    else:
+        statistics, skipped = _score_models(models, test, labels, options)
+    if not statistics:
+        raise RuntimeError("Every model failed to score; there is nothing to report.")
+    return statistics, skipped
+
+
+def _score_models(
+    models: list[AnomalyScorer], test: pl.LazyFrame, labels: list[str], options: dict[str, Any]
+) -> tuple[dict[str, ModelStatistics], dict[str, str]]:
+    """`score_split` in this process; an empty result if every model failed."""
+    budgets, top_k = options["budgets"], options["top_k"]
+    chunk_rows, cluster_column = options["chunk_rows"], options["cluster_column"]
+    if not logging.getLogger().handlers:
+        logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
     skipped: dict[str, str] = {}
     positives = test.filter(pl.col("is_malicious")).collect()
     positive_scores = positives.select(
@@ -203,9 +247,9 @@ def score_split(
         {label: score_column(label) for label in active},
         budgets=budgets,
         top_k=top_k,
-        alert_thresholds=alert_thresholds,
+        alert_thresholds=options["alert_thresholds"],
         cluster_column=cluster_column,
-        with_units=with_units,
+        with_units=options["with_units"],
     )
     days = test.select(pl.col("day").unique().sort()).collect().to_series().to_list()
     for day in days:
@@ -220,19 +264,28 @@ def score_split(
                 accumulator.drop(label)
                 del active[label]
         accumulator.add_day(frame.select(EVAL_COLUMNS), scores)
-        logger.info("Scored day %s: %d events, %d models.", day, frame.height, len(active))
+        logger.info(
+            "Scored day %s: %d events, %d models (%s).",
+            day,
+            frame.height,
+            len(active),
+            ", ".join(active),
+        )
         del frame
-    if not active:
-        raise RuntimeError("Every model failed to score; there is nothing to report.")
-    return accumulator.finish(), skipped
+    return (accumulator.finish() if active else {}), skipped
 
 
 def calibrate_alert_thresholds(
-    models: list[AnomalyScorer], calibration: pl.LazyFrame, budgets: list[int]
+    models: list[AnomalyScorer],
+    calibration: pl.LazyFrame,
+    budgets: list[int],
+    n_jobs: int = 1,
 ) -> dict[str, np.ndarray]:
     """Per model, thresholds giving each budget's daily alerts on `calibration` (label-free)."""
     n_days = int(calibration.select(pl.col("day").n_unique()).collect().item())
-    stats, _ = score_split(models, calibration, budgets=[1], top_k=max(budgets) * n_days)
+    stats, _ = score_split(
+        models, calibration, budgets=[1], top_k=max(budgets) * n_days, n_jobs=n_jobs
+    )
     return {name: alert_thresholds(s, budgets) for name, s in stats.items()}
 
 
@@ -356,7 +409,10 @@ def evaluate_regime(
         prepare = getattr(model, "prepare", None)
         if prepare is not None:
             prepare(timeline or [train, test])
-    thresholds = calibrate_alert_thresholds(models, val if val is not None else train, budgets)
+    n_jobs = int(cfg.runtime.get("scoring_jobs", 1))
+    thresholds = calibrate_alert_thresholds(
+        models, val if val is not None else train, budgets, n_jobs=n_jobs
+    )
     statistics, skipped = score_split(
         models,
         test,
@@ -365,9 +421,12 @@ def evaluate_regime(
         alert_thresholds=thresholds,
         cluster_column="src_user",
         with_units=True,
+        n_jobs=n_jobs,
     )
     if fit_variance_seeds:
-        variance = fit_variance(models, train, test, seeds=fit_variance_seeds, budgets=budgets)
+        variance = fit_variance(
+            models, train, test, seeds=fit_variance_seeds, budgets=budgets, n_jobs=n_jobs
+        )
         (tables_dir / "fit_variance.json").write_text(json.dumps(variance, indent=2))
     model_names = list(statistics)
     if skipped:

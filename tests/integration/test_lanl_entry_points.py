@@ -57,6 +57,8 @@ def _run(base: Path, split: str) -> Path:
     if split == "harmonised":
         # Its test runs to LANL's last hour; the demo log holds days 0 to 11.
         overrides.append("split.test_hours=[41,288]")
+        # The LANL run scores in several processes: exercised here through Hydra.
+        overrides.append("runtime.scoring_jobs=2")
     with initialize_config_dir(config_dir=str(CONF_DIR), version_base=None):
         cfg = compose(config_name="config", overrides=overrides)
     build_features.main(cfg)

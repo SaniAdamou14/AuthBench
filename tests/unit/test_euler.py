@@ -122,3 +122,18 @@ def test_a_vocabulary_gives_a_node_first_seen_after_training_its_own_identifier(
     assert "C77" not in shared._nodes
     assert own._nodes["C77"] < len(own._nodes)
     assert np.isfinite(own.score(later.lazy()).to_numpy()).all()
+
+
+def test_a_prepared_model_pickles_its_embedding_store_as_a_path() -> None:
+    """Scoring processes receive the model pickled: the store must travel as its file, not a copy."""
+    import pickle
+    from pathlib import Path
+
+    model, _, test = _fitted()
+    assert model._embeddings is not None
+    copy = pickle.loads(pickle.dumps(model))
+    assert isinstance(copy._embeddings, np.memmap)
+    assert Path(copy._embeddings.filename) == Path(model._embeddings.filename)
+    np.testing.assert_array_equal(
+        copy.score(test.lazy()).to_numpy(), model.score(test.lazy()).to_numpy()
+    )

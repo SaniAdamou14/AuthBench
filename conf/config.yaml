@@ -23,8 +23,8 @@ mlflow:
   experiment_name: authbench
 
 runtime:
-  max_rss_gb: 8.0
-  n_workers: 8
+  # Processes scoring the test split, one model each; results are identical for any value.
+  scoring_jobs: 1
   # Rows the vector-space models (M2b, M3a, M3b) are fitted on; every event is still scored.
   # 0 means no limit.
   fit_sample_size: 5_000_000

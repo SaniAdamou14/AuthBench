@@ -209,6 +209,7 @@ def fit_variance(
     *,
     seeds: list[int],
     budgets: list[int],
+    n_jobs: int = 1,
 ) -> dict[str, dict[str, Any]]:
     """Each seeded model refitted with every seed, its configuration fixed, and scored on test.
 
@@ -227,7 +228,9 @@ def fit_variance(
             labels.append(f"{model.name}@{seed}")
     if not variants:
         return {}
-    stats, skipped = score_split(variants, test, budgets=budgets, top_k=max(budgets), names=labels)
+    stats, skipped = score_split(
+        variants, test, budgets=budgets, top_k=max(budgets), names=labels, n_jobs=n_jobs
+    )
     result: dict[str, dict[str, Any]] = {}
     for model in seeded:
         runs = []
