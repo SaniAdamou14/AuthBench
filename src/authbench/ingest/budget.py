@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from authbench.features import MODEL_FEATURE_COLUMNS
 from authbench.ingest.download import free_space_bytes
 
 # --- Measured sizes ---------------------------------------------------------
@@ -24,7 +25,7 @@ INTERIM_PARQUET_BYTES_PER_EVENT = 6.9
 FEATURE_STORE_BYTES_PER_EVENT = 25.4
 
 #: Columns in `features.MODEL_FEATURE_COLUMNS`, as float64, in RAM.
-MODEL_MATRIX_BYTES_PER_EVENT = 21 * 8
+MODEL_MATRIX_BYTES_PER_EVENT = len(MODEL_FEATURE_COLUMNS) * 8
 
 #: Peak RSS of day-by-day featurisation per event of the largest day, carried state included.
 #: Measured on LANL (remote LogOn, days 0-2); carried state grows, so a long run sits above it.
