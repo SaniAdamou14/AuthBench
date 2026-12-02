@@ -8,7 +8,8 @@
 # hour, for the cost line (default 0.4431, the Hetzner CCX43 price quoted when the run was
 # planned); SCORING_JOBS, processes scoring each protocol (default 4); REHEARSAL=1, a short run
 # on two test days with few resamples, no fidelity check and no authors' code, to measure time
-# and memory before the full run.
+# and memory before the full run; REUSE_INTERIM=1, keep the conversion a previous run on this
+# machine made and logged, instead of converting the 58 days again.
 #
 #   AUTHBENCH_LANL_EMAIL=you@example.org bash scripts/run_lanl.sh
 #
@@ -68,7 +69,11 @@ else
     : "${AUTHBENCH_LANL_EMAIL:?set AUTHBENCH_LANL_EMAIL to the address the LANL data-use form requires}"
     step download uv run authbench data download --dataset lanl
 fi
-step convert uv run authbench data to-parquet data/raw/auth.txt.gz --out-dir data/interim/auth --dataset lanl --overwrite
+if [[ "${REUSE_INTERIM:-0}" == 1 && -d data/interim/auth ]]; then
+    log "conversion reused: data/interim/auth from an earlier run on this machine (see its convert.log)"
+else
+    step convert uv run authbench data to-parquet data/raw/auth.txt.gz --out-dir data/interim/auth --dataset lanl --overwrite
+fi
 
 protocol() {
     local split="$1"
