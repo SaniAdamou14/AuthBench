@@ -426,7 +426,13 @@ def evaluate_regime(
     )
     if fit_variance_seeds:
         variance = fit_variance(
-            models, train, test, seeds=fit_variance_seeds, budgets=budgets, n_jobs=n_jobs
+            models,
+            train,
+            test,
+            seeds=fit_variance_seeds,
+            budgets=budgets,
+            n_jobs=n_jobs,
+            timeline=timeline,
         )
         (tables_dir / "fit_variance.json").write_text(json.dumps(variance, indent=2))
     model_names = list(statistics)

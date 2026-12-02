@@ -108,3 +108,37 @@ def test_fit_variance_reports_every_seed_of_every_seeded_model() -> None:
         assert summary["auc_pr"]["min"] <= summary["auc_pr"]["max"]
     # A forest grown with another seed is another forest.
     assert len({r["auc_pr"] for r in variance["M3a_iforest"]["runs"]}) > 1
+
+
+def test_fit_variance_covers_the_autoencoders_and_euler_from_their_configuration(
+    tmp_path: object,
+) -> None:
+    """Seeded too: initial weights, batches, negatives. Euler variants keep their own store."""
+    pytest.importorskip("torch")
+    from pathlib import Path
+
+    from authbench.pipeline.train_eval import build_model_catalog
+    from authbench.pipeline.tuning import SEEDED, fit_variance, reseed
+
+    frame = _featurized()
+    catalog = build_model_catalog(
+        fit_sample_size=None, deep_models=True, euler=True, cache_dir=str(tmp_path)
+    )
+    models = [m for m in catalog if m.name in ("M4a_autoencoder", "M4b_vae", "M5c_euler")]
+    assert {m.name for m in models} <= set(SEEDED)
+    for model in models:
+        model.fit(frame.lazy())
+        prepare = getattr(model, "prepare", None)
+        if prepare is not None:
+            prepare([frame.lazy()])
+    euler = next(m for m in models if m.name == "M5c_euler")
+    copy = reseed(euler, 7)
+    assert (type(copy), copy.seed, copy.unknown_alpha) == (type(euler), 7, euler.unknown_alpha)
+    assert Path(copy.cache_dir) != Path(euler.cache_dir)
+    before = euler.score(frame.lazy()).to_numpy()
+    variance = fit_variance(
+        models, frame.lazy(), frame.lazy(), seeds=[42, 7], budgets=[1, 5], timeline=[frame.lazy()]
+    )
+    assert set(variance) == {"M4a_autoencoder", "M4b_vae", "M5c_euler"}
+    # Refitting seed 42 must not overwrite the reported model's store.
+    np.testing.assert_array_equal(euler.score(frame.lazy()).to_numpy(), before)

@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import zlib
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -107,7 +108,13 @@ SEEDED = (
     "M3a_iforest",
     "M3b_ecod",
     "M3b_hbos",
+    "M4a_autoencoder",
+    "M4b_vae",
+    "M5c_euler",
 )
+
+#: Untuned seeded models, rebuilt from their `conf/model/` file with another seed.
+_FROM_CONFIG = {"M4a_autoencoder": "ae", "M4b_vae": "vae", "M5c_euler": "euler"}
 
 
 def reseed(model: AnomalyScorer, seed: int) -> AnomalyScorer:
@@ -124,6 +131,20 @@ def reseed(model: AnomalyScorer, seed: int) -> AnomalyScorer:
         return copy
     if isinstance(model, ECODScorer):
         return ECODScorer(model.feature_cols, fit_sample_size=model.fit_sample_size, seed=seed)
+    if model.name in _FROM_CONFIG:
+        from authbench.pipeline.train_eval import _model_params
+
+        params = {**_model_params(_FROM_CONFIG[model.name]), "seed": seed}
+        if model.name == "M5c_euler":
+            cache = getattr(model, "cache_dir", None)
+            # Its own store: seed 42 would otherwise overwrite the reported model's.
+            params["cache_dir"] = str(Path(cache) / "fit_variance") if cache else None
+            return type(model)(**params)
+        return type(model)(  # type: ignore[call-arg]
+            model.feature_cols,  # type: ignore[attr-defined]
+            fit_sample_size=model.fit_sample_size,  # type: ignore[attr-defined]
+            **params,
+        )
     return _variant(model, _config_of(model), seed)
 
 
@@ -210,6 +231,7 @@ def fit_variance(
     seeds: list[int],
     budgets: list[int],
     n_jobs: int = 1,
+    timeline: list[pl.LazyFrame] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Each seeded model refitted with every seed, its configuration fixed, and scored on test.
 
@@ -224,6 +246,9 @@ def fit_variance(
         for seed in seeds:
             variant = reseed(model, seed)
             variant.fit(train)
+            prepare = getattr(variant, "prepare", None)
+            if prepare is not None:
+                prepare(timeline or [train, test])
             variants.append(variant)
             labels.append(f"{model.name}@{seed}")
     if not variants:
