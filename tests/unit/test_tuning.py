@@ -142,3 +142,13 @@ def test_fit_variance_covers_the_autoencoders_and_euler_from_their_configuration
     assert set(variance) == {"M4a_autoencoder", "M4b_vae", "M5c_euler"}
     # Refitting seed 42 must not overwrite the reported model's store.
     np.testing.assert_array_equal(euler.score(frame.lazy()).to_numpy(), before)
+
+
+def test_tuning_in_two_processes_chooses_and_scores_as_in_one() -> None:
+    frame = _featurized()
+    one, records_one = tune_and_fit(_catalog(), frame.lazy(), frame.lazy(), n_configs=3, seed=1)
+    two, records_two = tune_and_fit(
+        _catalog(), frame.lazy(), frame.lazy(), n_configs=3, seed=1, n_jobs=2
+    )
+    assert [r.to_dict() for r in records_two] == [r.to_dict() for r in records_one]
+    assert [m.name for m in two] == [m.name for m in one]

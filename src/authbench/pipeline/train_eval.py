@@ -150,12 +150,13 @@ def fit_models(
     *,
     n_configs: int = 20,
     seed: int = 42,
+    n_jobs: int = 1,
 ) -> tuple[list[AnomalyScorer], list[TuningRecord]]:
     """Fit every model on train; each tunable one picks among `n_configs` candidates on validation.
 
     Without a validation partition nothing is tuned and no label is read (`pipeline.tuning`).
     """
-    return tune_and_fit(models, train, val, n_configs=n_configs, seed=seed)
+    return tune_and_fit(models, train, val, n_configs=n_configs, seed=seed, n_jobs=n_jobs)
 
 
 def _score(model: AnomalyScorer, frame: pl.DataFrame, chunk_rows: int) -> np.ndarray:
@@ -447,6 +448,7 @@ def evaluate_regime(
         val,
         n_configs=int(tuning_cfg.get("n_configs", 20)),
         seed=int(tuning_cfg.get("seed", 42)),
+        n_jobs=int(cfg.runtime.get("scoring_jobs", 1)),
     )
     (tables_dir / "tuning.json").write_text(json.dumps([r.to_dict() for r in tuning], indent=2))
     for model in models:

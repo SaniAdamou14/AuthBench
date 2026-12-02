@@ -183,6 +183,7 @@ def tune_and_fit(
     *,
     n_configs: int,
     seed: int,
+    n_jobs: int = 1,
 ) -> tuple[list[AnomalyScorer], list[TuningRecord]]:
     """Fit every model; with validation, keep each tunable model's best of `n_configs`."""
     from authbench.pipeline.train_eval import score_split
@@ -204,7 +205,9 @@ def tune_and_fit(
         rng = np.random.default_rng([seed, zlib.crc32(model.name.encode())])
         variants, configs = _candidates(model, train, n_configs, rng)
         labels = [f"{model.name}#{i}" for i in range(len(variants))]
-        stats, skipped = score_split(variants, val, budgets=[1], top_k=1, names=labels)
+        stats, skipped = score_split(
+            variants, val, budgets=[1], top_k=1, names=labels, n_jobs=n_jobs
+        )
         scores = [
             average_precision(stats[label]) if label not in skipped else float("-inf")
             for label in labels
