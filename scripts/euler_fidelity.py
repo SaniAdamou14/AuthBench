@@ -8,10 +8,11 @@ Configurations, one `euler_fidelity_<config>.json` each, per seed with mean and 
 
 - `ntlm`: the authors' loader keeps only auth.txt lines containing "NTLM" and skips self-loops
   (loaders/split.py, load_lanl.py); the paper does not say so, but its table V counts imply it.
-  Every red-team edge is NTLM.
-- `ntlm_vocabulary`: also every timeline node its own identifier, negatives sampled among all.
+  Every red-team edge is NTLM. M5c's settings, its unseen node trained as in conf/model/euler.yaml.
+- `ntlm_vocabulary`: also every timeline node its own identifier, negatives sampled among all;
+  no node is unseen, so none stands in for one.
 - `ntlm_code`: also their code's learning rate and patience (run.py: 0.005 and 5; paper: 10).
-- `all`: every event, self-loops included: the graph AuthBench's M5c sees.
+- `all`: every event, self-loops included: the graph AuthBench's M5c sees, with M5c's settings.
 
 Not reproduced: their test snapshots start at the first red-team event (t=150885), not on
 30-minute multiples.
@@ -38,6 +39,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 from authbench.models.euler import EulerScorer, snapshot_edges
 from authbench.parse.clean import clean_redteam
 from authbench.parse.schema import RAW_REDTEAM_COLUMNS
+from authbench.pipeline.train_eval import _model_params
 
 PUBLISHED = {"auc": 0.9906, "ap": 0.0155}
 DAY = 86_400
@@ -58,15 +60,17 @@ EVENTS = {
     "ntlm": "NTLM authentications only, self-loops dropped (the authors' loader)",
     "all": "every authentication event, self-loops included (AuthBench's graph)",
 }
+# M5c's word-dropout rate, from its configuration: the checks without a vocabulary are of M5c.
+M5C_UNKNOWN_ALPHA = float(_model_params("euler")["unknown_alpha"])
 CONFIGS: dict[str, dict[str, Any]] = {
-    "ntlm": {"events": "ntlm", "vocabulary": False, "params": {}},
+    "ntlm": {"events": "ntlm", "vocabulary": False, "params": {"unknown_alpha": M5C_UNKNOWN_ALPHA}},
     "ntlm_vocabulary": {"events": "ntlm", "vocabulary": True, "params": {}},
     "ntlm_code": {
         "events": "ntlm",
         "vocabulary": True,
         "params": {"learning_rate": 0.005, "patience": 5},
     },
-    "all": {"events": "all", "vocabulary": False, "params": {}},
+    "all": {"events": "all", "vocabulary": False, "params": {"unknown_alpha": M5C_UNKNOWN_ALPHA}},
 }
 
 
