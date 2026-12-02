@@ -140,6 +140,14 @@ before the v3 report is written, and repeated in the report.
   regime (`unseen_computers.json`, module `evaluate/unseen.py`), not by a separate script. The
   quantity is the one defined in C4; training nodes are those of the regime's training events,
   the ones M5c is fitted on. No score is read.
+- 3 December 2026, before the code freeze: tuning candidates are scored in parallel processes;
+  the chosen candidates and their validation AUC-PR are identical to sequential scoring (tested).
+- 3 December 2026, before the code freeze: the fidelity check's `ntlm` and `all` configurations
+  now use M5c's word-dropout rate (alpha 0.25, read from `conf/model/euler.yaml`); they used the
+  class default (0), that is, the v2 behaviour, so they would not have checked M5c as configured.
+  The configurations with a vocabulary keep 0: every node has its own identifier there.
+- 3 December 2026: the power analysis of section 5 is computed (`scripts/power_analysis.py`,
+  `reports/power/`) from the October 2026 ledgers; exploratory, as planned.
 
 ## 9. AI use
 
