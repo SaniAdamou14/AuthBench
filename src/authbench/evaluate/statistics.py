@@ -1,19 +1,7 @@
-"""Sufficient statistics of a scored split, accumulated one day at a time.
+"""Sufficient statistics of a scored split, accumulated one day at a time to bound memory.
 
-Every metric this benchmark reports depends on the scores only through the
-positives: each positive's rank in its own day's alert queue (with its tie bounds
-and its rank with ties broken against the model), how many benign events of the whole split score
-above it and level with it, and, per day, the tie at each budget and the
-best-ranked events. `SplitAccumulator` computes these from one day of scores at
-a time, so evaluating a split needs the memory of its largest day rather than of
-the split. The positives' scores are given up front, from scoring the few
-hundred positive rows on their own, and every day checks that it reproduces
-them bit for bit; that holds because every model in the catalog is row-local to
-the last bit (`tests/unit/test_row_locality.py`).
-
-`tests/unit/test_statistics.py` checks every derived metric against its
-whole-frame definition in `evaluate.budget`, `evaluate.campaign`,
-`evaluate.ledger` and scikit-learn.
+Models must be row-local: each day must reproduce bit for bit the positives' scores given up front
+(`tests/unit/test_row_locality.py`); `tests/unit/test_statistics.py` checks every derived metric.
 """
 
 from __future__ import annotations
@@ -40,12 +28,9 @@ class ModelStatistics:
     """What one model's scores on a split reduce to, for every reported metric."""
 
     model_name: str
-    #: One row per positive in (day, time, event_id) order: `POSITIVE_KEYS`, `score`, the queue
-    #: `rank` in its day, the tie bounds `rank_best` and `rank_worst`, and the rank with ties
-    #: broken against the model (`rank_against`).
+    #: One row per positive in (day, time, event_id) order: keys, `score` and `RANK_COLUMNS`.
     positives: pl.DataFrame
-    #: Distinct positive scores, descending, and the benign events of the split strictly above
-    #: and exactly level with each.
+    #: Distinct positive scores, descending, and the benign events above and level with each.
     thresholds: np.ndarray
     benign_above: np.ndarray
     benign_level: np.ndarray
@@ -57,12 +42,10 @@ class ModelStatistics:
     top: pl.DataFrame
     min_distinct_scores_in_a_day: int
     largest_tie_fraction_in_a_day: float
-    #: Fixed alert thresholds, one per budget, and the events at or above each, per day in
-    #: `day_sizes` order. Empty when no threshold was given.
+    #: Fixed thresholds, one per budget, and the events at or above each per day; may be empty.
     alert_thresholds: np.ndarray = field(default_factory=lambda: np.empty(0))
     alerts_per_day: np.ndarray = field(default_factory=lambda: np.empty((0, 0), dtype=np.int64))
-    #: With a cluster column: each positive's cluster, and the benign events per
-    #: (cluster, benign bin) as parallel arrays; bins as in `stats_tests.benign_bins`.
+    #: With a cluster column: each positive's cluster and benign counts per (cluster, benign bin).
     n_clusters: int = 0
     positive_cluster: np.ndarray = field(default_factory=lambda: np.empty(0, dtype=np.int64))
     benign_cluster_bins: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None
@@ -100,8 +83,7 @@ class _Day:
     positive_index: np.ndarray
     number: int
     cluster: np.ndarray | None
-    #: Per unit: events sorted by unit, the start of each unit in that order, each event's
-    #: unit, and each unit's order among equally scored units (first event time, then key).
+    #: Per unit: event order by unit, unit starts, each event's unit, each unit's tie order.
     units: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]]
 
 
@@ -136,11 +118,9 @@ class SplitAccumulator:
         cluster_column: str | None = None,
         with_units: bool = False,
     ) -> None:
-        """`positives`: every malicious event of the split, with `POSITIVE_KEYS` and each model's score.
+        """`positives`: the split's malicious events, with `POSITIVE_KEYS` and each model's score.
 
-        `alert_thresholds` gives each model fixed thresholds whose daily alert volume is counted.
-        `cluster_column` (in `positives` and in every day) groups events for the cluster bootstrap.
-        `with_units` ranks edge-hours and user-days as well as events (`UNITS`).
+        `cluster_column` must be in `positives` and in every day.
         """
         if positives["campaign_id"].null_count():
             raise ValueError(
@@ -232,7 +212,7 @@ class SplitAccumulator:
         self._models.pop(name, None)
 
     def add_day(self, frame: pl.DataFrame, scores: dict[str, np.ndarray]) -> None:
-        """One day's `event_id`, `time`, `day` and `is_malicious`, and each model's scores in row order."""
+        """Add one day (`event_id`, `time`, `day`, `is_malicious`) and its scores in row order."""
         days = frame["day"].unique().to_list()
         if len(days) != 1:
             raise ValueError(f"add_day takes exactly one day, got {sorted(days)}.")
@@ -482,11 +462,10 @@ def positive_weight_by_group(stats: ModelStatistics, weights: np.ndarray) -> np.
 
 
 def weighted_average_precision(tp_by_group: np.ndarray, fp_at_or_above: np.ndarray) -> np.ndarray:
-    """Average precision per row, from the positive weight at each threshold and the benign weight at or above it.
+    """AP per row from the positive weight at each threshold and the benign weight at or above it.
 
-    The sum over thresholds of recall gained times precision, as scikit-learn computes it; a
-    threshold with no benign event between it and the next changes nothing, so the positives'
-    distinct scores are the only thresholds that count. NaN where no positive has weight.
+    Recall gained times precision, summed as in scikit-learn over the positives' distinct scores
+    (the only thresholds that change it); NaN where no positive has weight.
     """
     tp = np.cumsum(tp_by_group, axis=1)
     total = tp[:, -1:] if tp.shape[1] else np.zeros((tp.shape[0], 1))
@@ -498,7 +477,7 @@ def weighted_average_precision(tp_by_group: np.ndarray, fp_at_or_above: np.ndarr
 
 
 def average_precision(stats: ModelStatistics, *, campaign_weighted: bool = False) -> float:
-    """AUC-PR; `campaign_weighted` gives each positive weight 1/|its campaign| (benign events keep 1)."""
+    """AUC-PR; `campaign_weighted` weights each positive 1/|its campaign| (benign events keep 1)."""
     if not stats.positives.height:
         return 0.0
     weights = np.ones(stats.positives.height)
@@ -512,7 +491,7 @@ def average_precision(stats: ModelStatistics, *, campaign_weighted: bool = False
 
 
 def roc_auc(stats: ModelStatistics) -> float | None:
-    """Probability a positive outscores a benign event, ties counting one half; None without both."""
+    """P(a positive outscores a benign event), ties counting one half; None without both classes."""
     n_positives, n_benign = stats.positives.height, stats.n_benign
     if not n_positives or not n_benign:
         return None
@@ -559,7 +538,7 @@ def _campaign_recall(positives: pl.DataFrame, rank_column: str, k: int) -> float
 
 
 def budget_curve(stats: ModelStatistics, budgets: list[int]) -> BudgetCurve:
-    """Event and campaign recall at each daily budget, the tie bracket, exposure and first detection."""
+    """Event and campaign recall per daily budget, tie bracket, exposure and first detection."""
     positives = stats.positives
     n = positives.height
     return BudgetCurve(
@@ -597,8 +576,7 @@ def time_to_detection(stats: ModelStatistics, k: int) -> TimeToDetectionResult:
 def alert_thresholds(stats: ModelStatistics, budgets: list[int]) -> np.ndarray:
     """Per budget k, the score at or above which this split had k alerts a day on average.
 
-    Read from the split's first events in queue order, which must hold k times the number of
-    days; `-inf` when the split has fewer events than that (every event is then an alert).
+    Needs the split's first k * n_days events in queue order; `-inf` when the split has fewer.
     """
     n_days = stats.day_sizes.height
     scores = stats.top["score"].to_numpy()

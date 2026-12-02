@@ -1,11 +1,4 @@
-"""The alert-budget metrics — the project's central register, and until now the
-one with no unit test of its own.
-
-The cases here are the ones that were silently wrong: a tie at the budget
-threshold decided by whatever order the frame happened to arrive in, and a
-column of zeros that could not distinguish a model which missed by one rank
-from one which missed by nine million.
-"""
+"""Alert-budget metrics: arrival-order ties, tie brackets and exposure, first-detection budget."""
 
 from __future__ import annotations
 
@@ -43,13 +36,7 @@ def _tied_day(n_benign: int = 5) -> pl.DataFrame:
 
 
 def test_a_tie_is_broken_by_arrival_order_not_by_frame_order() -> None:
-    """The bug this module was carrying.
-
-    With every score equal, the old implementation ranked by row position, so
-    the answer depended on how the caller happened to have sorted the frame —
-    and after `compute_f4` that sort is `(src_user, time)`, i.e. alphabetical
-    by user. Shuffling the rows must not move the metric.
-    """
+    """Ties are broken by arrival, so reordering the frame's rows does not move the metric."""
     frame = _tied_day()
     shuffled = frame.sample(fraction=1.0, shuffle=True, seed=7)
     reversed_ = frame.reverse()
@@ -64,9 +51,7 @@ def test_a_tie_is_broken_by_arrival_order_not_by_frame_order() -> None:
 
 
 def test_the_queue_order_is_arrival_order() -> None:
-    """Six events tied, the malicious one last to arrive. A budget of 3 takes
-    the first three by time, so it misses; a budget of 6 takes everything.
-    """
+    """Six tied events, the malicious one last to arrive: budget 3 misses it, budget 6 takes it."""
     frame = _tied_day()
 
     assert campaign_recall_at_budget(frame, "score", 3) == 0.0
@@ -74,9 +59,7 @@ def test_the_queue_order_is_arrival_order() -> None:
 
 
 def test_the_bracket_reports_what_the_tie_could_have_done() -> None:
-    """The reported 0.0 above is one of two possible answers, and the bracket
-    has to say so: break the same tie the other way and recall is 1.0.
-    """
+    """The bracket spans both outcomes of the tie: recall 0.0 one way, 1.0 the other."""
     low, high = campaign_recall_bracket(_tied_day(), "score", 3)
 
     assert low == 0.0
@@ -84,10 +67,7 @@ def test_the_bracket_reports_what_the_tie_could_have_done() -> None:
 
 
 def test_a_continuous_score_has_no_bracket_to_report() -> None:
-    """A model whose scores are all distinct leaves the tie-break nothing to
-    decide, and the bracket must collapse onto the point estimate rather than
-    manufacturing an interval.
-    """
+    """With all scores distinct, the bracket collapses onto the point estimate."""
     frame = _tied_day().with_columns(
         pl.Series("score", [0.9, 0.8, 0.7, 0.6, 0.5, 0.4]),
     )
@@ -97,11 +77,7 @@ def test_a_continuous_score_has_no_bracket_to_report() -> None:
 
 
 def test_the_best_case_tie_break_spends_one_slot_per_campaign() -> None:
-    """Two slots, and a tie group holding three events of campaign 1 and one of
-    campaign 2. Taking two events of campaign 1 detects one campaign; taking
-    one of each detects two, which is what the upper end of the bracket must
-    find.
-    """
+    """With two tied slots, the upper end takes one event of each campaign, not two of one."""
     frame = pl.DataFrame(
         {
             "event_id": [0, 1, 2, 3, 4, 5],
@@ -188,9 +164,7 @@ def test_tie_exposure_counts_the_slots_and_the_contenders() -> None:
 
 
 def test_a_tie_that_fits_inside_the_budget_is_not_contested() -> None:
-    """Six tied events and a budget of ten: every one of them is alerted
-    whatever the ordering, so there is nothing for a tie-break to decide.
-    """
+    """Six tied events within a budget of ten are all alerted: the tie is not contested."""
     exposure = tie_exposure(_tied_day(), "score", 10)
 
     assert exposure.n_contenders == 0
@@ -219,16 +193,12 @@ def _two_days() -> pl.DataFrame:
 
 
 def test_budget_for_first_detection_is_the_best_rank_any_campaign_reaches() -> None:
-    """Campaign 2 sits at rank 2 of its day, campaign 1 at rank 3 of its own.
-    The smallest budget that catches anything is therefore 2.
-    """
+    """Campaigns at ranks 2 and 3 of their days give a first-detection budget of 2."""
     assert budget_for_first_detection(_two_days(), "score") == 2
 
 
 def test_budget_for_first_detection_agrees_with_sweeping_every_budget() -> None:
-    """The point of computing it in one pass is that it must equal what a sweep
-    would find. Asserted rather than assumed.
-    """
+    """The one-pass first-detection budget equals what a sweep over budgets finds."""
     frame = _two_days()
     minimum = budget_for_first_detection(frame, "score")
     assert minimum is not None
@@ -251,14 +221,7 @@ def test_budget_for_first_detection_is_none_without_campaigns() -> None:
 
 
 def test_a_campaign_ranked_last_still_gets_a_finite_budget() -> None:
-    """`None` must mean "nothing to detect", never "never detected".
-
-    A rank is bounded by the size of its own day, so a model that ranks the
-    attack dead last still has a budget at which it would be caught — an
-    absurd one, which is exactly the information a saturated recall row
-    destroys. Reporting `None` here would collapse "missed by everything" back
-    into the same bucket as "no campaign in the split".
-    """
+    """A campaign ranked last still gets a finite budget; `None` means only "nothing to detect"."""
     frame = _two_days().with_columns(
         # The malicious events now carry the two lowest scores in their days.
         pl.Series("score", [0.9, 0.8, 0.01, 0.7, 0.9, 0.02, 0.8, 0.7])
@@ -270,10 +233,7 @@ def test_a_campaign_ranked_last_still_gets_a_finite_budget() -> None:
 
 @pytest.mark.parametrize("budget", [1, 2, 3, 4])
 def test_recall_never_leaves_its_own_bracket(budget: int) -> None:
-    """The reported point estimate is one achievable tie-break among others, so
-    it has to lie inside the bracket at every budget — otherwise the bracket is
-    not bracketing the thing it is printed next to.
-    """
+    """The point estimate, one achievable tie order, lies inside the bracket at every budget."""
     frame = _tied_day()
     low, high = campaign_recall_bracket(frame, "score", budget)
     point = campaign_recall_at_budget(frame, "score", budget)

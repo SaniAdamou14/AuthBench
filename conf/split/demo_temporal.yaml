@@ -1,6 +1,4 @@
-# Matches conf/dataset/demo.yaml's 14-day period with the same 30/40/58-style
-# proportions as the real LANL split: ~52% train, ~17%
-# val, ~31% test.
+# Demo's 14 days split about 52% train, 17% validation, 31% test.
 name: demo_temporal
 mode: temporal
 history: window

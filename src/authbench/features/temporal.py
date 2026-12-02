@@ -1,11 +1,7 @@
-"""F4 — temporal features.
+"""F4: temporal features.
 
-LANL time has no timezone or calendar date: it is a raw second counter
-starting at epoch 1. "Hour of day" only exists modulo 86 400, and the
-day/night boundary is not assumed — it is calibrated empirically from the
-activity trough, and that calibration must be fit on the
-training split only, never on the full dataset, or it silently leaks the
-val/test distribution into a "fixed" feature.
+LANL time is a raw second counter, so hour of day is time modulo 86 400; the night window is
+calibrated from the activity trough on the training split only, to avoid leakage.
 """
 
 from __future__ import annotations
@@ -39,11 +35,7 @@ class NightWindow:
 def calibrate_night_window(
     train_events: pl.LazyFrame, *, width_hours: int = 6, n_buckets: int = 96
 ) -> NightWindow:
-    """Find the contiguous `width_hours` window of lowest event volume,
-    calibrated on `train_events` only. Never call this on
-    val or test data — that would be exactly the kind of "assumed, not
-    calibrated" leakage this module exists to prevent.
-    """
+    """The contiguous `width_hours` window of lowest event volume; call on training data only."""
     bucket_seconds = SECONDS_PER_DAY // n_buckets
     counts = (
         train_events.with_columns(
@@ -72,7 +64,7 @@ def calibrate_night_window(
 
 
 def with_hour_angles(events: pl.LazyFrame, night_window: NightWindow) -> pl.LazyFrame:
-    """Row-local part of F4: hour on the unit circle, night flag, and the `_angle` the profile reads."""
+    """Row-local F4: hour on the unit circle, night flag, and the `_angle` the profile reads."""
     return (
         events.with_columns((pl.col("time") % SECONDS_PER_DAY).alias("_second_of_day"))
         .with_columns(((pl.col("_second_of_day") / SECONDS_PER_DAY) * TWO_PI).alias("_angle"))
@@ -85,15 +77,10 @@ def with_hour_angles(events: pl.LazyFrame, night_window: NightWindow) -> pl.Lazy
 
 
 def profile_columns() -> list[pl.Expr]:
-    """F4 columns from a user's prior circular sums, previous time and previous destination.
-
-    Expects `_angle`, `_cum_sin_prior`, `_cum_cos_prior`, `_prev_time_same_user` and
-    `_prev_dst_same_user`; shared by `compute_f4` and the day-by-day path so both compute
-    the same expressions.
-    """
+    """F4 profile columns from the `_*_prior` and `_prev_*_same_user` helpers (both paths)."""
     profile_angle = pl.arctan2("_cum_sin_prior", "_cum_cos_prior")
     return [
-        # 0.0 for a user's first event is a known bias: it is the most typical value (docs/limitations.md).
+        # 0.0 (the most typical value) for a first event is a known bias (docs/limitations.md).
         ((pl.col("_angle") - profile_angle + math.pi) % TWO_PI - math.pi)
         .abs()
         .fill_null(0.0)
@@ -101,7 +88,7 @@ def profile_columns() -> list[pl.Expr]:
         ((pl.col("time") - pl.col("_prev_time_same_user")) / 3600.0)
         .fill_null(float("inf"))
         .alias("hours_since_prev_event_same_user"),
-        # The user's previous event ended on this event's source: the hop of a lateral chain (R7).
+        # The user's previous destination is this event's source: a lateral-chain hop (R7).
         (pl.col("_prev_dst_same_user").cast(pl.Utf8) == pl.col("src_computer").cast(pl.Utf8))
         .fill_null(False)
         .alias("prev_dst_is_src"),
@@ -119,9 +106,7 @@ PROFILE_HELPERS = [
 
 
 def compute_f4(events: pl.LazyFrame, night_window: NightWindow) -> pl.LazyFrame:
-    """Add cyclical hour encoding, per-user circular-mean time-of-day deviation
-    (causal, expanding), inter-event delay, previous-hop flag and the calibrated night flag.
-    """
+    """Add cyclic hour, causal per-user hour deviation, inter-event delay, hop and night flags."""
     with_angle = with_hour_angles(events, night_window)
     by_user = sort_for_causal(with_angle, "src_user", "time")
     with_profile = by_user.with_columns(

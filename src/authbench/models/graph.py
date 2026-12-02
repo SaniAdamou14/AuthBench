@@ -1,12 +1,7 @@
-"""M5 — graph-based anomaly scores (`authbench[graph]` extra).
+"""M5: graph-based anomaly scores (`authbench[graph]` extra).
 
-M5a scores the node2vec embedding of the acting user (from
-`features.graph.attach_graph_features`, rebuilt per trailing 7-day window —
-never on the full period) with an Isolation Forest. This is the model that
-answers RQ3: does the graph carry signal independent of F2/F3?
-
-M5b (GNN link prediction) is optional and is stubbed with a clear `NotImplementedError`
-rather than a fake implementation — an honest gap beats a decorative one.
+M5a: Isolation Forest on the user's node2vec embedding from the trailing-window graph (RQ3).
+M5b (GNN link prediction) is optional and not implemented.
 """
 
 from __future__ import annotations
@@ -18,9 +13,7 @@ from authbench.models.base import BaseAnomalyScorer
 
 
 class Node2VecIsolationForestScorer(BaseAnomalyScorer):
-    """M5a — Isolation Forest over the per-event node2vec embedding of the
-    acting user's node in that day's trailing-window authentication graph.
-    """
+    """M5a: Isolation Forest on the acting user's node2vec embedding in the day's trailing graph."""
 
     name = "M5a_node2vec_iforest"
     requires_labels = False
@@ -48,12 +41,7 @@ class Node2VecIsolationForestScorer(BaseAnomalyScorer):
 
 
 class GNNLinkPredictionScorer(BaseAnomalyScorer):
-    """M5b — GNN-based link prediction (optional).
-
-    Not implemented. Left as a clearly-marked gap
-    rather than a shallow implementation that would misrepresent M5b as
-    measured when it is not.
-    """
+    """M5b: GNN link prediction (optional); not implemented, so never reported as measured."""
 
     name = "M5b_gnn_link_prediction"
     requires_labels = False

@@ -316,8 +316,9 @@ data-use form e-mail is redacted from `machine/console_logs/download.log`.
 
 ## Review round 2 (added 23 October 2026)
 
-Four independent reviewers read the report built on this run
-([`../../paper/review_round2/`](../../paper/review_round2/)). Corrections to how the files of
+Four simulated reviews, produced by an AI system (Claude) and not by human experts, read the
+report built on this run ([`../../paper/simulated_reviews/round2/`](../../paper/simulated_reviews/round2/)).
+Corrections to how the files of
 this directory should be read, all recomputed from them by `scripts/paper_assets.py`:
 
 - **Random-ranking probabilities.** `random_ranking_at_least_as_good` in

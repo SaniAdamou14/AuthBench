@@ -1,16 +1,7 @@
-"""Equal hyperparameter budgets, chosen on validation by one criterion for every model.
+"""Equal hyperparameter budgets: each tunable model keeps its best of `n_configs` on validation.
 
-The published runs tuned one model: M1's rule weights, by 200 draws scored on validation
-labels, while every other model kept its library defaults. That asymmetry favoured M1.
-Here every model with something to choose gets the same budget of `n_configs`
-candidates, always including its default, and keeps the one with the highest AUC-PR on
-validation: M1 its rule weights, PCA its retained variance, Isolation Forest its forest
-size and sample, HBOS its bins and tolerance. Validation is scored by day, like the test
-split, so tuning costs no more memory than evaluation.
-
-Without a validation partition nothing is tuned and no label is read. Models with no
-hyperparameter (M0, M2a, M2c, ECOD, M1u) are fitted once; the autoencoders are not tuned,
-and the report says so.
+Candidates always include the default; the criterion is AUC-PR. Without validation nothing is
+tuned and no label is read; models with no hyperparameter, and the autoencoders, are fitted once.
 """
 
 from __future__ import annotations
@@ -172,7 +163,7 @@ def tune_and_fit(
     n_configs: int,
     seed: int,
 ) -> tuple[list[AnomalyScorer], list[TuningRecord]]:
-    """Fit every model; with validation, keep each tunable model's best of `n_configs` candidates."""
+    """Fit every model; with validation, keep each tunable model's best of `n_configs`."""
     from authbench.pipeline.train_eval import score_split
 
     if val is not None and int(val.select(pl.col("is_malicious").sum()).collect().item()) == 0:
@@ -221,8 +212,7 @@ def fit_variance(
 ) -> dict[str, dict[str, Any]]:
     """Each seeded model refitted with every seed, its configuration fixed, and scored on test.
 
-    The spread is the variance the fit itself adds, which no bootstrap over the test split sees:
-    a forest grown again, another fitting sample, another normalisation sample for M1.
+    The spread is the variance the fit itself adds, which no bootstrap over the test split sees.
     """
     from authbench.evaluate.statistics import budget_curve
     from authbench.pipeline.train_eval import score_split

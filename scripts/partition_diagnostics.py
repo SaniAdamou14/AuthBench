@@ -1,12 +1,8 @@
-"""Diagnostics of a labelled test partition that the run outputs do not carry.
+"""Test-partition diagnostics the run outputs do not carry, written to `diagnostics.json`.
 
-Reads the labelled checkpoints `build_features` writes under `data/interim/` and
-writes `diagnostics.json` next to the run's outputs: new (user, destination)
-pairs per day within the window read, red-team events at the first second of
-their pair, machine-account share, and campaigns truncated at the partition
-boundary. Needs the checkpoints of the run being described: the whole-window
-`build_features` that produced the wider-window run wrote them; the day-by-day one
-(22 October 2026) writes only partition days and no longer does.
+New (user, destination) pairs per day, red-team events at their pair's first second, machine
+share, campaigns cut at the partition end. Needs the labelled `data/interim/` checkpoints of the
+whole-window `build_features` (wider-window run); the day-by-day one does not write them.
 """
 
 from __future__ import annotations

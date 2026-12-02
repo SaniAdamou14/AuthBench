@@ -1,16 +1,7 @@
-"""DVC `train_eval` stage: feature store -> fitted models -> evaluation tables/figures.
+"""DVC `train_eval` stage: feature store -> fitted models -> evaluation tables and figures.
 
-Trains the dependency-light catalog (M0 floors, M1 rules, M2 stats, M3
-classical) end to end and writes the comparison tables. The autoencoders
-(M4a, M4b) join the same catalog, scored under the same protocol, when
-`runtime.deep_models` is true and the `deep` extra is installed; they are off
-by default so the stage still runs on a machine without PyTorch. M4c and M5
-need the F6/F5 feature families, which the feature store does not carry yet.
-
-The test split is scored one day at a time and each day is folded into the
-sufficient statistics of `evaluate.statistics`, so memory is bounded by the
-largest day whatever the length of the split. The positives are scored first,
-on their own; every model is row-local to the last bit, and each day checks it.
+Autoencoders (M4a, M4b) join only with `runtime.deep_models` and the `deep` extra. Test is scored by
+day into sufficient statistics (memory bounded by the largest day), positives first.
 """
 
 from __future__ import annotations
@@ -64,23 +55,13 @@ from authbench.split.temporal import verify_temporal_order
 
 logger = logging.getLogger(__name__)
 
-#: Rows scored at once by the row-local models.
-#:
-#: Peak memory for the design matrix is this times 21 float64 columns times the
-#: estimators' copy factor — about 1 GB at two million rows, and independent of
-#: how large the split is. Lower it on a smaller machine; it cannot change any
-#: score, only how many are computed at a time.
+#: Rows scored at once by the row-local models: bounds design-matrix memory, never changes a score.
 DEFAULT_SCORING_CHUNK_ROWS = 2_000_000
 
 # Descriptive keys of `conf/model/*.yaml` that are not constructor arguments.
 _MODEL_CONFIG_METADATA = frozenset({"name", "id", "family", "requires_labels"})
 
-# The design matrix is `features.MODEL_FEATURE_COLUMNS`, shared with
-# `authbench demo`. It used to be redeclared here, and the two copies had
-# drifted: this stage was fitting M2b/M3a/M3b on 14 columns while the demo
-# used 21, silently dropping every F2 history feature and all three F1
-# frequency encodings — i.e. benchmarking different models under the same
-# names in the two places that are supposed to agree.
+# The design matrix is `features.MODEL_FEATURE_COLUMNS`, shared with the demo: never redeclare it.
 
 
 def build_model_catalog(
@@ -91,19 +72,10 @@ def build_model_catalog(
     euler: bool = False,
     cache_dir: str | None = None,
 ) -> list[AnomalyScorer]:
-    """The catalog, *unfitted*. `main` is the single place that fits — an
-    earlier version fitted M1 here and then refit every model in the loop,
-    which at LANL scale meant paying for M1's per-user aggregation twice and
-    left the calibrated weights one stray `fit()` away from being discarded.
+    """The model catalog, unfitted.
 
-    `fit_sample_size` bounds the rows the vector-space models estimate their
-    distributions from. It is a published parameter rather than a hidden
-    constant, because it is a real methodological choice: `None` fits on
-    everything and is what the tests and the demo use.
-
-    `exclude` drops named models before fitting even starts, for a model known
-    to be unaffordable on the machine at hand: `score_split` catches a graceful
-    `MemoryError`, not a kernel OOM kill.
+    `fit_sample_size` bounds the vector-space models' fitting rows (`None`: all). `exclude` drops
+    models the machine cannot afford: `score_split` catches a `MemoryError`, not a kernel OOM kill.
     """
     catalog: list[AnomalyScorer] = [
         RandomScorer(),
@@ -152,12 +124,9 @@ R2 = "r2_semi_supervised"
 
 
 def regime_train(train: pl.LazyFrame, regime: str) -> pl.LazyFrame:
-    """The training rows of a regime.
+    """The training rows of a regime: R1 keeps red-team events (an unaware defender), R2 drops them.
 
-    R1 keeps the red-team events inside the training window, as a defender who does not
-    know they are compromised would; R2 removes them, as most published work does
-    silently. Features are computed with them in either case: the history an event is
-    compared against cannot be cleaned by a defender who has not found the attack.
+    Features include them in both: a defender cannot clean history of an attack not yet found.
     """
     if regime == R1:
         return train
@@ -174,7 +143,7 @@ def fit_models(
     n_configs: int = 20,
     seed: int = 42,
 ) -> tuple[list[AnomalyScorer], list[TuningRecord]]:
-    """Fit every model on train, each tunable one choosing among `n_configs` candidates on validation.
+    """Fit every model on train; each tunable one picks among `n_configs` candidates on validation.
 
     Without a validation partition nothing is tuned and no label is read (`pipeline.tuning`).
     """
@@ -201,14 +170,10 @@ def score_split(
     cluster_column: str | None = None,
     with_units: bool = False,
 ) -> tuple[dict[str, ModelStatistics], dict[str, str]]:
-    """Score `test` one day at a time into each model's statistics; return them and the skipped models.
+    """Score `test` by day into each model's statistics; return them and the skipped models.
 
-    The positives are scored first, alone, which gives every threshold the benign events
-    of each day are counted against; each day then checks that it reproduces those
-    scores bit for bit. A model that runs out of memory is excluded with its reason,
-    and the report says so: a benchmark that silently drops a competitor is worse
-    than one that loses a run. `names` labels the models when several share a class,
-    as tuning candidates do.
+    Positives are scored first, alone, and each day must reproduce their scores bit for bit. A model
+    out of memory is excluded with its reason. `names` labels models that share a class.
     """
     labels = names or [m.name for m in models]
     not_row_local = [
@@ -265,11 +230,7 @@ def score_split(
 def calibrate_alert_thresholds(
     models: list[AnomalyScorer], calibration: pl.LazyFrame, budgets: list[int]
 ) -> dict[str, np.ndarray]:
-    """Per model, the thresholds giving each budget's alerts a day on `calibration`.
-
-    Volume, not labels: the thresholds read no label, so the training partition serves when
-    there is no validation one.
-    """
+    """Per model, thresholds giving each budget's daily alerts on `calibration` (label-free)."""
     n_days = int(calibration.select(pl.col("day").n_unique()).collect().item())
     stats, _ = score_split(models, calibration, budgets=[1], top_k=max(budgets) * n_days)
     return {name: alert_thresholds(s, budgets) for name, s in stats.items()}
@@ -289,11 +250,7 @@ def main(cfg: DictConfig) -> None:
     version = feature_store_version(cfg.features)
     version_dir = processed_dir / version
 
-    # Scanned, not read. `pl.read_parquet` on a real split materializes every
-    # column of every row before a single model has been fitted; the lazy
-    # frames below let each stage pull only what it needs — a sampled fit, a
-    # day of scoring — and are the other half of why this stage now fits in
-    # memory.
+    # Scanned, not read: each step pulls only what it needs (a sampled fit, a day of scoring).
     train, val, test = (
         pl.scan_parquet(version_dir / name / "*.parquet") if (version_dir / name).exists() else None
         for name in ("train", "val", "test")
@@ -302,8 +259,7 @@ def main(cfg: DictConfig) -> None:
         raise FileNotFoundError(
             f"No train or test day files under {version_dir}; run build_features."
         )
-    # On the written partitions, not their configured ranges: every timestamp of a partition
-    # precedes every timestamp of the next.
+    # On the written partitions: every timestamp of one precedes every timestamp of the next.
     verify_temporal_order(train, val, test)
 
     tracker = open_tracker(str(cfg.mlflow.tracking_uri), str(cfg.mlflow.experiment_name))
@@ -328,7 +284,7 @@ def main(cfg: DictConfig) -> None:
     )
     regimes = [str(r) for r in cfg.split.get("regimes", [R1])]
     for index, regime in enumerate(regimes):
-        # The first regime is the reported one and keeps the paths DVC tracks; the others sit beside it.
+        # The first regime is reported and keeps DVC's paths; the others are written beside it.
         suffix = Path() if index == 0 else Path(regime)
         logger.info("Regime %s", regime)
         evaluate_regime(
@@ -338,7 +294,7 @@ def main(cfg: DictConfig) -> None:
             val,
             test,
             users,
-            # Temporal models observe every event up to the one they score, whatever they trained on.
+            # Temporal models observe all events up to the scored one, whatever they trained on.
             timeline=[f for f in (train, val, test) if f is not None],
             tables_dir=Path(cfg.paths.tables_dir) / suffix,
             figures_dir=Path(cfg.paths.figures_dir) / suffix,
@@ -449,7 +405,7 @@ def evaluate_regime(
             budgets=budgets,
             fpr_targets=list(cfg.eval.fpr_targets),
             report_roc_auc=bool(cfg.eval.roc_auc.report),
-            # The caveat is logged once, from the config's own text; per model it would bury it.
+            # The caveat is logged once, from the config's text, not per model.
             warn_roc_auc=False,
             auc_pr_ci=bootstrap.ci(name),
         )
@@ -488,8 +444,7 @@ def evaluate_regime(
             evaluation.auc_pr_ci.ci_high,
         )
 
-    # Beside reports/tables/, not inside it: DVC will not accept a metric
-    # nested in a tracked output directory.
+    # Beside reports/tables/, not inside: DVC rejects a metric nested in a tracked output directory.
     metrics_path.write_text(json.dumps(summary_rows, indent=2))
 
     comparisons = pairwise_comparisons(
@@ -497,8 +452,7 @@ def evaluate_regime(
         method=str(cfg.eval.pairwise_test.method),
         alpha=float(cfg.eval.pairwise_test.alpha),
     )
-    # Published, not just logged: a reader must be able to see which
-    # competitors are missing from the comparison and why.
+    # Published, not only logged: readers must see which competitors are missing and why.
     excluded = {
         name: "excluded before fitting (AUTHBENCH_EXCLUDE_MODELS)"
         for name in sorted(exclude_models)

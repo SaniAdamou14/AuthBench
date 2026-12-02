@@ -1,10 +1,7 @@
-"""Shared training and scoring loop for the PyTorch models (M4a, M4b, M4c), `authbench[deep]` extra.
+"""Shared training and scoring loop for the PyTorch models M4a, M4b, M4c (`authbench[deep]` extra).
 
-Fitting is bounded, seeded and label-free: a seeded sample of the training
-partition is split into a fitting set and a holdout, and training stops when
-the holdout loss has not improved for `patience` epochs, keeping the best
-weights. Batched torch scoring is not bit-identical across batch sizes, so a
-subclass is row-local only if it scores in `models.rowwise` arithmetic (M4a, M4b).
+Seeded, label-free early stopping on a holdout (`patience` epochs, best weights kept). Batched torch
+scoring varies with batch size, so only subclasses scoring in `models.rowwise` are row-local.
 """
 
 from __future__ import annotations
@@ -38,7 +35,7 @@ class EpochRecord:
 
 
 class TorchScorer(BaseAnomalyScorer):
-    """Template: subclasses define `_inputs`, `_build`, `_loss` (per sample) and `_score` (per sample)."""
+    """Template: subclasses define `_inputs`, `_build`, and per-sample `_loss` and `_score`."""
 
     scores_row_locally = False
 

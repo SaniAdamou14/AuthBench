@@ -1,4 +1,4 @@
-"""Every tunable model gets the same budget, its default among the candidates, chosen on validation."""
+"""Each tunable model gets the same candidate budget, default included, chosen on validation."""
 
 from __future__ import annotations
 

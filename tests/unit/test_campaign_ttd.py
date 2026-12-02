@@ -20,9 +20,7 @@ def _frame() -> pl.DataFrame:
 
 def test_detected_campaign_reports_delay_from_first_event_to_first_alert() -> None:
     frame = _frame()
-    # Budget of 1 alert/day: day 0's top alert is event 0 (score 0.9, campaign 1);
-    # day 1's top alert is event 3 (score 0.95, campaign 2) — both campaigns detected
-    # immediately, at their first event.
+    # Budget 1/day: the top alerts are events 0 and 3, each its campaign's first event.
     result = time_to_detection(frame, "score", k=1, model_name="test_model")
 
     assert result.n_total_campaigns == 2
@@ -32,8 +30,7 @@ def test_detected_campaign_reports_delay_from_first_event_to_first_alert() -> No
 
 def test_never_detected_campaign_counted_separately_not_dropped() -> None:
     frame = _frame()
-    # Budget of 0: nothing is ever alerted, so both campaigns go undetected —
-    # and must show up in n_never_detected, not silently vanish from the denominator.
+    # Budget 0: no alert, so both campaigns count as never detected, not dropped.
     result = time_to_detection(frame, "score", k=0, model_name="test_model")
 
     assert result.n_total_campaigns == 2

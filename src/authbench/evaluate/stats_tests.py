@@ -1,12 +1,7 @@
 """Statistical uncertainty: a paired block bootstrap with Holm-Bonferroni correction.
 
-With 715 positives concentrated in a handful of campaigns, treating
-individual events as independent draws grossly underestimates variance.
-Every resample draws blocks with replacement: the positives of one account
-(or, optionally, of one campaign) move together as one block, and every
-benign event is its own singleton block. It is a block bootstrap over one
-pooled set of blocks, not a stratified one: the number of positive blocks in a
-resample varies, as the number of attacks in another sample would.
+Positives cluster in few campaigns, so a block is one account's (or campaign's) positives, each
+benign event a singleton; blocks are pooled, not stratified, so the positive count varies.
 """
 
 from __future__ import annotations
@@ -27,34 +22,19 @@ from authbench.evaluate.statistics import (
 
 logger = logging.getLogger(__name__)
 
-# The sample size of a block bootstrap is the number of positive blocks, not
-# the number of events. With a single block every resample
-# is a re-weighting of the same attack, so no pairwise difference can change
-# sign and every p-value lands on the resolution floor — significance is not
-# estimable, and `PairedBootstrap.comparisons` says so instead of reporting it.
+# With one positive block every p-value sits on the resolution floor: significance is not estimable.
 MIN_CAMPAIGNS_FOR_SIGNIFICANCE = 2
 
 
 def minimum_resamples_for_family(n_comparisons: int, alpha: float = 0.05) -> int:
-    """Resamples needed before a family of `n_comparisons` can produce *any*
-    significant result under Holm-Bonferroni.
-
-    A percentile bootstrap cannot report a p-value below `2 / (R + 1)`; Holm's
-    strictest threshold is `alpha / n_comparisons`. If the first is above the
-    second, every comparison is non-significant by arithmetic, whatever the
-    models did — a floor that looks exactly like a genuine "no difference"
-    finding. Solving `2 / (R + 1) <= alpha / m` gives this bound.
-    """
+    """Smallest R with `2 / (R + 1) <= alpha / m`; below it Holm rejects nothing, by arithmetic."""
     return int(np.ceil(2 * n_comparisons / alpha)) - 1
 
 
 def p_value_monte_carlo_se(p: float, n_resamples: int) -> float:
-    """Monte Carlo standard error of the percentile-inversion p-value.
+    """Monte Carlo standard error of the percentile-inversion p-value, sqrt(2p (1 - p/2) / R).
 
-    The p-value is about 2t/R with t the smaller tail count, binomial with probability
-    q = p/2, so its standard error is 2 sqrt(q (1 - q) / R) = sqrt(2p (1 - p/2) / R).
-    The binomial formula sqrt(p (1 - p) / R) applied to p itself understates it by up to
-    a factor of sqrt(2) for small p (review round 2).
+    p is about 2t/R with t, the smaller tail count, binomial with probability p/2.
     """
     return float(np.sqrt(2 * p * (1 - p / 2) / n_resamples))
 
@@ -67,8 +47,7 @@ class BootstrapResult:
     confidence: float
     #: "bca", or "percentile" where the BCa correction is undefined (see `bca_interval`).
     method: str = "percentile"
-    #: Order statistics bracketing each endpoint with 95% Monte Carlo coverage: how far
-    #: another run with a different seed could move it.
+    #: Order statistics bracketing each endpoint with 95% Monte Carlo coverage (seed sensitivity).
     ci_low_mc: tuple[float, float] | None = None
     ci_high_mc: tuple[float, float] | None = None
 
@@ -91,11 +70,9 @@ def bca_interval(
 ) -> BootstrapResult:
     """Bias-corrected and accelerated interval (Efron, 1987; Efron and Tibshirani, 1993, ch. 14).
 
-    The bias correction is the share of resamples below the point estimate (ties count
-    half); the acceleration is the skewness of the leave-one-unit-out values, each unit
-    weighted by how many units share its value. Falls back to the percentile interval,
-    and says so, when either is undefined: every resample on one side of the estimate,
-    or a unit whose removal leaves no positive.
+    Bias correction: share of resamples below the estimate, ties half; acceleration: skewness of the
+    weighted leave-one-unit-out values. Falls back to percentile (and says so) when either is
+    undefined: all resamples on one side, or a unit whose removal leaves no positive.
     """
     alpha = 1 - confidence
     levels = np.array([alpha / 2, 1 - alpha / 2])
@@ -133,13 +110,8 @@ def bca_interval(
 class PairedBootstrap:
     """One block-bootstrap resampling pass, shared by every model.
 
-    Drawing a separate set of resamples per model would make the per-model
-    CIs and the pairwise comparisons answer subtly different questions, and
-    it would cost `n_models` times as much. Here every model is scored on the
-    *same* resample, which is what makes the differences paired: the
-    campaign-composition noise that dominates variance at a ~1e-7 positive
-    rate cancels between two models on a given resample instead of being
-    counted twice.
+    Every model is scored on the same resample, so differences are paired and the campaign noise
+    that dominates variance cancels between two models.
     """
 
     model_names: list[str]
@@ -148,10 +120,7 @@ class PairedBootstrap:
     confidence: float
     n_resamples: int
     n_degenerate_discarded: int = 0
-    # How many positive blocks (accounts or campaigns) the split contained. This
-    # is the sample size of the bootstrap — not the event count — and
-    # `comparisons` refuses to call anything significant below
-    # `MIN_CAMPAIGNS_FOR_SIGNIFICANCE`.
+    # Positive blocks (accounts or campaigns) in the split: the bootstrap's sample size.
     n_campaign_blocks: int = 0
     #: Per model, the leave-one-unit-out values and their multiplicities, for BCa.
     jackknife: dict[str, tuple[np.ndarray, np.ndarray]] = field(default_factory=dict)
@@ -172,20 +141,11 @@ class PairedBootstrap:
         )
 
     def comparisons(self, metric_name: str, *, alpha: float = 0.05) -> list[PairwiseComparison]:
-        """Every pairwise comparison, Holm-Bonferroni corrected across the
-        whole family.
+        """Every pairwise comparison, Holm-Bonferroni corrected across the whole family.
 
-        The p-value is the two-sided percentile-bootstrap p-value for
-        H0: Δ = 0 — twice the smaller tail mass of the resampled difference,
-        with the usual +1 continuity correction so a p-value is never
-        reported as exactly zero on a finite number of resamples.
-
-        Ties (Δ* exactly 0) count toward both tails, which is the
-        conservative convention. That is only sound because degenerate
-        resamples never reach here — see `paired_campaign_bootstrap`.
-
-        The interval of a difference is the percentile one, so that it excludes
-        zero exactly when the test rejects; the per-model intervals are BCa.
+        Two-sided percentile-bootstrap p-value for H0: Δ = 0, with the +1 correction; ties count in
+        both tails, sound only because degenerate resamples are redrawn. The difference interval is
+        percentile, so it excludes zero exactly when the test rejects.
         """
         pairs = [(a, b) for i, a in enumerate(self.model_names) for b in self.model_names[i + 1 :]]
         ci_alpha = 1 - self.confidence
@@ -195,7 +155,7 @@ class PairedBootstrap:
             logger.warning(
                 "%d resamples cannot resolve a p-value below %.5f, but Holm-Bonferroni over "
                 "%d pairs demands %.5f. Every comparison will come back non-significant by "
-                "arithmetic alone — indistinguishable from a real null result. Raise "
+                "arithmetic alone: indistinguishable from a real null result. Raise "
                 "eval.bootstrap.n_resamples to at least %d.",
                 self.n_resamples,
                 self.minimum_resolvable_p_value,
@@ -211,13 +171,7 @@ class PairedBootstrap:
             n_ge = int(np.count_nonzero(delta >= 0))
             tail = min(n_le, n_ge)
             raw_p_values.append(min(1.0, 2.0 * (tail + 1) / (self.n_resamples + 1)))
-            # `tail == 0` is the entire resolution story, recorded rather than
-            # left to be inferred from the printed number: not one resample out
-            # of `n_resamples` put the difference on the other side of zero, so
-            # the p-value above is the floor `2/(R+1)` and nothing was measured
-            # beneath it. The comparison then supports "p is at most this", not
-            # "p is this" — and on both published runs every single significant
-            # pair is one of these.
+            # `tail == 0`: no resample crossed zero, so p is the floor 2/(R+1), an upper bound.
             at_floor.append(tail == 0)
 
             diffs.append(self.point_estimates[a] - self.point_estimates[b])
@@ -227,21 +181,13 @@ class PairedBootstrap:
         significances = holm_bonferroni(raw_p_values, alpha=alpha)
         adjusted_p_values = holm_adjusted_p_values(raw_p_values)
 
-        # A block bootstrap has as many independent observations as the split
-        # has positive blocks. Below two, resampling cannot vary the
-        # campaign composition at all: every resample contains copies of the
-        # same campaign, so each model's Δ* keeps one sign across the whole
-        # pass, the tail count is 0, and *every* pair comes back at exactly
-        # the resolution floor 2/(R+1) — printed as "outperforms", 21 times
-        # out of 21, from a single attack. That is the resolution of the
-        # bootstrap being reported as evidence about the models, and it is
-        # precisely the claim this project exists to refuse to make.
+        # Below two positive blocks every resample holds the same attack: each p is the floor.
         if self.n_campaign_blocks < MIN_CAMPAIGNS_FOR_SIGNIFICANCE:
             logger.warning(
                 "%d positive block(s) in the resampled split: a block bootstrap has "
                 "no block-level variation to draw on, so every pairwise p-value collapses "
                 "onto its own resolution floor (%.5f). All %d comparisons are reported as "
-                "not significant — the point estimates and intervals still stand, the "
+                "not significant; the point estimates and intervals still stand, the "
                 "significance verdict does not.",
                 self.n_campaign_blocks,
                 self.minimum_resolvable_p_value,
@@ -280,12 +226,10 @@ class PairedBootstrap:
 def _shared_draws(
     n_campaigns: int, n_benign: int, n_resamples: int, seed: int, max_attempts: int
 ) -> tuple[np.ndarray, np.ndarray, int]:
-    """Campaign multiplicities and benign draw count of each kept resample, and how many were redrawn.
+    """Campaign multiplicities and benign draw count per kept resample, and the number redrawn.
 
-    A resample draws `n_blocks` blocks with replacement from the campaigns and the benign
-    singletons. How many land on campaigns is binomial, and given that the campaign
-    multiplicities are multinomial and uniform. A resample with no campaign holds no
-    positive and is redrawn (see `paired_campaign_bootstrap`).
+    Blocks drawn with replacement: the campaign count is binomial, then multiplicities multinomial
+    and uniform; a resample with no campaign is redrawn.
     """
     rng = np.random.default_rng(seed)
     n_blocks = n_campaigns + n_benign
@@ -316,7 +260,7 @@ def _shared_draws(
 
 
 def benign_bins(stats: ModelStatistics) -> np.ndarray:
-    """Benign events between and level with consecutive thresholds: gap, level, gap, level, ..., rest."""
+    """Benign counts per bin: gap above and level with each threshold in turn, then the rest."""
     above, level = stats.benign_above, stats.benign_level
     gaps = above - np.concatenate([[0], above[:-1] + level[:-1]])
     rest = stats.n_benign - (int(above[-1] + level[-1]) if above.size else 0)
@@ -332,10 +276,8 @@ def jackknife(
 ) -> tuple[np.ndarray, np.ndarray]:
     """AUC-PR with each resampling unit left out, and how many units give each value.
 
-    The units are the positive blocks and the benign events. Leaving out a benign event
-    lowers the benign count at every threshold at or below it, which depends only on its
-    bin, so each non-empty bin gives one value, weighted by its size: exact, at the cost
-    of a few hundred evaluations rather than one per benign event.
+    Units are the positive blocks and the benign events; a benign event's effect depends only on its
+    bin, so each non-empty bin gives one value weighted by its size (exact).
     """
     at_or_above = (stats.benign_above + stats.benign_level).astype(np.float64)
     m = at_or_above.size
@@ -368,28 +310,12 @@ def paired_campaign_bootstrap(
 ) -> PairedBootstrap:
     """AUC-PR of every model on `n_resamples` block resamples of the split.
 
-    `block_of` maps each campaign to its block, its account in the reported runs:
-    two campaigns of one account are not independent. Without it each campaign is a
-    block.
-
-    Drawing every benign singleton's multiplicity costs the size of the split per
-    resample, about 4e8 draws on LANL. AUC-PR depends on the benign weights only
-    through the benign weight at or above each positive threshold, so each model's
-    benign draws are taken directly as a multinomial over its `benign_bins`, which has
-    exactly the distribution the per-event draw induces on those counts. The campaign
-    multiplicities, the number of benign draws and the redraws are shared by every
-    model, and each model's benign split restarts one generator from the same seed, so
-    two models with the same bins (a model and itself, in particular) get the same
-    draws. The per-model intervals have exactly the distribution of the per-event
-    scheme; the comparisons are paired exactly in the campaign component, which carries
-    the variance at a positive rate near 1e-7. Measured against the per-event scheme on
-    the demo split with 20,000 resamples: intervals equal to four decimals, the same
-    significance verdict on 28 of 28 pairs, p-values within 0.006.
-
-    Resamples that draw no campaign hold no positive and are redrawn: AUC-PR over zero
-    positives is undefined, and scikit-learn's 0.0 for it would tie every model on such
-    a resample and floor every p-value (about 37% of resamples with one campaign).
-    `n_degenerate_discarded` records how often that happened.
+    `block_of` maps each campaign to its block (its account in the reported runs, since campaigns of
+    one account are not independent); without it each campaign is a block. Benign draws are a
+    multinomial over `benign_bins`, exactly the per-event scheme's distribution for AUC-PR, from the
+    same seed for every model; campaign draws are shared, so comparisons are paired exactly in the
+    campaign component, which carries the variance. Resamples with no campaign are redrawn, since
+    AUC-PR over zero positives is undefined (counted in `n_degenerate_discarded`).
     """
     if not statistics:
         raise ValueError("paired_campaign_bootstrap needs at least one model to evaluate.")
@@ -451,9 +377,7 @@ def paired_campaign_bootstrap(
 
 
 def holm_bonferroni(p_values: list[float], alpha: float = 0.05) -> list[bool]:
-    """Holm-Bonferroni step-down correction. Returns, per original index,
-    whether that comparison is significant at the family-wise `alpha`.
-    """
+    """Holm-Bonferroni step-down: per original index, significant at family-wise `alpha` or not."""
     m = len(p_values)
     order = np.argsort(p_values, kind="stable")
     reject = [False] * m
@@ -467,27 +391,10 @@ def holm_bonferroni(p_values: list[float], alpha: float = 0.05) -> list[bool]:
 
 
 def holm_adjusted_p_values(p_values: list[float]) -> list[float]:
-    """Holm-adjusted p-values, returned per original index.
+    """Holm-adjusted p-values per original index: the smallest alpha at which each is rejected.
 
-    `holm_bonferroni` answers "reject at *this* alpha?". This answers "at what
-    alpha would this comparison start to be rejected?", which is the number a
-    reader can hold against any threshold instead of only against the one the
-    run happened to use — and the number that belongs under a key called
-    `p_value_holm_adjusted`, where this project published the *uncorrected*
-    value for most of its history.
-
-    Sorting ascending, the adjusted value at rank `i` is
-    `max_{j <= i} (m - j) * p_(j)`, clipped to 1. The running maximum is what
-    keeps the sequence monotone, and monotonicity is what makes
-    "adjusted <= alpha" agree with the step-down rule at every alpha at once —
-    `tests/unit/test_stats_tests.py` pins the two together rather than trusting
-    that they cannot drift apart.
-
-    The agreement holds for every `alpha < 1` and not at `alpha == 1`, which is
-    the clipping and not a disagreement about the procedure: an adjusted
-    p-value is a p-value and may not exceed 1, so a family whose step-down rule
-    rejects nothing still ends up with adjusted values of exactly 1.0, and
-    `<= 1.0` then admits them. No significance level is 1.
+    Running max of `(m - j) * p_(j)` in ascending order, clipped to 1, so `adjusted <= alpha`
+    agrees with `holm_bonferroni` for every alpha < 1, not at 1 (`tests/unit/test_stats_tests.py`).
     """
     m = len(p_values)
     if m == 0:
@@ -507,25 +414,17 @@ class PairwiseComparison:
     model_b: str
     metric_name: str
     diff: float
-    #: The **uncorrected** two-sided p-value for this pair on its own. Named
-    #: for what it is: the JSON key used to say `p_value_corrected` and the
-    #: sentence used to say "corrected p", while Holm was only ever applied as
-    #: a decision rule and never folded into this number.
+    #: The uncorrected two-sided p-value for this pair alone.
     p_value_raw: float
     significant: bool
-    #: `p_value_raw` corrected for multiplicity across the whole family.
-    #: `None` on routes that report no family.
+    #: `p_value_raw` Holm-adjusted across the family; `None` on routes that report no family.
     p_value_holm_adjusted: float | None = None
-    #: True when `p_value_raw` is the smallest value the test is *able* to
-    #: express rather than one it measured — no resample put
-    #: the difference on the far side of zero. The p-value is then an upper
-    #: bound and the sentence says `<=` instead of `=`, because reporting a
-    #: floor as a measurement claims a precision the run does not have.
+    #: True when no resample crossed zero: the p-value is the floor, an upper bound, written `<=`.
     at_resolution_floor: bool = False
     diff_ci_low: float | None = None
     diff_ci_high: float | None = None
     method: str = "paired_block_bootstrap"
-    #: Monte Carlo standard error of `p_value_raw`: sqrt(p (1 - p) / R).
+    #: Monte Carlo standard error of `p_value_raw` (see `p_value_monte_carlo_se`).
     p_value_mc_se: float | None = None
 
     def to_dict(self) -> dict[str, object]:
@@ -547,17 +446,7 @@ class PairwiseComparison:
 
 
 def render_p_value(comparison: PairwiseComparison) -> str:
-    """How a comparison's p-value is allowed to be written down.
-
-    Two things the printed form has to get right, both of which it used to get
-    wrong. It reports the **Holm-adjusted** value when there is one, because
-    the sentence already says "corrected" and the number beside it was the
-    uncorrected one. And it writes `<=` whenever the test bottomed out at its
-    own resolution: a bootstrap that never once put the difference on the far
-    side of zero has shown that p is *below* `2/(R+1)`, not that it *equals*
-    it, and every significant pair in both published runs is exactly that
-    case. Printing `=` there turns the number of resamples into a measurement.
-    """
+    """The p-value as printed: Holm-adjusted when available, with `<=` at the resolution floor."""
     adjusted = comparison.p_value_holm_adjusted
     label, value = (
         ("Holm-adjusted p", adjusted) if adjusted is not None else ("p", comparison.p_value_raw)
@@ -567,10 +456,7 @@ def render_p_value(comparison: PairwiseComparison) -> str:
 
 
 def render_comparison_sentence(comparison: PairwiseComparison) -> str:
-    """The generator must refuse the word "outperforms" whenever the
-    gap is not significant at the corrected threshold. Structurally enforced
-    here — "outperforms" only appears on the `significant` branch.
-    """
+    """The comparison as a sentence; "outperforms" appears only on the `significant` branch."""
     swapped = comparison.diff < 0
     better, worse = (
         (comparison.model_b, comparison.model_a)
@@ -580,10 +466,7 @@ def render_comparison_sentence(comparison: PairwiseComparison) -> str:
 
     interval = ""
     if comparison.diff_ci_low is not None and comparison.diff_ci_high is not None:
-        # The sentence reports |Δ| in `better - worse` order, so when that
-        # swaps the pair the interval has to be reflected through zero as
-        # well — otherwise a positive difference gets printed next to a
-        # negative interval, which reads like a contradiction.
+        # |Δ| is reported as better - worse, so a swapped pair reflects its interval through zero.
         low, high = (
             (-comparison.diff_ci_high, -comparison.diff_ci_low)
             if swapped
@@ -603,7 +486,7 @@ def render_comparison_sentence(comparison: PairwiseComparison) -> str:
 
 
 def cluster_average_precision(stats: ModelStatistics, multiplicity: np.ndarray) -> np.ndarray:
-    """AUC-PR when every event of cluster u counts `multiplicity[r, u]` times, one value per row r."""
+    """AUC-PR per row r when each event of cluster u counts `multiplicity[r, u]` times."""
     assert stats.benign_cluster_bins is not None
     cluster, bins, counts = stats.benign_cluster_bins
     by_cluster = sparse.csr_matrix(
@@ -627,11 +510,9 @@ def cluster_bootstrap(
 ) -> PairedBootstrap:
     """Sensitivity analysis: resample source users, every event of a user moving with it.
 
-    Benign events of one user are correlated, which the singleton benign blocks of
-    `paired_campaign_bootstrap` ignore. Here the units are the users of the split; a
-    resample draws as many users as there are, uniformly with replacement, and is redrawn
-    if it holds no user with a positive. Drawn in chunks shared by every model, so the
-    comparisons are paired; the intervals are percentile.
+    Benign events of one user are correlated, which `paired_campaign_bootstrap` ignores. Users are
+    drawn uniformly with replacement, redrawn if none has a positive, in chunks shared by every
+    model so comparisons are paired; the intervals are percentile.
     """
     names = list(statistics)
     reference = statistics[names[0]]

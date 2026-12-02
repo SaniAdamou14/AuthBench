@@ -1,9 +1,7 @@
 """Train-fitted vocabularies that map categorical identifiers to stable integer codes.
 
-Polars' physical categorical codes depend on the order in which values were
-first seen by the process, so two processes reading the same Parquet files in
-different orders assign different codes. Any integer that crosses a process
-boundary (the feature store, a fitted model) must come from here instead.
+Polars' categorical codes depend on first-seen order per process, so any code crossing a process
+boundary (feature store, fitted model) must come from here.
 """
 
 from __future__ import annotations
@@ -37,7 +35,7 @@ def n_tokens(vocabulary: Sequence[str]) -> int:
 
 
 def encode(column: str, vocabulary: Sequence[str]) -> pl.Expr:
-    """Map `column` to its code: known values from `FIRST_TOKEN_ID`, unseen to `OOV_ID`, null to `NULL_ID`."""
+    """Code of `column`: known from `FIRST_TOKEN_ID`, unseen `OOV_ID`, null `NULL_ID`."""
     codes = list(range(FIRST_TOKEN_ID, FIRST_TOKEN_ID + len(vocabulary)))
     return (
         pl.when(pl.col(column).is_null())

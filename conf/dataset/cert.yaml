@@ -1,10 +1,10 @@
 # CERT Insider Threat Test Dataset (SEI, Carnegie Mellon University)
-# Synthetic data — used only for generalization checks, out of scope for LANL's primary claims.
+# Synthetic data, for generalisation checks only.
 name: cert
 
 variant: r4.2  # r4.2 (dense-needle) or r6.2 (sparse, harder)
 
-# AuthBench scope is authentication only — file/email/http/psychometric are ignored.
+# Authentication events only; file, email, http and psychometric logs are ignored.
 files:
   - logon.csv
   - ldap.csv
