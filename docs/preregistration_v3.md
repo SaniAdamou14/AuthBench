@@ -151,6 +151,10 @@ before the v3 report is written, and repeated in the report.
 - 3 December 2026: section 7 said the rehearsal takes about 20 minutes. From the October step
   times (conversion 12 min, feature stores 24 and 30 min), it takes about one hour; the full run
   then reuses its conversion (`REUSE_INTERIM=1`). Nothing else changes.
+- 2 December 2026, after the code freeze (tag `v3.0.0-freeze`, commit `9283b27`): the four
+  entries above dated 3 December 2026 were written on 2 December 2026, as their commits show
+  (`2c6429a`, `2e8bcda`, `53abf5d`, `9283b27`). Only the date was wrong; they are left as written.
+  This correction changes no code; the run starts from the tag.
 
 ## 9. AI use
 
