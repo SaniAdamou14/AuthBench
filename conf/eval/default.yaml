@@ -30,6 +30,12 @@ tuning:
 fit_variance:
   seeds: [42, 7, 13, 21, 99]
 
+# Causal rolling thresholds (evaluate.rolling), per budget above: each day's threshold from the
+# previous days' scores. Gamma 0 keeps the quota fixed; above 0 it adapts (Gibbs and Candes, 2021).
+rolling:
+  windows_days: [1, 7]
+  gammas: [0.0, 0.5]
+
 pairwise_test:
   # Reuses the bootstrap above, so intervals and pairwise tests share one resampling.
   method: paired_bootstrap

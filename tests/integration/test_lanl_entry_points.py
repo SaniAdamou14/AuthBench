@@ -76,10 +76,16 @@ def test_build_features_then_train_eval_agree(converted: Path, split: str) -> No
         "budget_summary.json",
         "fit_variance.json",
         "bootstrap_sensitivity.json",
+        "rolling_thresholds.json",
     ):
         assert (tables / name).exists(), name
     sensitivity = json.loads((tables / "bootstrap_sensitivity.json").read_text())
     assert [r["scheme"]["benign"] for r in sensitivity] == ["independent", "fixed", "common"]
+    rolling = json.loads((tables / "rolling_thresholds.json").read_text())
+    for records in rolling.values():
+        # Four budgets, two windows, fixed and adaptive.
+        assert len(records) == 16
+        assert all(sum(r["alerts_per_day"]) >= 0 for r in records)
 
     (store,) = (out / "processed" / "features").iterdir()
     test = pl.read_parquet(store / "test" / "*.parquet")
