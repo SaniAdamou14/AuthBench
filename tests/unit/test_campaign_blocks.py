@@ -1,4 +1,4 @@
-"""The campaign-block bootstrap: its draws, its benign bins, and refusing to call a one-campaign split significant."""
+"""The campaign-block bootstrap: draws, benign bins, and no significance from one campaign."""
 
 from __future__ import annotations
 
@@ -73,9 +73,7 @@ def test_benign_bins_partition_the_benign_events() -> None:
 
 
 def test_a_single_campaign_is_never_reported_as_significant() -> None:
-    """One campaign gives a block bootstrap nothing to vary, so
-    every p-value lands on the 2/(R+1) resolution floor and reads as a
-    significant win. The floor is the bootstrap's, not the models'."""
+    """One campaign is never significant: with nothing to resample, p sits on the floor 2/(R+1)."""
     bootstrap = _bootstrap(_frame(n_campaigns=1))
 
     assert bootstrap.n_campaign_blocks == 1

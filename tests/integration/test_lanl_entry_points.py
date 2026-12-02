@@ -1,11 +1,7 @@
-"""The entry points that produced the paper's numbers, run end to end on the demo sample.
+"""The LANL entry points (`build_features.main`, `train_eval.main`) run end to end on the demo.
 
-`authbench demo` re-implements the pipeline for speed; the LANL run used `build_features.main`
-and `train_eval.main` instead, through Hydra. This test composes the real configuration with
-both protocols, converts the demo log as `to_parquet` converts LANL's, runs both stages, and
-checks that their outputs agree with each other: every labelled test event is in the positives
-ledger of every model, the day sizes cover the test partition, and each model's reported first
-detection is the smallest rank in its ledger.
+Both protocols, real Hydra configuration. Every labelled test event is in each model's ledger, day
+sizes cover the test partition, and each first detection is its ledger's smallest rank.
 """
 
 from __future__ import annotations

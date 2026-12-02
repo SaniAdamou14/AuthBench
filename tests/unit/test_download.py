@@ -1,10 +1,4 @@
-"""The failure modes of a multi-GB download nobody watches.
-
-Every test here corresponds to a way the LANL fetch has to fail *loudly and
-early* rather than after two hours: no disk, a gate that stopped returning
-tokens, a server saying "not now", and a partial file that no longer matches
-the resource.
-"""
+"""The LANL download fails early on no disk, a bad gate token or checksum, and retries 503s."""
 
 from __future__ import annotations
 
@@ -103,8 +97,7 @@ def test_free_space_is_checked_before_a_single_byte_is_written(
 def test_a_retryable_status_is_retried_and_then_succeeds(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A 503 halfway through a five-hour transfer is the server saying "not
-    now". Treating it as fatal throws away everything already downloaded."""
+    """A retryable status (503) is retried, not fatal, and the download completes."""
     monkeypatch.setattr("authbench.ingest.download.time.sleep", lambda _: None)
     session = _FakeSession([_FakeResponse(503), _full_body_response()])
 
@@ -156,8 +149,7 @@ def test_a_stale_lock_file_fails_loudly_rather_than_corrupting_the_partial(
 
 
 def test_a_gate_that_returns_html_is_not_mistaken_for_a_token() -> None:
-    """Without this the HTML lands in every file URL and the run fails several
-    layers down with a 404 that points at the wrong cause."""
+    """An HTML gate page is rejected, not put into every file URL as a token."""
     session = _FakeSession([_FakeResponse(200, b"<!DOCTYPE html><html><body>Access</body></html>")])
 
     with pytest.raises(InvalidFenceTokenError, match="did not return a usable token"):
@@ -172,14 +164,7 @@ def test_an_empty_gate_response_is_rejected() -> None:
 
 
 def test_the_real_lanl_token_shape_is_accepted() -> None:
-    """Regression: the first version of this validator rejected the success case.
-
-    LANL returns a timestamp and a base64url signature joined by a slash. The
-    original check was an allowlist of "URL-safe characters" that admitted
-    neither `/` nor `=`, so a perfectly good token from a working gate came
-    back as `InvalidFenceTokenError` telling the user their gate had changed.
-    This is the token an actual download returned.
-    """
+    """The token shape LANL returns (timestamp, `/`, base64url signature with `=`) is accepted."""
     real = "1787286884/vLcmtpKgdjOJ_K7_sPNfRenhJ4Q="
     session = _FakeSession([_FakeResponse(200, f"  {real}  \n".encode())])
 

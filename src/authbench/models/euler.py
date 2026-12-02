@@ -1,21 +1,16 @@
-"""M5c — Euler (King and Huang, 2022): GCN snapshots, a GRU across them, temporal link prediction.
+"""M5c: Euler (King and Huang, 2022), GCN snapshots, a GRU across them, temporal link prediction.
 
-Reimplemented from the paper, since its code carries no licence. From the paper (sections IV
-and VI): a directed, weighted graph from source to destination computers per 30-minute
-snapshot; edge weight `sigmoid((C - mu) / sigma)` over the snapshot's edge counts; node
-features a one-hot identifier concatenated with a one-hot node type; two GCN layers of 32
-units, tanh, a 32-unit GRU and a projection to 16; decoder `sigmoid(z_u . z_v)`; predictor
-mode, each snapshot's edges scored from the previous snapshot's embeddings; binary
-cross-entropy against as many random non-edges; Adam; early stopping after 10 epochs without
-improvement on 5% of each snapshot's edges held out. Not stated there, chosen here: dropout
-0.1 on edges and between the GCN layers, a single linear projection, learning rate 0.01 (from
-its grid), at most 100 epochs, back-propagation truncated to one day of snapshots, and one
-shared node for computers unseen in training.
+Reimplemented from the paper (its code has no licence). From the paper (sections IV, VI): directed
+weighted source-to-destination graph per 30-minute snapshot; weight `sigmoid((C - mu) / sigma)` of
+edge counts; one-hot identifier plus one-hot node type; two 32-unit GCN layers, tanh, 32-unit GRU,
+projection to 16; decoder `sigmoid(z_u . z_v)`; predictor mode (edges scored from the previous
+snapshot); BCE against as many random non-edges; Adam; early stopping, patience 10, on 5% held-out
+edges per snapshot. Chosen here (not stated): dropout 0.1 on edges and between GCN layers, a single
+linear projection, learning rate 0.01 (from its grid), at most 100 epochs, back-propagation
+truncated to one day of snapshots, one shared node for computers unseen in training.
 
-An event scores the negated log-odds of its edge under the previous snapshot's embeddings: an
-unlikely edge scores high. `prepare` runs the trained model once along the whole timeline and
-keeps every snapshot's embeddings on disk, so scoring is a lookup: causal, and the same for an
-event alone or among a day of events.
+Score: negated edge log-odds under the previous snapshot's embeddings, which `prepare` stores on
+disk, so scoring is a causal lookup independent of the batch.
 """
 
 from __future__ import annotations
@@ -39,9 +34,7 @@ _COMPUTER = re.compile(r"^C\d+$")
 def snapshot_edges(frame: pl.LazyFrame, snapshot_seconds: int) -> pl.DataFrame:
     """Distinct (snapshot, source, destination) edges and their event counts.
 
-    Aggregated one day at a time: a snapshot never spans two days, so this is exact, and
-    memory is bounded by a day of events rather than the timeline (all of LANL at once
-    needed more than 50 GB).
+    Aggregated one day at a time to bound memory; exact because a snapshot never spans two days.
     """
     if 86_400 % snapshot_seconds:
         raise ValueError(f"A snapshot of {snapshot_seconds} s does not divide a day.")
@@ -90,7 +83,7 @@ class _Graph:
 
 
 def _propagate(graph: _Graph, h: torch.Tensor) -> torch.Tensor:
-    """GCN aggregation from sources to targets with self-loops and symmetric degree normalisation."""
+    """GCN aggregation from sources to targets, self-loops, symmetric degree normalisation."""
     n = h.shape[0]
     loops = torch.arange(n)
     source = torch.cat([graph.source, loops])
@@ -104,7 +97,7 @@ def _propagate(graph: _Graph, h: torch.Tensor) -> torch.Tensor:
 class _Euler(nn.Module):
     def __init__(self, n_nodes: int, hidden: int, embedding: int, dropout: float) -> None:
         super().__init__()
-        # One-hot identifiers times the first weight matrix: a row per node, plus a shared unseen node.
+        # One-hot id times the first weight matrix: a row per node, plus a shared unseen node.
         self.ids = nn.Embedding(n_nodes + 1, hidden)
         self.types = nn.Embedding(2, hidden)
         self.bias = nn.Parameter(torch.zeros(hidden))
@@ -127,7 +120,7 @@ class _Euler(nn.Module):
 
 
 class EulerScorer(BaseAnomalyScorer):
-    """M5c — Euler's GCN + GRU predictor, scored per event from the previous snapshot."""
+    """M5c: Euler's GCN + GRU predictor, scored per event from the previous snapshot."""
 
     name = "M5c_euler"
     requires_labels = False
@@ -159,10 +152,8 @@ class EulerScorer(BaseAnomalyScorer):
         self.window = window
         self.seed = seed
         self.cache_dir = cache_dir
-        # The authors' code gives every node of the whole dataset its own identifier, those first
-        # seen after training included, and samples negatives among them all. That needs the
-        # future node set, so only scripts/euler_fidelity.py sets it; AuthBench's M5c maps a
-        # node unseen in training to the shared unseen node.
+        # The authors' code ids every node of the dataset (future ones too) for negatives; only
+        # scripts/euler_fidelity.py sets this, M5c maps unseen nodes to the shared unseen node.
         self.vocabulary = vocabulary
         self.history: list[tuple[int, float, float]] = []
         self._nodes: dict[str, int] = {}
@@ -287,7 +278,7 @@ class EulerScorer(BaseAnomalyScorer):
         return float(torch.stack(losses).mean()) if losses else float("inf")
 
     def prepare(self, timeline: list[pl.LazyFrame]) -> None:
-        """Run the trained model along the timeline, in time order, and keep every snapshot's embeddings."""
+        """Run the trained model along the timeline in order; store every snapshot's embeddings."""
         if self._module is None:
             raise RuntimeError(f"{self.name} must be fitted before it is prepared.")
         frames = [f.select(COLUMNS) for f in timeline]
@@ -326,7 +317,7 @@ class EulerScorer(BaseAnomalyScorer):
             z_source = self._embeddings[at, source[known]].astype(np.float64)
             z_target = self._embeddings[at, target[known]].astype(np.float64)
             logits[known] = row_sum(z_source * z_target)
-        # No previous snapshot: the edge has no history to be judged against, so it scores neutral.
+        # No previous snapshot: no history to judge the edge, so it scores neutral (0).
         return pl.Series(self.name, -logits)
 
 

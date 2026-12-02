@@ -1,7 +1,6 @@
 """Resumable, checksum-verified download of the LANL source files.
 
-Uses HTTP Range requests to resume after interruption, and refuses to
-re-download a file whose SHA-256 already matches the recorded value.
+Resumes with HTTP Range requests and skips a file whose SHA-256 already matches the recorded value.
 """
 
 from __future__ import annotations
@@ -30,27 +29,13 @@ _TRANSIENT_ERRORS = (
 )
 _CONTENT_RANGE_START_RE = re.compile(r"bytes (\d+)-")
 
-# 5xx and 429 are the server saying "not now", not "never" — on a multi-hour,
-# multi-GB transfer they are as routine as a dropped socket, and treating them
-# as fatal throws away everything already downloaded in this attempt.
+# Statuses that mean "not now", retried like a dropped connection.
 _RETRYABLE_STATUS_CODES = frozenset({408, 425, 429, 500, 502, 503, 504})
 
-# Headroom left on the destination volume after the download. Filling a system
-# disk to the last byte is its own failure mode, and the pipeline still has to
-# write Parquet next.
+# Headroom left on the destination volume after the download; Parquet is written next.
 DISK_SAFETY_MARGIN_BYTES = 2 * 1024**3  # 2 GiB
 
-# What the fence token may *not* contain, rather than what it may.
-#
-# The first version of this check was an allowlist of "URL-safe characters",
-# and it rejected the real thing: LANL returns a timestamp and a base64url
-# signature joined by a slash — `1787286884/vLcmtpKgdjOJ_K7_sPNfRenhJ4Q=` —
-# so `/` and `=` both appear, and both are perfectly legal in a URL path.
-# Guessing the shape of someone else's opaque token is how a validator ends up
-# blocking the success case it was written to protect.
-#
-# What actually distinguishes a token from the failure modes worth catching —
-# an HTML page, an interstitial, an empty body — is markup and whitespace.
+# What a fence token may not contain (markup, whitespace, quotes), since its legal shape is opaque.
 _TOKEN_FORBIDDEN_RE = re.compile(r"[\s<>\"']")
 _TOKEN_MIN_LENGTH = 8
 _TOKEN_MAX_LENGTH = 512
@@ -61,49 +46,23 @@ class ChecksumMismatchError(RuntimeError):
 
 
 class InsufficientDiskSpaceError(RuntimeError):
-    """Raised before a download starts when the destination volume cannot hold
-    the file.
-
-    A multi-GB transfer that dies on `No space left on device` after two hours
-    leaves a partial file, a stale lock and no useful message. The size is
-    known from the server's `Content-Length` before the first byte is written,
-    so this is checkable up front — and it is, because on a laptop system
-    disk it is the most likely way this stage fails.
-    """
+    """Raised before writing when the destination volume cannot hold the file (`Content-Length`)."""
 
 
 class InvalidFenceTokenError(RuntimeError):
-    """Raised when LANL's data-use gate returns something that is not a token
-    (an HTML page, an empty body, an interstitial). Without this check the
-    non-token is pasted into every file URL and the run fails later with a
-    404 that points at the wrong cause.
-    """
+    """Raised when LANL's data-use gate returns a non-token (HTML page, empty body)."""
 
 
 class ConcurrentDownloadError(RuntimeError):
-    """Raised when another process already holds the lock for this destination.
-
-    Two uncoordinated writers appending to the same partial file is exactly
-    how a multi-GB download gets silently corrupted (duplicated bytes past
-    the real end of file) — this makes that mistake fail loudly instead.
-    """
+    """Raised when another process already holds the lock for this destination."""
 
 
 class CorruptPartialDownloadError(RuntimeError):
-    """Raised when the partial file on disk is inconsistent with what the
-    server reports (e.g. already larger than the resource's real size, or a
-    206 response whose `Content-Range` start doesn't match what was
-    requested). Safer to stop and ask for the file to be removed than to
-    guess how to repair it.
-    """
+    """Raised when the partial file on disk is inconsistent with what the server reports."""
 
 
 def free_space_bytes(path: Path) -> int:
-    """Free bytes on the volume that will hold `path`.
-
-    Walks up to the nearest existing ancestor, so this answers for a
-    destination directory that has not been created yet.
-    """
+    """Free bytes on the volume that will hold `path`, even if `path` does not exist yet."""
     probe = path if path.exists() else path.parent
     while not probe.exists() and probe != probe.parent:
         probe = probe.parent
@@ -113,8 +72,7 @@ def free_space_bytes(path: Path) -> int:
 def require_free_space(
     path: Path, needed_bytes: int, *, margin_bytes: int = DISK_SAFETY_MARGIN_BYTES, what: str = ""
 ) -> None:
-    """Raise `InsufficientDiskSpaceError` unless `path`'s volume has
-    `needed_bytes` plus `margin_bytes` free."""
+    """Raise `InsufficientDiskSpaceError` unless `needed_bytes + margin_bytes` are free."""
     available = free_space_bytes(path)
     required = needed_bytes + margin_bytes
     if available < required:
@@ -129,10 +87,7 @@ def require_free_space(
 
 @contextlib.contextmanager
 def _exclusive_lock(dest: Path) -> Iterator[None]:
-    """A simple cross-process lock file: fails fast if another process is
-    already downloading to the same `dest`, rather than letting two writers
-    silently corrupt the same partial file.
-    """
+    """Cross-process lock file: fail fast if another process is already downloading to `dest`."""
     lock_path = dest.with_name(dest.name + ".lock")
     try:
         fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
@@ -156,13 +111,7 @@ LANL_FENCE_BASE = "https://csr.lanl.gov"
 def fetch_lanl_fence_token(
     email: str, usage: str, *, session: requests.Session | None = None, timeout_s: float = 20.0
 ) -> str:
-    """LANL's cyber1 dataset is gated behind a click-through data-use form
-    (`csr.lanl.gov/data/cyber1/`, see `js/fence.js`): submitting an email and
-    a usage statement returns a token used to build the real file URLs
-    (`{LANL_FENCE_BASE}/data-fence/{token}/cyber1/<file>`). There is no
-    stable, permanent URL for the raw files — the site changed from the
-    plain static URLs it once served.
-    """
+    """Submit LANL's cyber1 data-use form (email, usage) and return the token of the file URLs."""
     session = session or requests.Session()
     response = session.get(
         f"{LANL_FENCE_BASE}/data-fence/token",
@@ -172,11 +121,7 @@ def fetch_lanl_fence_token(
     response.raise_for_status()
     token = response.text.strip()
 
-    # A gate that has changed shape, an interstitial, or a captcha page all
-    # come back as HTTP 200 with a body. Pasted into a URL that body yields a
-    # 404 several layers down, and the user is left debugging the wrong thing.
-    # The token is an opaque URL path segment, so anything that cannot be one
-    # is rejected here, where the real cause is still visible.
+    # A changed gate or a captcha page also returns 200: reject it here, not as a later 404.
     if not _looks_like_fence_token(token):
         preview = " ".join(token[:200].split())
         raise InvalidFenceTokenError(
@@ -190,15 +135,7 @@ def fetch_lanl_fence_token(
 
 
 def _looks_like_fence_token(token: str) -> bool:
-    """Whether `token` could be the opaque path segment of a file URL.
-
-    Deliberately permissive about *what* a token is and strict only about what
-    it cannot be. LANL's is `<timestamp>/<base64url signature>=`, which no
-    reasonable guess at "URL-safe characters" would have predicted; the next
-    change to their gate will not match a guess either. Markup and whitespace,
-    on the other hand, are never part of a path segment and are exactly what
-    an error page, an interstitial or an empty body are made of.
-    """
+    """Whether `token` could be the opaque path segment of a file URL (`/` and `=` allowed)."""
     if not _TOKEN_MIN_LENGTH <= len(token) <= _TOKEN_MAX_LENGTH:
         return False
     return _TOKEN_FORBIDDEN_RE.search(token) is None
@@ -228,10 +165,7 @@ def sha256_of(path: Path, chunk_size: int = _CHUNK_SIZE) -> str:
 def _download_attempt(
     url: str, dest: Path, session: requests.Session, timeout_s: float
 ) -> tuple[bool, int]:
-    """One resume-aware GET. Returns (resumed, bytes_downloaded_this_attempt).
-    Raises one of `_TRANSIENT_ERRORS` on a dropped connection — the caller
-    decides whether to retry.
-    """
+    """One resume-aware GET returning (resumed, bytes); raises `_TRANSIENT_ERRORS` for retrying."""
     resume_from = dest.stat().st_size if dest.exists() else 0
     headers = {"Range": f"bytes={resume_from}-"} if resume_from else {}
 
@@ -244,9 +178,7 @@ def _download_attempt(
                 f"{dest} and restart."
             )
         if response.status_code in _RETRYABLE_STATUS_CODES:
-            # Surfaced as a transient error so the caller's retry/backoff loop
-            # handles it exactly like a dropped socket, resuming from what is
-            # already on disk instead of discarding hours of transfer.
+            # Raised as transient so the caller retries and resumes, as for a dropped socket.
             raise requests.exceptions.ConnectionError(
                 f"{dest.name}: HTTP {response.status_code} from {url} (retryable)"
             )
@@ -254,12 +186,7 @@ def _download_attempt(
 
         resumed = response.status_code == 206
         if resumed:
-            # Don't just trust the 206 status — some proxies return it while
-            # actually ignoring the Range and serving from byte 0. Only treat
-            # it as a real resume if Content-Range confirms the same start
-            # offset we asked for; otherwise fall back to a clean restart
-            # rather than silently appending a duplicate stream (exactly how
-            # the file grew past its real size the last time).
+            # Some proxies send 206 from byte 0: resume only if Content-Range confirms the offset.
             content_range = response.headers.get("Content-Range", "")
             match = _CONTENT_RANGE_START_RE.match(content_range)
             if not match or int(match.group(1)) != resume_from:
@@ -272,7 +199,7 @@ def _download_attempt(
                 )
                 resumed = False
         if resume_from and not resumed:
-            # Server ignored the Range request — restart from scratch to stay correct.
+            # Server ignored the Range request: restart from scratch.
             resume_from = 0
 
         mode = "ab" if resumed else "wb"
@@ -280,9 +207,7 @@ def _download_attempt(
         total = remaining + resume_from
         bytes_downloaded = 0
 
-        # Checked here rather than by the caller because this is the first
-        # point at which the size is known: LANL publishes none, and the
-        # server only reveals it in the response headers.
+        # Checked here: the response headers are the first place the size is known.
         already_on_disk = resume_from if resumed else 0
         require_free_space(dest, max(0, total - already_on_disk), what=f"downloading {dest.name}")
 
@@ -316,15 +241,9 @@ def download_with_resume(
     max_retries: int = 8,
     retry_backoff_s: float = 5.0,
 ) -> DownloadResult:
-    """Download `url` to `dest`, resuming from `dest`'s current size if it
-    exists, and verifying `expected_sha256` on completion.
+    """Download `url` to `dest`, resuming a partial file and verifying `expected_sha256` at the end.
 
-    If `dest` already exists and its checksum matches `expected_sha256`,
-    nothing is downloaded, so rerunning the command is free. A dropped
-    connection mid-transfer (`_TRANSIENT_ERRORS` — common on a multi-GB
-    download) is retried up to `max_retries` times, each retry
-    resuming from the partially-written file's current size rather than
-    starting over.
+    Skips a `dest` whose checksum already matches; retries `_TRANSIENT_ERRORS` up to `max_retries`.
     """
     dest.parent.mkdir(parents=True, exist_ok=True)
     session = session or requests.Session()

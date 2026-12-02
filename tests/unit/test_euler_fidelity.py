@@ -1,4 +1,4 @@
-"""The fidelity check, built and scored a day at a time, equals one computation over every edge."""
+"""The fidelity check, built and scored day by day, equals one computation over every edge."""
 
 from __future__ import annotations
 
@@ -30,9 +30,10 @@ def _script() -> ModuleType:
 
 
 def _network(tmp_path: Path) -> tuple[Path, Path, pl.DataFrame]:
-    """Three days of a small network, NTLM and Kerberos, self-loops included; the red team
-    strikes over NTLM twice on day 1 (once inside the snapshot of its first event) and once on
-    day 2."""
+    """Three days of a small network, NTLM and Kerberos, self-loops included.
+
+    The red team strikes over NTLM twice in one day-1 snapshot and once on day 2.
+    """
     rng = np.random.default_rng(0)
     n = 6_000
     time = np.sort(rng.integers(0, 3 * 86_400, n))

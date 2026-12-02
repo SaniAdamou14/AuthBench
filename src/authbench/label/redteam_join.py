@@ -1,10 +1,7 @@
 """Exact-quadruplet labeling and campaign grouping.
 
-The join key is (`time`, `src_user`, `src_domain`, `src_computer`,
-`dst_computer`) — matching the redteam quadruplet (`time`, `user`, `domain`,
-`src_computer`, `dst_computer`) against the *source* identity of the auth
-event, never against time alone. A looser join inflates the positive count
-and makes results incomparable to the published literature.
+Red-team (`time`, `user`, `domain`, `src_computer`, `dst_computer`) matches the auth event's source
+identity exactly; a looser join inflates positives and breaks comparability with the literature.
 """
 
 from __future__ import annotations
@@ -25,8 +22,7 @@ class LabelingReport:
 def label_auth_events(auth: pl.LazyFrame, redteam: pl.LazyFrame) -> pl.LazyFrame:
     """Add a boolean `is_malicious` column to `auth` via an exact quadruplet join.
 
-    `auth` must carry the typed schema from `parse.clean.clean_auth`;
-    `redteam` the typed schema from `parse.clean.clean_redteam`.
+    Both inputs must carry the typed schemas of `parse.clean.clean_auth` and `clean_redteam`.
     """
     redteam_flag = redteam.select(
         [
@@ -64,16 +60,10 @@ def labeling_report(
 
 
 def group_into_campaigns(redteam: pl.LazyFrame, gap_hours: float = 24.0) -> pl.LazyFrame:
-    """Group red-team events into campaigns per `user@domain`.
+    """Group red-team events into campaigns per `user@domain`, split by gaps over `gap_hours`.
 
-    A new campaign starts whenever the gap since that user's previous
-    red-team event exceeds `gap_hours`. Returns `redteam` with two added
-    columns: `campaign_id` (a dense integer, unique across all users) and
-    `user_at_domain` (for joining back).
-
-    This grouping has no canonical version in the literature —
-    the gap threshold is a first-class, published, sensitivity-tested
-    parameter, never a hidden constant.
+    Adds `campaign_id` (dense, unique across users) and `user_at_domain`. The grouping has no
+    canonical version in the literature: `gap_hours` is a published, sensitivity-tested parameter.
     """
     gap_seconds = gap_hours * 3600.0
 
@@ -97,8 +87,7 @@ def group_into_campaigns(redteam: pl.LazyFrame, gap_hours: float = 24.0) -> pl.L
         pl.col("is_new_campaign").cum_sum().over("user_at_domain").alias("local_campaign_id")
     )
 
-    # Make campaign ids globally unique by combining the per-user local id with
-    # a dense rank of the user themselves.
+    # Globally unique ids: the user's dense rank combined with the per-user local id.
     with_user_rank = with_local_id.with_columns(
         pl.col("user_at_domain").rank(method="dense").alias("user_rank")
     )
@@ -114,12 +103,7 @@ def group_into_campaigns(redteam: pl.LazyFrame, gap_hours: float = 24.0) -> pl.L
 
 
 def attach_campaign_id(labeled_auth: pl.LazyFrame, campaigns: pl.LazyFrame) -> pl.LazyFrame:
-    """Join `campaign_id` onto malicious auth events via the same exact quadruplet.
-
-    Benign events get a null `campaign_id`. This is what the campaign-level evaluation
-    (recall *per campaign*, not per event) and the event→campaign CSV artifact
-    are built on.
-    """
+    """Join `campaign_id` onto malicious events by the same exact quadruplet; benign get null."""
     campaign_keys = campaigns.select(
         [
             pl.col("time"),
@@ -138,7 +122,7 @@ def attach_campaign_id(labeled_auth: pl.LazyFrame, campaigns: pl.LazyFrame) -> p
 
 
 def campaign_summary(campaigns: pl.LazyFrame) -> pl.DataFrame:
-    """Per-campaign duration and event count — published as a reusable artifact."""
+    """Per-campaign duration and event count."""
     return (
         campaigns.group_by("campaign_id")
         .agg(
@@ -156,10 +140,9 @@ def campaign_summary(campaigns: pl.LazyFrame) -> pl.DataFrame:
 
 
 def split_label_summary(labeled: pl.LazyFrame) -> dict[str, object]:
-    """Events, positives, campaigns and source-host concentration of the positives in one labeled split.
+    """Events, positives, campaigns and source-host concentration of positives in one labeled split.
 
-    The concentration is published because campaigns are the bootstrap's resampling unit: campaigns
-    launched from one host are not independent intrusions, whatever their count.
+    Campaigns are the bootstrap's resampling unit, and campaigns from one host are not independent.
     """
     totals = labeled.select(
         pl.len().alias("events"),
@@ -175,7 +158,7 @@ def split_label_summary(labeled: pl.LazyFrame) -> dict[str, object]:
         .sort(["positives", "src_computer"], descending=[True, False])
         .collect()
     )
-    # Per-day sizes are what an alert budget is applied to, and what a random-ranking null needs.
+    # Per-day sizes: what an alert budget applies to and what a random-ranking null needs.
     by_day = (
         labeled.group_by("day")
         .agg(pl.len().alias("events"), pl.col("is_malicious").sum().alias("positives"))

@@ -1,10 +1,7 @@
 """Cleaning and typing of raw LANL auth/redteam events.
 
-Every decision here is explicit and counted, never silent:
-- machine accounts (`$` suffix) are flagged, not dropped or coerced to humans.
-- null `auth_type` / `logon_type` become dedicated boolean indicators — the
-  nullity is itself a signal (see docstring in `schema.py`).
-- dropped rows are counted by reason and surfaced in the data-quality report.
+Machine accounts are flagged, not dropped; null `auth_type`/`logon_type` get boolean indicators;
+dropped rows are counted by reason for the data-quality report.
 """
 
 from __future__ import annotations
@@ -23,7 +20,7 @@ from authbench.parse.schema import (
 
 @dataclass
 class DropCounts:
-    """Rows removed during cleaning, by reason — never a silent drop."""
+    """Rows removed during cleaning, by reason."""
 
     malformed_user_domain: int = 0
     null_time: int = 0
@@ -44,7 +41,7 @@ def _split_user_domain(col: str, user_out: str, domain_out: str) -> list[pl.Expr
 
 
 def _null_token_to_null(col: str) -> pl.Expr:
-    """LANL's `?` sentinel becomes a real null, keeping the typed column clean."""
+    """Turn LANL's `?` sentinel into a real null."""
     return (
         pl.when(pl.col(col) == LANL_NULL_TOKEN)
         .then(None)
@@ -55,13 +52,7 @@ def _null_token_to_null(col: str) -> pl.Expr:
 
 
 def _is_null_indicator(col: str) -> pl.Expr:
-    """The `<col>_is_null` boolean — nullity is itself a signal (see `schema.py`).
-
-    A bare `col == LANL_NULL_TOKEN` is *null*, not False, whenever the source
-    field is already missing (an empty CSV field rather than a literal `?`).
-    That null then flows straight into the F1 model matrix as a NaN. Both
-    forms of "no value" have to answer True here.
-    """
+    """The `<col>_is_null` boolean: True for a literal `?` and for an empty field, never null."""
     return (
         (pl.col(col).is_null() | (pl.col(col) == LANL_NULL_TOKEN))
         .fill_null(True)
@@ -70,22 +61,15 @@ def _is_null_indicator(col: str) -> pl.Expr:
 
 
 def is_machine_account(user_col: str | pl.Expr) -> pl.Expr:
-    """LANL machine accounts end with `$` — flagged explicitly, never dropped."""
+    """Whether the user is a LANL machine account (ends with `$`)."""
     expr = pl.col(user_col) if isinstance(user_col, str) else user_col
     return expr.str.ends_with("$").fill_null(False)
 
 
 def clean_auth(raw: pl.LazyFrame, *, id_offset: int = 0) -> tuple[pl.LazyFrame, DropCounts]:
-    """Parse raw auth.txt columns into the typed schema.
+    """Parse raw auth.txt columns into the typed schema, dropping and counting malformed rows.
 
-    Rows whose `src_user_at_domain` or `dst_user_at_domain` do not split into
-    exactly `user@domain` are dropped and counted (`malformed_user_domain`);
-    everything else is a deterministic 1:1 transform.
-
-    `id_offset` lets a streaming caller assign globally-unique, deterministic
-    `event_id`s across batches (row index within the batch is otherwise always
-    zero-based) without keeping any other cross-batch state — required for
-    bit-identical reruns.
+    `id_offset` makes `event_id` unique and deterministic across streamed batches.
     """
     counts = DropCounts()
 
@@ -108,12 +92,7 @@ def clean_auth(raw: pl.LazyFrame, *, id_offset: int = 0) -> tuple[pl.LazyFrame, 
 
     n_after = well_formed.select(pl.len()).collect().item()
     n_dropped = n_before - n_after
-    # Attribute the drop to disjoint reasons. A row can be malformed *and*
-    # have a null time; counting each reason independently and subtracting
-    # would then double-count it and could drive `malformed_user_domain`
-    # negative — so `null_time` is claimed first and `malformed_user_domain`
-    # is whatever is left, which keeps `total` equal to `n_dropped` by
-    # construction (the row-count reconciliation depends on that).
+    # Disjoint reasons: null time is claimed first, so `total` equals `n_dropped` (reconciliation).
     counts.null_time = min(
         raw.filter(pl.col("time").is_null()).select(pl.len()).collect().item(), n_dropped
     )
@@ -146,14 +125,9 @@ def clean_auth(raw: pl.LazyFrame, *, id_offset: int = 0) -> tuple[pl.LazyFrame, 
 
 
 def clean_redteam(raw: pl.LazyFrame) -> tuple[pl.LazyFrame, int]:
-    """Parse raw redteam.txt into the typed schema.
+    """Parse raw redteam.txt into the typed schema; return it and the exact duplicates removed.
 
-    Returns the typed frame and the number of exact-duplicate rows removed.
-    Measured on the real file: 749 raw rows, **34** exact duplicates, 715
-    distinct. Widely-repeated secondary figures of 12 duplicates / 737 unique
-    do not match the file, which is exactly why this count is
-    logged rather than silently absorbed — a hard-coded 737 would have made a
-    real discrepancy invisible.
+    The duplicate count is returned, not assumed: secondary sources misreport it for the real file.
     """
     parts = pl.col("user_at_domain").str.split_exact("@", 1)
     typed = raw.with_columns(
@@ -181,11 +155,7 @@ def clean_redteam(raw: pl.LazyFrame) -> tuple[pl.LazyFrame, int]:
 
 
 def data_quality_report(typed: pl.LazyFrame, drop_counts: DropCounts) -> dict[str, object]:
-    """Compute the per-column null rate, cardinality and duplicate counts.
-
-    Runs as lazy aggregations so it scales to the full out-of-core dataset —
-    the frame is never fully materialized in memory.
-    """
+    """Per-column null rate, cardinality and duplicate count, by lazy aggregation."""
     schema_cols = list(TYPED_AUTH_SCHEMA.keys())
     categorical_cols = [c for c in schema_cols if TYPED_AUTH_SCHEMA[c] == pl.Categorical]
     non_id_cols = [c for c in schema_cols if c != "event_id"]

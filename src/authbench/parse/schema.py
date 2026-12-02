@@ -1,9 +1,4 @@
-"""Single source of truth for the LANL schema, raw and typed.
-
-Every other module imports the column lists and dtypes from here rather than
-re-declaring them — a schema drift between `ingest`, `features` and `models`
-is exactly the kind of silent bug that invalidates a benchmark.
-"""
+"""Single source of truth for the LANL schema, raw and typed: import it, never redeclare it."""
 
 from __future__ import annotations
 
@@ -40,12 +35,9 @@ RAW_REDTEAM_SCHEMA["time"] = pl.Int64
 
 # --- Typed auth event, post `parse.clean`. ------------------------------------------
 #
-# `time` is Int32 (max LANL time ~5.01M seconds, well under the 2^31 bound).
-# High-cardinality identifiers are Polars `Categorical` — never one-hot at this
-# stage; individual model/feature code decides its own encoding downstream.
-# The four sentinel/null indicator columns exist because nullity in this
-# dataset is informative (~55% of `auth_type`, ~14% of `logon_type` are null)
-# and must never be silently imputed.
+# `time` is Int32: LANL's largest time is far below 2^31 seconds.
+# Identifiers stay `Categorical`; each feature or model chooses its own encoding downstream.
+# Null indicators exist because nullity is informative here and must never be silently imputed.
 
 TYPED_AUTH_SCHEMA: dict[str, type[pl.DataType]] = {
     "time": pl.Int32,
@@ -79,7 +71,7 @@ TYPED_REDTEAM_SCHEMA: dict[str, type[pl.DataType]] = {
 # Nullable string sentinel LANL uses for missing auth_type / logon_type.
 LANL_NULL_TOKEN = "?"
 
-# Join key for exact label attribution — the quadruplet, never time alone.
+# Join key for exact label attribution: the quadruplet, never time alone.
 LABEL_JOIN_KEYS: list[str] = ["time", "user_at_domain", "src_computer", "dst_computer"]
 
 SECONDS_PER_DAY = 86_400

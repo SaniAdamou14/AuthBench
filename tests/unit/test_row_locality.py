@@ -1,10 +1,7 @@
-"""A score must be a function of its row alone, to the last bit.
+"""A score is a function of its row alone, bit for bit.
 
-`train_eval` scores the positives on their own and each test day in chunks, and
-counts every day's benign events against the positives' scores. That is exact only
-if an event scores the same alone, in any chunk and in the whole split. A tolerance
-would hide the failure that matters: BLAS and torch sum in a batch-dependent order,
-and a one-ULP difference moves an event across a tie and changes its rank.
+`train_eval` scores positives alone and test days in chunks; no tolerance, since a one-ULP
+batch-order difference (BLAS, torch) can move an event across a tie and change its rank.
 """
 
 from __future__ import annotations

@@ -1,9 +1,6 @@
-"""`evaluate_model` assembles every reported metric in one place.
+"""`evaluate_model`, shared by the demo and `train_eval`, assembles every reported metric.
 
-Both `authbench demo` and the DVC `train_eval` stage go through it, so the
-two cannot drift into reporting different things — and the operational and
-literature-comparable registers stay separated in the emitted JSON, which is
-the whole reason the split exists.
+Operational and literature-comparable metrics stay in separate registers of the emitted record.
 """
 
 from __future__ import annotations
@@ -52,9 +49,7 @@ def test_a_perfect_ranking_detects_every_campaign_at_budget_one() -> None:
 
 
 def test_undetected_campaigns_are_counted_never_folded_into_the_delays() -> None:
-    """A campaign that is never alerted must not silently leave the
-    denominator, and must not contribute a delay of zero either.
-    """
+    """A never-alerted campaign stays in the denominator and contributes no delay."""
     evaluation = _evaluate([0.1, 0.9, 0.8, 0.1, 0.9, 0.8])
     ttd = evaluation.time_to_detection[0]
 
@@ -72,9 +67,7 @@ def test_metrics_stay_in_separate_registers_in_the_emitted_record() -> None:
         "budgets",
         "event_recall",
         "campaign_recall",
-        # What the recall row alone cannot say: how far the tie-break could
-        # move each point, what it was competing over, and the budget at which
-        # this model first detects anything.
+        # How far ties could move each point, what they competed over, the first-detection budget.
         "campaign_recall_tie_bracket",
         "tie_exposure",
         "budget_for_first_detection",
@@ -91,9 +84,7 @@ def test_metrics_stay_in_separate_registers_in_the_emitted_record() -> None:
 
 
 def test_roc_auc_is_omitted_rather_than_crashing_when_a_class_is_absent() -> None:
-    """sklearn raises on a single-class target. A degenerate split is a bug
-    worth surfacing upstream, not a stack trace from inside a metric.
-    """
+    """ROC-AUC is omitted, not raised by sklearn, when the target has a single class."""
     frame = _scored([0.9, 0.1, 0.2, 0.9, 0.1, 0.2]).with_columns(
         pl.lit(False).alias("is_malicious"), pl.lit(None, dtype=pl.Int64).alias("campaign_id")
     )
@@ -110,11 +101,9 @@ def test_roc_auc_can_be_switched_off_entirely() -> None:
 
 
 def test_score_resolution_separates_a_fine_score_from_a_degenerate_one() -> None:
-    """The numbers that answer the tie-artifact objection to the ROC-AUC claim.
+    """Score resolution tells a fine score from a coarse one, overall and per day.
 
-    ROC-AUC credits a tied (positive, benign) pair one half, so a coarse score is
-    pulled toward 0.5 by arithmetic; `tied_pair_fraction` is the share of pairs that
-    credit applies to. The per-day fields say how much of a day's queue one value holds.
+    ROC-AUC credits each tied (positive, benign) pair one half; `tied_pair_fraction` is their share.
     """
     fine = _evaluate([0.9, 0.1, 0.2, 0.8, 0.3, 0.4]).score_resolution
     assert fine is not None

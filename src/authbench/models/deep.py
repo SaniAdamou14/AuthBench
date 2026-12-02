@@ -1,13 +1,7 @@
 """M4a dense autoencoder and M4b variational autoencoder over the shared design matrix.
 
-Both are fitted on standardized `MODEL_FEATURE_COLUMNS` and scored by the
-quantity they were trained to minimise, evaluated deterministically: the
-squared reconstruction error for M4a, the negative ELBO at the posterior mean
-for M4b. Only the rank of a score is ever used.
-
-Scoring runs the trained network in float64 `models.rowwise` arithmetic rather
-than in batched float32 torch, whose results moved by up to 1e-6 with the batch
-an event was scored in.
+Scored by their training loss, deterministically (M4a squared error, M4b negative ELBO at the mean),
+in float64 `models.rowwise` arithmetic because batched float32 torch varies with the batch.
 """
 
 from __future__ import annotations
@@ -182,7 +176,7 @@ class VAEScorer(_TabularScorer):
         return reconstruction + self.kl_weight * kl
 
     def _loss(self, module: nn.Module, batch: Batch) -> torch.Tensor:
-        # Reparameterised sample in training mode; the posterior mean on the holdout keeps early stopping deterministic.
+        # Sampled z in training; posterior mean on the holdout, so early stopping is deterministic.
         return self._negative_elbo(module, batch[0], sample=module.training)
 
     def _score(self, module: nn.Module, batch: Batch) -> torch.Tensor:

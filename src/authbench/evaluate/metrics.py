@@ -1,9 +1,6 @@
-"""Core, rank-only metrics.
+"""Core metrics, which depend only on the rank of the scores (the `AnomalyScorer` contract).
 
-Every function here depends only on the *rank* of the scores, never their
-absolute scale — matching the `AnomalyScorer` contract. ROC-AUC is computed
-and exposed, but always paired with a warning: at LANL's ~1e-7 positive
-rate it stays high even for operationally useless models.
+ROC-AUC always comes with a warning: at LANL's ~1e-7 positive rate it stays high for useless models.
 """
 
 from __future__ import annotations
@@ -26,14 +23,7 @@ def auc_pr(y_true: np.ndarray, scores: np.ndarray) -> float:
 
 
 def roc_auc(y_true: np.ndarray, scores: np.ndarray, *, warn: bool = True) -> float:
-    """ROC-AUC, never without its caveat.
-
-    `warn=False` is for callers that scan a whole model catalog and surface
-    `ROC_AUC_WARNING` themselves, once — repeating it per model buries the
-    message it exists to deliver. The caveat still has to appear somewhere:
-    the point of it is that at this positive rate ROC-AUC stays high for
-    models no SOC could use, which is exactly what the demo's own table shows.
-    """
+    """ROC-AUC with its caveat; `warn=False` only for callers that emit `ROC_AUC_WARNING` once."""
     if warn:
         warnings.warn(ROC_AUC_WARNING, stacklevel=2)
     return float(roc_auc_score(y_true, scores))
@@ -43,18 +33,16 @@ def precision_at_k(y_true: np.ndarray, scores: np.ndarray, k: int) -> float:
     """Fraction of true positives among the k highest-scored events."""
     if k <= 0:
         return 0.0
-    # Stable, so ties keep event order: numpy's default sort orders ties differently on different CPUs.
+    # Stable sort: numpy's default orders ties differently on different CPUs.
     top_k_idx = np.argsort(-scores, kind="stable")[:k]
     return float(np.mean(y_true[top_k_idx])) if len(top_k_idx) else 0.0
 
 
 def recall_at_fixed_fpr(y_true: np.ndarray, scores: np.ndarray, target_fpr: float) -> float:
-    """Recall at the largest threshold whose false-positive rate does not
-    exceed `target_fpr` — for comparability with published ROC-based results.
-    """
+    """Largest recall at a false-positive rate not above `target_fpr`, for ROC-based comparisons."""
     from sklearn.metrics import roc_curve
 
-    # Every threshold: the default drops collinear ROC points, and one of them can be the answer.
+    # Keep every threshold: the default drops collinear ROC points, and one can be the answer.
     fpr, tpr, _ = roc_curve(y_true, scores, drop_intermediate=False)
     valid = fpr <= target_fpr
     if not np.any(valid):
@@ -63,10 +51,7 @@ def recall_at_fixed_fpr(y_true: np.ndarray, scores: np.ndarray, target_fpr: floa
 
 
 def degenerate_case_checks() -> dict[str, bool]:
-    """Each metric validated against an analytically-known degenerate
-    case (all positive, all negative, perfect ranking, inverted ranking).
-    Returns a dict of check-name -> passed, used by the test suite.
-    """
+    """Check name -> passed, for metrics on degenerate cases with a known answer (test suite)."""
     results: dict[str, bool] = {}
 
     y_perfect = np.array([0, 0, 0, 1, 1])
@@ -89,7 +74,7 @@ def degenerate_case_checks() -> dict[str, bool]:
 def campaign_weighted_auc_pr(
     y_true: np.ndarray, scores: np.ndarray, campaign_ids: np.ndarray
 ) -> float:
-    """Average precision with each positive weighted 1/|its campaign|, so every campaign counts once."""
+    """Average precision, each positive weighted 1/|its campaign| so every campaign counts once."""
     positive = y_true.astype(bool)
     _, index, counts = np.unique(campaign_ids[positive], return_inverse=True, return_counts=True)
     weights = np.ones(y_true.size, dtype=np.float64)

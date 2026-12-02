@@ -1,12 +1,6 @@
-"""M1 must return one score per event, in the caller's row order.
+"""M1 returns one score per event, in the caller's row order.
 
-Every call site attaches `score()`'s output back onto its input frame *by
-position* (`frame.with_columns(pl.Series("_score", scores))`). M1 computes R6
-and R7 on frames re-sorted by (group key, time) and joins them back, and
-Polars gives no row-order guarantee on a join unless asked. A reordering here
-would misattribute every score to a different event while leaving a results
-table that looks entirely reasonable — so it is worth a test that fails
-loudly rather than a comment that hopes.
+Callers attach scores by position, while R6 and R7 are computed on re-sorted frames joined back.
 """
 
 from __future__ import annotations
@@ -47,8 +41,7 @@ def _features(n: int = 200, seed: int = 0) -> pl.DataFrame:
 
 
 def test_rule_scores_preserve_the_input_row_order() -> None:
-    # Deliberately not sorted by src_user or by event_id: the internal R6/R7
-    # frames are, and that is exactly what the join has to undo.
+    # Not sorted by src_user or event_id, unlike the internal R6/R7 frames.
     features = _features().sample(fraction=1.0, shuffle=True, seed=3)
 
     scorer = RulesScorer()
@@ -68,8 +61,7 @@ def test_score_returns_one_value_per_event_aligned_with_the_input() -> None:
     assert len(scores) == features.height
     assert scores.null_count() == 0
 
-    # Scoring the same events in a different order must give each event the
-    # same score — the property that positional attachment silently depends on.
+    # Each event keeps its score in any input order, as positional attachment requires.
     permuted = features.sample(fraction=1.0, shuffle=True, seed=99)
     permuted_scores = scorer.score(permuted.lazy())
 

@@ -1,10 +1,7 @@
 """Concentration of the LANL red-team events on their source computers, per time window.
 
-Reads redteam.txt (plain or gzipped) and writes only aggregates: for each window, the number of
-distinct red-team events, of source computers and of accounts, and the events of the most frequent
-source computers. The harmonised protocol's run outputs carry no source computer, so this is how
-the paper states its concentration; it counts red-team rows, not the labelled authentication
-events (a row without a matching authentication, or matching two, makes the counts differ).
+Writes aggregates only, since run outputs carry no source computer. Counts distinct red-team rows,
+not labelled events: a row matching no authentication, or two, makes the counts differ.
 
     python scripts/redteam_concentration.py data/raw/redteam.txt.gz out.json
 """

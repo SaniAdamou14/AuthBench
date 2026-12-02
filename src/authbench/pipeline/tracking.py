@@ -1,16 +1,6 @@
-"""Experiment tracking, optional by construction.
+"""Optional experiment tracking: MLflow when it can be opened, a logged no-op otherwise.
 
-MLflow lives in the `tracking` extra, but `train_eval` imported it at module
-level — so `make install` (which installs `classical,dev`) produced a tree
-where the README's own `dvc repro` died on `ModuleNotFoundError: mlflow`
-before reading a single row. A run whose *results* do not depend on MLflow
-must not fail to produce them because a bookkeeping dependency is absent.
-
-`open_tracker` returns a real MLflow-backed tracker when MLflow is importable
-and a no-op one otherwise, logging which it chose. The no-op branch is loud
-in the log and invisible in the tables, which is the right way round: the
-metrics written to `reports/tables/` are the deliverable, and MLflow is a
-convenience on top of them.
+Results in `reports/tables/` never depend on MLflow (the `tracking` extra).
 """
 
 from __future__ import annotations
@@ -24,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 class Tracker(Protocol):
-    """What `train_eval` needs from an experiment tracker. Nothing else."""
+    """What `train_eval` needs from an experiment tracker."""
 
     def run(self, run_name: str) -> contextlib.AbstractContextManager[Any]: ...
 
@@ -69,16 +59,9 @@ class MlflowTracker:
 
 
 def open_tracker(tracking_uri: str, experiment_name: str) -> Tracker:
-    """An MLflow tracker if one can be opened, else a no-op.
+    """An MLflow tracker if one can be opened, else a no-op with the reason logged.
 
-    Every failure is caught, not just `ImportError`. The narrower version was a
-    mistake with a concrete cost: MLflow 3.15 refuses a `file:./mlruns`
-    backend outright — "in maintenance mode", raising `MlflowException` — so
-    the whole `train_eval` stage died at startup, before reading a row, because
-    of a bookkeeping backend the results do not depend on.
-
-    A tracker that cannot be opened is a tracker that is not used. The run
-    still produces `reports/tables/`, and the reason is logged loudly.
+    Every exception is caught, not only `ImportError`: some MLflow versions refuse `file:` stores.
     """
     try:
         tracker = MlflowTracker(tracking_uri, experiment_name)

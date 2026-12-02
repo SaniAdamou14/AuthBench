@@ -1,13 +1,8 @@
-"""Generate every number, table and figure of the paper from the committed run outputs.
+"""Generate every number, table and figure of the paper into `reports/paper/generated/`.
 
-Writes `reports/paper/generated/`: `numbers.tex` (macros), one `.tex` table per
-table, and the figures. Nothing in the paper is typed by hand; CI regenerates
-the `.tex` files and fails if they differ from the committed copies.
-
-The evaluated run is `reports/runs/20261022T102638Z` (both protocols, Euler's fidelity check
-and the authors' Euler code). The wider-window run of September 2026 is read only for the
-temporal split statistics, which its `split_summary.json` records for the same partitions,
-and for the comparison with the earlier code; the demo for the circularity control.
+CI regenerates the `.tex` files and fails on any difference. Sources: run `20261022T102638Z`;
+the September 2026 wider-window run only for the temporal split (same partitions, checked) and the
+earlier-code table; the demo only for the circularity control.
 """
 
 from __future__ import annotations
@@ -142,9 +137,8 @@ EULER_CONFIGS = [
     ("ntlm_vocabulary", "AuthBench, NTLM, authors' node vocabulary"),
     ("ntlm_code", "AuthBench, NTLM, vocabulary and authors' defaults"),
 ]
-# King and Huang (2022): table V (events, anomalous edges) and table VI (GCN + GRU, link
-# prediction). External published values, not run outputs. Table VI is a mean of five
-# independent runs (I. King, personal communication, 23 October 2026; references_log.md).
+# King and Huang (2022), tables V and VI (GCN + GRU, link prediction): published, not run outputs.
+# Table VI is a mean of five runs (I. King, personal communication, 23 October 2026).
 EULER_PUBLISHED_RUNS = 5
 EULER_PUBLISHED = {
     "events": 45_871_390,
@@ -156,8 +150,8 @@ EULER_PUBLISHED = {
     "fpr": 0.006088,
     "precision": 0.0050,
 }
-# Larroche (2026), Table 4 (LANL universe) and Table 5 (event-level re-evaluation, mean and
-# standard deviation over ten runs, in percent; "rep." is the originally reported value).
+# Larroche (2026), Table 4 (LANL universe) and Table 5 (event level, percent, mean and SD over
+# ten runs; "rep." is the originally reported value).
 LARROCHE_EVENTS = 369_569_626
 LARROCHE_MALICIOUS = 702
 LARROCHE_TABLE5 = {
@@ -165,8 +159,7 @@ LARROCHE_TABLE5 = {
     "Argus": ("98.44 $\\pm$ 0.78", "99.83", "0.09 $\\pm$ 0.04", "32.27"),
     "Pikachu": ("78.28 $\\pm$ 0.43", "94 $\\pm$ 0.4", "0.00 $\\pm$ 0.00", "n/a"),
 }
-# Label offsets in points for the first-detection figure, per (protocol, metric), chosen so no
-# label covers a point or another label; a leader line is drawn when the label is moved far.
+# First-detection figure label offsets in points, per (protocol, metric), so no label overlaps.
 LABEL_OFFSETS: dict[tuple[str, str], dict[str, tuple[int, int]]] = {
     ("Harm", "roc_auc"): {
         "M2c_source_rarity": (-20, 4),
@@ -277,7 +270,7 @@ class Protocol:
         first = next(iter(self.budgets.values()))
         self.campaigns = int(first["n_campaigns"])
         self.accounts = int(first["n_accounts"])
-        # Every positive event, with its campaign, day and daily rank (arrival tie order), per model.
+        # Per model, every positive event with its campaign, day and daily rank (arrival tie order).
         self.ledger: dict[str, list[tuple[int, int, int]]] = defaultdict(list)
         self.event_campaign: dict[int, int] = {}
         with (tables / "positives_ledger.csv").open(encoding="utf-8") as handle:
@@ -304,12 +297,12 @@ class Protocol:
         return int(value)
 
     def null_p(self, model: str) -> float:
-        """P(random first detection <= b*), exact; the run's simulated value is checked against it."""
+        """P(random first detection <= b*), exact; checked against the run's simulated value."""
         stored = float(
             self.budgets[model]["statistics"]["first_detection"]["random_ranking_at_least_as_good"]
         )
         exact = 1 - random_first_detection_survival(self.days, self.first_detection(model))
-        # The ledger simulates the null with ledger.n_simulations (10,000) rankings.
+        # The run simulates the null with `ledger.n_simulations` (NULL_SIMULATIONS) rankings.
         if abs(stored - exact) > 4 * math.sqrt(exact * (1 - exact) / NULL_SIMULATIONS) + 1e-4:
             raise ValueError(f"{self.tag} {model}: null {stored} != exact {exact}")
         return exact
@@ -440,9 +433,8 @@ def _summary(p: Protocol, model: str, key: str) -> float:
 def _correlations(macros: Macros, harm: Protocol, temp: Protocol) -> None:
     """Spearman's rho between threshold-free metrics and every budget summary, as one family.
 
-    Per protocol, the family is every (metric, summary) pair; p-values are Monte Carlo
-    permutation p-values, Holm-adjusted within the family. Leave-one-detector-out gives the
-    range of rho when any single detector is removed.
+    Per protocol: permutation p-values Holm-adjusted over all (metric, summary) pairs, and the range
+    of rho when any one detector is left out.
     """
     metrics = {
         "roc_auc": ("RocAuc", "ROC-AUC"),
@@ -579,12 +571,10 @@ def _regime_table(macros: Macros, r1: Protocol, r2: Protocol) -> None:
 
 
 class UserDays:
-    """The user-days of a protocol's test days with red-team events, from `user_day_activity.py`.
+    """User-days of a protocol's test days with red-team events, from `user_day_activity.py`.
 
-    The harness keys a user-day by the source user without its domain, so one unit can hold
-    events of two campaigns (one user name under two domains); a campaign is detected in user-days
-    when one of its units is in the top k of its day. Every day is checked against the run:
-    events, user-days and positives per day, and the positives' event identifiers.
+    Keyed by user name without domain (as the harness), so one unit can hold two campaigns. Each
+    day's events, user-days and positives, and the positives' event ids, are checked with the run.
     """
 
     def __init__(self, p: Protocol) -> None:
@@ -643,7 +633,7 @@ class UserDays:
         return sum(len(c) > 1 for units in self.units.values() for c in units.values())
 
     def budgets(self, column: str) -> list[int]:
-        """b(c) in user-days when each day's units are ranked by `column`, ties in the harness's order."""
+        """b(c) in user-days, each day's units ranked by `column`, ties in the harness's order."""
         best: dict[int, int] = {}
         for day, units in self.units.items():
             values = self.days[day][column]
@@ -659,10 +649,8 @@ class UserDays:
     def null(self, size_aware: bool) -> tuple[dict[int, np.ndarray], np.ndarray]:
         """Campaign recall at 50 and 500 user-days, and b*, under a random ranking, per simulation.
 
-        `size_aware=False` ranks the units uniformly at random. `size_aware=True` gives every event
-        an independent uniform score and every unit the maximum of its events, as the harness
-        aggregates a detector that ignores labels: a unit of n events then scores like U^(1/n),
-        so its order is that of -log(U)/n, smaller first.
+        `size_aware=False` ranks units uniformly. `size_aware=True` scores a unit as the max of its
+        n uniform event scores (as the harness aggregates), i.e. U^(1/n): ordered by -log(U)/n.
         """
         rng = np.random.default_rng(0 if size_aware else 1)
         index = {c: i for i, c in enumerate(self.campaigns)}
@@ -840,8 +828,7 @@ def _fit_variance(macros: Macros, harm: Protocol, temp: Protocol) -> None:
             macros.add(f"{prefix}FitNullMax", _p(max(nulls)))
             macros.add(f"{prefix}FitWithinFifty", str(sum(b <= 50 for b in firsts)))
             if (p.tag, model) == ("Harm", "M2b_pca_reconstruction"):
-                # The text: the two fits with the lowest AUC-PR, the reported one first, give the
-                # two earliest first detections.
+                # Text claim: the two lowest-AUC-PR fits (reported first) give the two earliest b*.
                 by_auc = sorted(runs, key=lambda r: r["auc_pr"])
                 if by_auc[0]["seed"] != 42 or {
                     r["budget_for_first_detection"] for r in by_auc[:2]
@@ -867,7 +854,7 @@ def _fit_variance(macros: Macros, harm: Protocol, temp: Protocol) -> None:
 
 
 def _campaign_accounts(p: Protocol) -> dict[int, str]:
-    """campaign_id -> source user, the account the run's bootstrap resamples (`ledger.campaign_users`)."""
+    """campaign_id -> source user: the account the bootstrap resamples (`ledger.campaign_users`)."""
     name = {"Harm": "harmonised", "Temp": "temporal"}[p.tag]
     with (USER_DAYS / f"positives_{name}.csv").open(encoding="utf-8") as handle:
         accounts = {
@@ -901,8 +888,10 @@ def _recall_interval(
 
 
 def _budgets_table(macros: Macros, p: Protocol) -> None:
-    """The three smallest campaign budgets, budget quantiles and, for a partial first test day,
-    the first detection without it (harmonised: test day 1 holds only hours 41 to 47)."""
+    """Three smallest campaign budgets, quantiles and, for a partial first test day, b* without it.
+
+    The harmonised test day 1 is partial (hours 41 to 47).
+    """
     t = p.tag
     partial = (p.day_rows[0]["day"],) if t == "Harm" else ()
     later = [(r["events"], r["positives"]) for r in p.day_rows if r["day"] not in partial]
@@ -945,9 +934,8 @@ def _budgets_table(macros: Macros, p: Protocol) -> None:
 def _intrusion_table(macros: Macros, p: Protocol) -> None:
     """The first test day on which some red-team event enters the top k of its day.
 
-    With one intrusion, this is the operational question: on which day is the operation first
-    noticed at a given staffing. The null is exact: a random ranking puts no positive of day d
-    in its top k with probability C(N_d - k, p_d) / C(N_d, p_d), independently across days.
+    Exact null: a random ranking keeps day d's positives out of its top k with probability
+    C(N_d - k, p_d) / C(N_d, p_d), independently across days.
     """
     t = p.tag
     budgets = (50, 100, 500)
@@ -1010,7 +998,7 @@ def _misc(macros: Macros, harm: Protocol, temp: Protocol) -> None:
             f"{p.tag}BusiestDaysCampaigns",
             str(len(set().union(*(c for _, c in busiest)))),
         )
-    # Larroche (2026), Table 4: the harmonised LANL universe, 369,569,626 events, 702 malicious.
+    # The harmonised universe (train + test) must equal Larroche (2026), Table 4.
     log = (RUN / "evaluate_harmonised.log").read_text(encoding="utf-8")
     train = int(re.search(r"sample of \d+/(\d+) training rows", log).group(1))  # type: ignore[union-attr]
     total = train + sum(n for n, _ in harm.days)
@@ -1196,9 +1184,8 @@ def _euler(macros: Macros) -> None:
     # Columns of a run line: model, TPR, FPR, TP, FP, F1, AUC, AP, ...
     run_auc = [float(r[6]) for r in runs]
     run_ap = [float(r[7]) for r in runs]
-    # The published value is the mean of five runs of unreported spread: our mean of five is set
-    # against it through its 95% confidence interval, and each run through the 95% prediction
-    # interval for one further run, AP also on the log scale.
+    # Published value: a mean of five runs, spread unreported. Compared with our mean's 95% CI and
+    # the 95% prediction interval for one more run, AP also on the log scale.
     quantile = float(student_t.ppf(0.975, n - 1))
     for name, sample, published in (
         ("Auc", run_auc, EULER_PUBLISHED["auc"]),
@@ -1373,7 +1360,7 @@ def _demo_rules(macros: Macros) -> None:
 
 def _tie_macros(macros: Macros, p: Protocol) -> None:
     operational = p.models["M2a_pair_rarity"]["operational"]
-    # From the ledger: the run's stored upper ends predate `best_tie_campaign_recall`.
+    # Recomputed from the ledger: the run's stored upper ends predate `best_tie_campaign_recall`.
     positives = pl.read_csv(p.tables / "positives_ledger.csv").filter(
         pl.col("model") == "M2a_pair_rarity"
     )
@@ -1461,7 +1448,7 @@ def _figure_first_detection(path: Path, harm: Protocol, temp: Protocol) -> None:
 
 
 def _campaign_budgets(p: Protocol) -> dict[str, list[int]]:
-    """b(c) per campaign and model: the best daily rank of the campaign's events, arrival tie order."""
+    """b(c) per campaign and model: the best daily rank of its events, arrival tie order."""
     best: dict[str, dict[int, int]] = defaultdict(dict)
     with (p.tables / "positives_ledger.csv").open(encoding="utf-8") as handle:
         for row in csv.DictReader(handle):
@@ -1481,9 +1468,9 @@ def _campaign_budgets(p: Protocol) -> dict[str, list[int]]:
 def _random_recall_band(
     p: Protocol, grid: np.ndarray, n_simulations: int = 1_000
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Campaign recall under uniformly random rankings of each day: mean and central 95% range.
+    """Campaign recall under uniformly random daily rankings: mean and central 95% range.
 
-    The curve the paper compares with, rather than the one realisation of the random floor M0a.
+    The paper compares with this curve, not with the single draw of the random floor M0a.
     """
     positives = p.ledger["M0a_random"]
     campaigns = sorted({c for c, _, _ in positives})

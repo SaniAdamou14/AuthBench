@@ -1,24 +1,7 @@
 """Streaming conversion of raw LANL text logs into day-partitioned ZSTD Parquet.
 
-The source is read as a sequence of **bounded byte blocks, each cut on a line
-boundary**, decompressed on the fly by `gzip` when needed. Peak memory is then
-a property of `block_bytes`, not of the file: `auth.txt.gz` is ~5 GB
-compressed and ~65 GB expanded, and any reader that materializes the
-decompressed text before parsing it is unusable on a machine with 16 GB of
-RAM. Polars' own CSV readers decide that for us and are not contractually
-bounded here, so the blocking is done explicitly and the guarantee is ours
-(no stage exceeds 8 GB RSS).
-
-Each block is parsed, cleaned (`parse.clean.clean_auth`) and written to
-`out_dir/day=<D>/part-<NNNNNN>.parquet` immediately, so the raw file is read
-exactly once and never held in full.
-
-Part files are named by block index, so a conversion into a directory that
-already holds partitions would overwrite only the parts it happens to rewrite
-and leave the others in place: a different `block_bytes` or source would mix
-two conversions in one dataset, with duplicated rows. The conversion therefore
-refuses a directory with existing `day=*` partitions unless told to replace
-them.
+The source is read in line-aligned blocks, so peak memory depends on `block_bytes`, not on the file.
+A directory with existing `day=*` partitions is refused unless replaced: parts would mix two runs.
 """
 
 from __future__ import annotations
@@ -40,15 +23,10 @@ from authbench.parse.schema import RAW_AUTH_COLUMNS
 
 logger = logging.getLogger(__name__)
 
-# ~128 MiB of decompressed text per block: about 2M LANL auth rows, which is
-# the batch size this stage has always used, expressed in the unit that
-# actually bounds memory.
+# Decompressed text per block (about 2M LANL auth rows).
 DEFAULT_BLOCK_BYTES = 128 * 1024 * 1024
 
-# ZSTD Parquet of the typed schema against raw *uncompressed* text, measured
-# on the demo sample and consistent with the published LANL row/byte counts.
-# Used only to warn about disk before a multi-hour conversion, never to make a
-# decision about the data.
+# ZSTD Parquet over raw uncompressed text, measured on the demo; used only for the disk warning.
 PARQUET_TO_RAW_TEXT_RATIO = 0.22
 
 _READ_CHUNK_BYTES = 4 * 1024 * 1024
@@ -61,10 +39,7 @@ class ConversionReport:
     n_batches: int = 0
     peak_rss_bytes: int = 0
     drop_counts: DropCounts = field(default_factory=DropCounts)
-    # Set when the conversion was restricted to a window of days. Rows outside
-    # it are *excluded*, not *dropped*: nothing was wrong with them, so they
-    # are counted separately and never folded into `drop_counts`, which exists
-    # to account for data the pipeline could not use.
+    # Set for a day-window run; rows outside it are excluded, not dropped, so not in `drop_counts`.
     day_range: tuple[int, int] | None = None
     n_rows_out_of_range: int = 0
     stopped_early: bool = False
@@ -84,12 +59,7 @@ def _current_rss_bytes() -> int:
 
 
 def _open_maybe_gzip(src_path: Path) -> IO[bytes]:
-    """Open `src_path` for binary reading, transparently decompressing gzip.
-
-    Detected by magic bytes rather than by suffix: LANL's files happen to be
-    named `.txt.gz`, but a file someone decompressed and kept the name of is a
-    far more common accident than the reverse.
-    """
+    """Open `src_path` for binary reading, decompressing gzip (detected by magic bytes)."""
     with src_path.open("rb") as probe:
         magic = probe.read(2)
     if magic == b"\x1f\x8b":
@@ -98,11 +68,9 @@ def _open_maybe_gzip(src_path: Path) -> IO[bytes]:
 
 
 def iter_line_blocks(src_path: Path, block_bytes: int = DEFAULT_BLOCK_BYTES) -> Iterator[bytes]:
-    """Yield the file's bytes in blocks of at most ~`block_bytes`, each ending
-    on a newline so no record is ever split across two blocks.
+    """Yield the file's bytes in blocks of about `block_bytes`, each ending on a newline.
 
-    This is the whole memory guarantee of this module: at most one block, plus
-    the tail of the current line, is resident at a time.
+    At most one block plus the current line's tail is resident; a longer line extends its block.
     """
     if block_bytes <= 0:
         raise ValueError(f"block_bytes must be positive, got {block_bytes}.")
@@ -118,9 +86,7 @@ def iter_line_blocks(src_path: Path, block_bytes: int = DEFAULT_BLOCK_BYTES) -> 
             while len(buffer) >= block_bytes:
                 cut = buffer.rfind(b"\n", 0, block_bytes)
                 if cut == -1:
-                    # A single line longer than block_bytes: run past the
-                    # limit to the end of that line rather than emit a
-                    # truncated record. If it hasn't arrived yet, read more.
+                    # A line longer than block_bytes: extend to its end (read more if needed).
                     cut = buffer.find(b"\n", block_bytes)
                     if cut == -1:
                         break
@@ -134,11 +100,7 @@ def iter_line_blocks(src_path: Path, block_bytes: int = DEFAULT_BLOCK_BYTES) -> 
 def _parse_block(block: bytes) -> pl.DataFrame:
     """Parse one raw block into the 9 raw auth columns.
 
-    Every field is read as text and `time` is cast non-strictly afterwards. A
-    strict integer schema would abort the whole multi-hour conversion on a
-    single malformed timestamp in 1.05 billion rows; a non-strict cast turns
-    it into a null, which `clean_auth` already drops *and counts* under
-    `null_time`: the row-count reconciliation stays exact either way.
+    `time` is cast non-strictly: a malformed one becomes null, which `clean_auth` drops and counts.
     """
     frame = pl.read_csv(
         block,
@@ -147,16 +109,12 @@ def _parse_block(block: bytes) -> pl.DataFrame:
         schema_overrides=dict.fromkeys(RAW_AUTH_COLUMNS, pl.Utf8),
         truncate_ragged_lines=True,
     )
-    # A block containing a row with extra fields gains a `column_10`; keeping
-    # it would give that one block a different schema from every other one.
-    # Projecting to the nine documented columns makes every block's schema
-    # identical by construction, which is what lets them land in one dataset.
+    # Drop any extra `column_10` so every block has the same schema.
     return frame.select(RAW_AUTH_COLUMNS).with_columns(pl.col("time").cast(pl.Int64, strict=False))
 
 
 class ExistingOutputError(FileExistsError):
-    """Raised when `out_dir` already holds day partitions and replacing them
-    was not asked for."""
+    """Raised when `out_dir` already holds day partitions and replacing them was not asked for."""
 
 
 def _existing_partitions(out_dir: Path) -> list[Path]:
@@ -166,12 +124,9 @@ def _existing_partitions(out_dir: Path) -> list[Path]:
 def estimate_parquet_bytes(
     src_path: Path, *, days: tuple[int, int] | None = None, total_days: int = 58
 ) -> int:
-    """Rough expected size of the Parquet dataset for `src_path`.
+    """Rough Parquet size for `src_path`, for the disk warning only.
 
-    Gzip's own compression ratio is unknown without decompressing, so a
-    conservative 10x expansion is assumed for a `.gz` source. `days` scales the
-    estimate by the fraction of the period being converted, assuming an even
-    spread of events across days. Used for the disk-space warning only.
+    Assumes a 10x gzip expansion and, with `days`, events spread evenly across days.
     """
     compressed_bytes = src_path.stat().st_size
     with src_path.open("rb") as probe:
@@ -191,22 +146,10 @@ def to_parquet_partitioned(
     days: tuple[int, int] | None = None,
     overwrite: bool = False,
 ) -> ConversionReport:
-    """Convert `src_path` (plain or gzipped CSV, no header) to a Parquet
-    dataset partitioned by `day=<D>` under `out_dir`.
+    """Convert headerless CSV (plain or gzip) to Parquet partitioned by `day=<D>` under `out_dir`.
 
-    Memory stays bounded by `block_bytes` — never the full file.
-
-    `days=(first, last)` restricts the output to that inclusive window of
-    `time // 86400`. That is what makes a real-dataset run possible on a
-    machine that cannot hold all 58 days of LANL: two weeks costs roughly a
-    quarter of the disk and, because `auth.txt` is written in time order, only
-    about a quarter of the reading. Rows outside the window are counted in
-    `n_rows_out_of_range`, never in `drop_counts` — they are excluded, not
-    rejected, and conflating the two would corrupt the row-count reconciliation.
-
-    `overwrite=True` deletes the `day=*` partitions already in `out_dir` before
-    writing; without it an `out_dir` holding any is refused (see the module
-    docstring). Nothing else in `out_dir` is touched.
+    `days=(first, last)` keeps that inclusive window of `time // 86400`; other rows count as out of
+    range, not as drops. `overwrite=True` deletes existing `day=*` partitions and nothing else.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -227,8 +170,7 @@ def to_parquet_partitioned(
         logger.info("Removed %d existing day partitions from %s.", len(existing), out_dir)
 
     if check_disk_space:
-        # Warn-then-check: the estimate is coarse, so it is reported either
-        # way and only refuses when it is not close.
+        # The estimate is coarse: always logged, then checked.
         estimated = estimate_parquet_bytes(src_path, days=days)
         logger.info(
             "Estimated Parquet output: ~%.1f GB (%.1f GB free on the destination volume).",
@@ -248,9 +190,7 @@ def to_parquet_partitioned(
 
         typed_lazy, batch_drops = clean_auth(raw_batch.lazy(), id_offset=id_offset)
         typed = typed_lazy.collect()
-        # Advanced by the *raw* height, before any filtering, so `event_id`
-        # stays a stable identity for a row of the source file no matter which
-        # day window this run happens to convert.
+        # Advanced by the raw height so `event_id` identifies a source row whatever the day window.
         id_offset += raw_batch.height
 
         report.drop_counts.malformed_user_domain += batch_drops.malformed_user_domain
@@ -267,11 +207,7 @@ def to_parquet_partitioned(
             report.n_rows_out_of_range += typed.height - in_range.height
             typed = in_range
 
-            # `auth.txt` is written in time order, so once a block starts past
-            # the window there is nothing left to find and the remaining
-            # gigabytes need not be decompressed. Only taken while the source
-            # has actually been monotonic — on an out-of-order file this would
-            # silently truncate the output, which is worse than being slow.
+            # Stop once a block starts past the window, only while the source has been time-ordered.
             if source_is_time_ordered and block_min_day > days[1]:
                 report.stopped_early = True
                 logger.info(
@@ -308,21 +244,11 @@ def to_parquet_partitioned(
 
 
 class PartialConversionError(ValueError):
-    """Raised when a day-restricted conversion is asked to reconcile against
-    the whole dataset's published row count — a check it cannot pass and must
-    not appear to pass."""
+    """Raised when a day-restricted conversion is reconciled against the full-dataset row count."""
 
 
 def verify_row_count(report: ConversionReport, expected_rows: int) -> None:
-    """Converted row count must match the published LANL total exactly
-    (after accounting for explicitly-counted drops), or the pipeline aborts.
-
-    A day-restricted run is refused rather than reconciled. It read part of the
-    file and, if it stopped early, never saw the rest — so there is no honest
-    total to compare against, and quietly comparing the part to the whole would
-    turn the project's strongest data-integrity check into a guaranteed
-    failure that everyone learns to ignore.
-    """
+    """Abort unless rows kept plus counted drops equal `expected_rows`; refuse a partial run."""
     if report.is_partial:
         raise PartialConversionError(
             f"This conversion was restricted to days {report.day_range}: "

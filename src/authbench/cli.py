@@ -1,9 +1,4 @@
-"""AuthBench command-line interface.
-
-Every subcommand is a thin wrapper around `authbench.*` library code — the
-CLI itself holds no business logic, so everything here is equally usable
-from a notebook or a DVC stage.
-"""
+"""AuthBench command-line interface: thin wrappers around `authbench.*` library code, no logic."""
 
 from __future__ import annotations
 
@@ -85,11 +80,7 @@ from authbench.split.temporal import (
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("authbench.cli")
 
-# A legacy Windows console reports cp1252, and Python then raises
-# UnicodeEncodeError on the first character it cannot map — which for this
-# CLI means a full crash at the very end of a completed run, on a report
-# sentence containing "Δ". CI is Linux/UTF-8 and never sees it, so the whole
-# class of failure is invisible until someone runs `make demo` on Windows.
+# Force UTF-8: a legacy Windows console (cp1252) raises UnicodeEncodeError on characters like "Δ".
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, "reconfigure"):
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -102,22 +93,9 @@ app.add_typer(data_app, name="data")
 
 console = Console()
 
-# The demo's own evaluation knobs. The full pipeline reads these from
-# `conf/eval/default.yaml`; the demo is a fixed, self-contained smoke test
-# with a five-minute CI ceiling, so it pins smaller values rather
-# than pulling in the Hydra config it does not otherwise need.
-# Enough to resolve a p-value below Holm's strictest threshold for the demo
-# catalog's 7 models (21 pairs → 0.05/21 = 0.00238; 2/(1000+1) = 0.00200).
-# Below that, no comparison could ever be significant however good a model
-# was — see `stats_tests.minimum_resamples_for_family`.
-#
-# That arithmetic depends on the *size of the demo catalog*, and nothing used
-# to notice when the catalog changed: `conf/eval/default.yaml` is guarded by
-# `tests/unit/test_params_match_conf.py`, this constant was not. Adding one
-# model here takes the demo to 28 pairs and 1119 required resamples, and at
-# 1000 every comparison would come back non-significant by arithmetic while
-# reading exactly like a real null result. `demo_model_catalog` exists so the
-# same test can hold this number against the catalog it actually serves.
+# Demo evaluation knobs, pinned here: the demo is a self-contained smoke test, not a Hydra run.
+# Enough resamples for a p-value to pass Holm's strictest threshold over the demo catalog's pairs
+# (`stats_tests.minimum_resamples_for_family`); test_params_match_conf.py checks it.
 DEMO_BOOTSTRAP_RESAMPLES = 10_000
 DEMO_FPR_TARGETS = [1.0e-4, 1.0e-3]
 # The same candidate budget as conf/eval/default.yaml:tuning.n_configs.
@@ -125,19 +103,10 @@ DEMO_TUNING_CONFIGS = 20
 
 
 def demo_model_catalog() -> list[object]:
-    """The models `authbench demo` runs, *unfitted*.
+    """The models `authbench demo` runs, unfitted.
 
-    A module-level function rather than a list inside `demo()` for one reason:
-    the number of models fixes the number of pairwise comparisons, which fixes
-    how many bootstrap resamples `DEMO_BOOTSTRAP_RESAMPLES` has to provide for
-    any of them to be able to come back significant. Inside the command body
-    that count was unreachable from a test, so the invariant `conf/` already
-    enforces had no counterpart here.
-
-    Deliberately smaller than `pipeline.train_eval.build_model_catalog`: the
-    demo is a smoke test under a five-minute CI ceiling and fits on everything
-    rather than on a bounded sample. The two catalogs are not interchangeable
-    and the difference is a scoping decision, not drift.
+    A function so a test can check `DEMO_BOOTSTRAP_RESAMPLES` against its number of pairs.
+    Deliberately smaller than `pipeline.train_eval.build_model_catalog`: not interchangeable.
     """
     return [
         RandomScorer(),
@@ -153,14 +122,7 @@ def demo_model_catalog() -> list[object]:
 
 
 def load_dataset_config(dataset: str) -> DictConfig:
-    """Load `conf/dataset/<dataset>.yaml`, from the working directory if it is
-    a checkout and from the installed package's `conf/` otherwise.
-
-    The previous `OmegaConf.load(f"conf/dataset/{dataset}.yaml")` silently
-    depended on the process's working directory, so `authbench data download`
-    worked from the repository root and failed everywhere else with a bare
-    `FileNotFoundError` naming a relative path.
-    """
+    """Load `conf/dataset/<dataset>.yaml` from `./conf`, falling back to the package's `conf/`."""
     candidates = [
         Path("conf") / "dataset" / f"{dataset}.yaml",
         CONF_DIR / "dataset" / f"{dataset}.yaml",
@@ -180,13 +142,7 @@ def load_dataset_config(dataset: str) -> DictConfig:
 
 
 def parse_day_range(days: str | None) -> tuple[int, int] | None:
-    """Parse a `FIRST:LAST` day window, inclusive on both ends.
-
-    An empty string means "every day", so `dvc.yaml` can pass
-    `--days "${to_parquet_days}"` unconditionally and the choice stays in
-    `params.yaml`, where DVC can see it change, rather than in a stage command
-    someone has to remember to edit.
-    """
+    """Parse a `FIRST:LAST` day window, inclusive on both ends; `None` or empty means every day."""
     if days is None or not days.strip():
         return None
     try:
@@ -225,22 +181,12 @@ def data_download(
 ) -> None:
     """Resumable, checksum-verified download of the raw LANL files.
 
-    LANL gates the raw files behind a click-through data-use form rather than
-    a stable static URL (`ingest.download.fetch_lanl_fence_token`); `email`
-    and `usage` are submitted to that form, never stored in `conf/`.
-
-    `email` is an env-var-backed option rather than a required flag so that
-    `dvc repro` and CI can run the stage unattended without an address being
-    committed into `dvc.yaml`.
+    `email` and `usage` are submitted to LANL's data-use form and never stored in `conf/`.
     """
     cfg = load_dataset_config(dataset)
     console.print(f"Destination {out_dir}: {free_space_bytes(out_dir) / 1e9:.1f} GB free.")
 
-    # Which files are already here and already verified. Checked *before* the
-    # data-use gate is touched, because a re-run with nothing to fetch should
-    # not depend on LANL being up, and should not need an email address at all.
-    # `dvc repro` re-runs this stage every time the pipeline is rebuilt, and
-    # the promise is that doing so downloads nothing.
+    # Skip verified files before the data-use gate: a no-op re-run needs neither LANL nor an email.
     wanted = list(files or cfg.fence.filenames)
     unknown = sorted(set(wanted) - set(cfg.fence.filenames))
     if unknown:
@@ -318,11 +264,7 @@ def data_to_parquet(
 ) -> None:
     """Stream raw text into day-partitioned, ZSTD-compressed Parquet.
 
-    The row-count target comes from `conf/dataset/<dataset>.yaml` rather than
-    from the caller. A published constant repeated in `dvc.yaml`, in the
-    README and in a shell history is a constant that will eventually
-    disagree with itself, and the whole point of the check is that it is the
-    published figure.
+    The default expected row count is the published one, read from `conf/dataset/<dataset>.yaml`.
     """
     day_window = parse_day_range(days)
 
@@ -382,11 +324,9 @@ def preflight(
         None, help="Days those events span (default: the dataset's); memory follows the largest."
     ),
 ) -> None:
-    """Disk, memory and dependency budget for a full run — before downloading.
+    """Disk, memory and dependency budget for a full run, checked before downloading.
 
-    Prints what each stage costs on this machine and exits non-zero if it does
-    not fit, together with the event count that would. A 1.05-billion-event
-    conversion has no business discovering it is out of disk five hours in.
+    Exits non-zero if the run does not fit on this machine, printing the event count that would.
     """
     import importlib.util
 
@@ -499,14 +439,9 @@ def demo(
         "see reports/demo/RUN.md.",
     ),
 ) -> None:
-    """Run the full pipeline on the demo sample
-    end to end (ingest -> clean -> label -> split -> features F1-F4 ->
-    M0/M1/M2 -> evaluate -> tables) and print a results summary.
+    """Run the whole pipeline on the demo sample, from raw files to tables, and print a summary.
 
-    Deliberately scoped to the dependency-light models (floors, rules,
-    statistical and classical outlier models) so `make demo` only requires the
-    `classical` extra. The autoencoders join the full pipeline when
-    `runtime.deep_models` is true; M4c and M5 are not wired into any pipeline yet.
+    Dependency-light models only (floors, rules, statistical, classical): needs only `classical`.
     """
     import time
 
@@ -563,10 +498,7 @@ def demo(
     console.print("  [green]No temporal leakage detected.[/]")
 
     console.print("[bold]4/7[/] Computing F1-F4 features...")
-    # Everything fitted is fitted on `train` and only on `train` — the night
-    # window and the F1 category frequencies alike. Refitting either one per
-    # split is a leak, and it also makes the same category mean a different
-    # number in train and in test.
+    # Night window and F1 frequencies are fitted on `train` only: refitting per split would leak.
     night_window = calibrate_night_window(train)
     frequency_encoding = fit_frequency_encoding(train)
 
@@ -612,10 +544,7 @@ def demo(
                 reports_dir / "tables" / "rule_discrimination.csv"
             )
 
-    # One block-bootstrap resampling pass serves every model: the
-    # per-model CIs and the pairwise differences then come from the same
-    # sampling distribution. Fewer resamples than the full pipeline's 1000 —
-    # the demo is a smoke test under a five-minute CI ceiling.
+    # One block-bootstrap pass serves every model: CIs and pairwise differences share it.
     # Thresholds giving each budget's daily volume on validation, applied unchanged to test.
     val_scored = val_feat.select(EVAL_COLUMNS).with_columns(
         pl.Series(score_column(m.name), m.score(val_feat.lazy())) for m in models
@@ -645,18 +574,13 @@ def demo(
         block_of=dict(users.iter_rows()),
     )
 
-    # Two tables, because they are two different claims. The operational one
-    # is what a SOC would live with; the literature-comparable one exists so
-    # these numbers can sit next to published ones — and, on this sample,
-    # to show how far apart the two registers can drift.
+    # Two tables, two claims: what a SOC gets at a budget, and figures comparable to the literature.
     operational = Table(title="Operational — what an analyst at this budget actually gets")
     operational.add_column("Model")
     operational.add_column("AUC-PR [95% CI]")
     for k in DEFAULT_BUDGETS:
         operational.add_column(f"Camp.rec@{k}", justify="right")
-    # The column that does not saturate at zero. A recall row of 0/0/0/0 ranks
-    # every model that failed as equally far from succeeding; this says whether
-    # the nearest miss was by ten alerts or by ten million.
+    # Budget to first detection: unlike recall, it does not saturate at zero.
     operational.add_column("Budget→1st", justify="right")
     operational.add_column("TTD@100", justify="right")
 
@@ -675,8 +599,7 @@ def demo(
             stats[name],
             budgets=DEFAULT_BUDGETS,
             fpr_targets=DEMO_FPR_TARGETS,
-            # Emitted once, under the table it applies to, rather than seven
-            # times into the middle of the run.
+            # Warned once under the table, not once per model.
             warn_roc_auc=False,
             auc_pr_ci=bootstrap.ci(name),
         )
@@ -686,9 +609,7 @@ def demo(
         ci = bootstrap.ci(name)
         ttd = next(t for t in evaluation.time_to_detection if t.budget == 100)
         curve = evaluation.curve
-        # A recall whose tie bracket has width is not a number, it is an
-        # interval — printed as one, with the point estimate beside it, so the
-        # table cannot present an ordering artifact as a measurement.
+        # A recall with a non-empty tie bracket is printed as an interval beside its point estimate.
         recalls = [
             f"{point:.0%}" if low == high else f"{point:.0%} [{low:.0%}-{high:.0%}]"
             for point, low, high in zip(
@@ -702,8 +623,7 @@ def demo(
             name,
             f"{evaluation.auc_pr:.4f} [{ci.ci_low:.4f}, {ci.ci_high:.4f}]",
             *recalls,
-            # "—", not "never": a rank is bounded by the size of its own day,
-            # so this is None only when the split holds no campaign to detect.
+            # A dash, not "never": None only when the split holds no campaign to detect.
             (
                 f"{curve.budget_for_first_detection:,}"
                 if curve.budget_for_first_detection is not None
@@ -748,10 +668,7 @@ def demo(
     (reports_dir / "tables" / "pairwise_comparisons.json").write_text(
         json.dumps([c.to_dict() for c in comparisons], indent=2)
     )
-    # The figure plots campaign recall over the campaigns present *in the
-    # test split*, so that is the count the subtitle has to carry. Printing
-    # the demo's total (3, one per partition) next to a curve computed over
-    # 1 would misstate the denominator of every point on it.
+    # The subtitle must carry the test split's campaign count: it is the denominator of every point.
     n_test_campaigns = scored.filter(pl.col("campaign_id").is_not_null())["campaign_id"].n_unique()
     figure_path = plot_campaign_recall_vs_budget(
         curves,
@@ -767,9 +684,7 @@ def demo(
     console.print(f"[yellow]{ROC_AUC_WARNING}[/]")
     console.print(f"Figure: {figure_path}")
 
-    # The comparison is only allowed to say "outperforms" on the
-    # significant branch, and on three campaigns almost nothing is. Printing
-    # the significant ones plus a count of the rest is the honest summary.
+    # Only significant pairs are printed as sentences ("outperforms"); the rest are counted.
     console.print("\n[bold]Pairwise AUC-PR comparisons[/] (Holm-Bonferroni, alpha=0.05):")
     significant = [c for c in comparisons if c.significant]
     for comparison in significant:
@@ -784,9 +699,7 @@ def demo(
         )
     )
     if bootstrap.n_campaign_blocks < MIN_CAMPAIGNS_FOR_SIGNIFICANCE:
-        # Distinguish "we looked and found no difference" from "this split
-        # cannot answer the question" — they print the same way otherwise, and
-        # only one of them is a result.
+        # Separate "no difference found" from "this split cannot answer the question".
         console.print(
             f"  [yellow]Not that they are close: with {bootstrap.n_campaign_blocks} campaign(s) "
             "in the test split a block bootstrap has no block-level variation "
@@ -794,8 +707,7 @@ def demo(
             "estimates and their intervals stand; the verdict is withheld.[/]"
         )
     if bootstrap.n_degenerate_discarded:
-        # Not noise: it says the test split is thin on campaigns, which is
-        # the thing that most limits what any of these intervals can mean.
+        # Signals a test split thin on campaigns, which limits what every interval means.
         console.print(
             f"  ({bootstrap.n_degenerate_discarded} resamples drew no positive at all and "
             f"were redrawn — {n_test_campaigns} campaign(s) in the test split.)"
