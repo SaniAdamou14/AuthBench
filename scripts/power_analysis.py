@@ -3,8 +3,9 @@
     python scripts/power_analysis.py reports/runs/20261022T102638Z reports/power
 
 Reads each protocol's `positives_ledger.csv` (arrival-order ranks) and writes, per protocol, every
-pair of non-floor detectors at every budget: discordant campaigns, the exact McNemar p-value, and
-the campaigns needed for 80% power at alpha 0.05 and at alpha 0.05 / pairs (Bonferroni).
+pair of non-floor detectors at every budget: discordant campaigns, the McNemar p-value, and the
+campaigns needed for 80% power at alpha 0.05 and at alpha 0.05 / pairs (Bonferroni), each with the
+exact conditional test and with its mid-p version (columns ending in `_mid_p`).
 """
 
 from __future__ import annotations
@@ -31,13 +32,15 @@ def main(run_dir: Path, out_dir: Path) -> None:
         rows = power_table(ledger, BUDGETS, models, alpha=ALPHA)
         strict = power_table(ledger, BUDGETS, models, alpha=ALPHA / n_pairs)
         for row, other in zip(rows, strict, strict=True):
-            row["campaigns_for_80_percent_power_bonferroni"] = other[
-                "campaigns_for_80_percent_power"
-            ]
+            for test in ("", "_mid_p"):
+                row[f"campaigns_for_80_percent_power_bonferroni{test}"] = other[
+                    f"campaigns_for_80_percent_power{test}"
+                ]
         record = {
             "source": (run_dir / protocol / "tables" / "positives_ledger.csv").as_posix(),
             "rank": "arrival order (column `rank`)",
             "alpha": ALPHA,
+            "tests": "exact conditional McNemar; mid-p McNemar (Fagerland et al., 2013)",
             "n_pairs": n_pairs,
             "rows": rows,
         }

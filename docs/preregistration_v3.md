@@ -155,6 +155,13 @@ before the v3 report is written, and repeated in the report.
   entries above dated 3 December 2026 were written on 2 December 2026, as their commits show
   (`2c6429a`, `2e8bcda`, `53abf5d`, `9283b27`). Only the date was wrong; they are left as written.
   This correction changes no code; the run starts from the tag.
+- 3 December 2026, after the code freeze: the exploratory power analysis of section 5 also
+  reports the mid-p McNemar test beside the exact conditional one, which Fagerland, Lydersen and
+  Laake (2013) found highly conservative (`evaluate/power.py`, `reports/power/`, columns ending in
+  `_mid_p`; the exact columns are unchanged). With mid-p, 10 to 30% fewer campaigns are needed and
+  more pairs reach p <= 0.05 without correction (7 against 6 on `harmonised`, 8 against 0 on
+  `temporal`); none does after the Bonferroni correction, on either protocol, with either test.
+  Section 5 fixed no test, and the run does not use this module.
 
 ## 9. AI use
 
@@ -165,6 +172,9 @@ author's. The v3 report's AI use disclosure will say the same.
 
 ## References
 
+- Fagerland, M. W., Lydersen, S., and Laake, P. (2013). The McNemar test for binary matched-pairs
+  data: mid-p and asymptotic are better than exact conditional. *BMC Medical Research
+  Methodology*, 13, 91. https://doi.org/10.1186/1471-2288-13-91
 - Gibbs, I., and Candès, E. (2021). Adaptive conformal inference under distribution shift.
   *Advances in Neural Information Processing Systems 34*. arXiv:2106.00170.
 - Holm, S. (1979). A simple sequentially rejective multiple test procedure. *Scandinavian Journal
