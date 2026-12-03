@@ -19,7 +19,8 @@ RAW_AUTH_COLUMNS: list[str] = [
 ]
 
 RAW_AUTH_SCHEMA: dict[str, type[pl.DataType]] = {name: pl.Utf8 for name in RAW_AUTH_COLUMNS}
-RAW_AUTH_SCHEMA["time"] = pl.Int64  # cast to Int32 after we confirm the 58-day range
+# `parse.clean` casts it to Int32 strictly: a time out of range fails instead of wrapping.
+RAW_AUTH_SCHEMA["time"] = pl.Int64
 
 # --- Raw redteam.txt: 4 comma-separated fields, no header. --------------------------
 

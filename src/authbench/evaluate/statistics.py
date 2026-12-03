@@ -49,6 +49,8 @@ class ModelStatistics:
     n_clusters: int = 0
     positive_cluster: np.ndarray = field(default_factory=lambda: np.empty(0, dtype=np.int64))
     benign_cluster_bins: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None
+    #: Per causal rolling-threshold policy, its daily alerts and campaign recall (`rolling`).
+    rolling_alerts: list[dict[str, object]] = field(default_factory=list)
 
     @property
     def n_events(self) -> int:

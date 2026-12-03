@@ -117,3 +117,11 @@ def test_available_disk_and_memory_are_readable_here(
 
     assert available_disk_bytes(tmp_path) == 12345
     assert available_memory_bytes() > 0
+
+
+def test_model_matrix_size_follows_the_model_feature_columns() -> None:
+    """The RAM estimate counts every column the models read, as float64."""
+    from authbench.features import MODEL_FEATURE_COLUMNS
+    from authbench.ingest.budget import MODEL_MATRIX_BYTES_PER_EVENT
+
+    assert len(MODEL_FEATURE_COLUMNS) * 8 == MODEL_MATRIX_BYTES_PER_EVENT

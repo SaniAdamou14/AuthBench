@@ -6,9 +6,12 @@ day into sufficient statistics (memory bounded by the largest day), positives fi
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
+import multiprocessing
 import os
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +23,7 @@ from omegaconf import DictConfig, OmegaConf
 from authbench.evaluate.ledger import campaign_users, write_ledger_outputs
 from authbench.evaluate.metrics import ROC_AUC_WARNING
 from authbench.evaluate.plots import CAMPAIGN_RECALL_FIGURE, plot_campaign_recall_vs_budget
+from authbench.evaluate.rolling import RollingAlerts, RollingPolicy
 from authbench.evaluate.staffing import staffing_table
 from authbench.evaluate.statistics import (
     POSITIVE_KEYS,
@@ -28,6 +32,7 @@ from authbench.evaluate.statistics import (
     alert_thresholds,
 )
 from authbench.evaluate.stats_tests import (
+    bootstrap_sensitivity,
     cluster_bootstrap,
     cluster_bootstrap_record,
     paired_campaign_bootstrap,
@@ -38,6 +43,7 @@ from authbench.evaluate.summary import (
     pairwise_comparisons,
     score_column,
 )
+from authbench.evaluate.unseen import unseen_computers
 from authbench.features import MODEL_FEATURE_COLUMNS
 from authbench.models.base import DEFAULT_FIT_SAMPLE_SIZE, AnomalyScorer
 from authbench.models.classical import ECODScorer, HBOSScorer, IsolationForestScorer
@@ -57,6 +63,8 @@ logger = logging.getLogger(__name__)
 
 #: Rows scored at once by the row-local models: bounds design-matrix memory, never changes a score.
 DEFAULT_SCORING_CHUNK_ROWS = 2_000_000
+#: Hydra's console format, for the logs of scoring processes, which Hydra does not configure.
+LOG_FORMAT = "[%(asctime)s][%(name)s][%(levelname)s] - %(message)s"
 
 # Descriptive keys of `conf/model/*.yaml` that are not constructor arguments.
 _MODEL_CONFIG_METADATA = frozenset({"name", "id", "family", "requires_labels"})
@@ -142,12 +150,13 @@ def fit_models(
     *,
     n_configs: int = 20,
     seed: int = 42,
+    n_jobs: int = 1,
 ) -> tuple[list[AnomalyScorer], list[TuningRecord]]:
     """Fit every model on train; each tunable one picks among `n_configs` candidates on validation.
 
     Without a validation partition nothing is tuned and no label is read (`pipeline.tuning`).
     """
-    return tune_and_fit(models, train, val, n_configs=n_configs, seed=seed)
+    return tune_and_fit(models, train, val, n_configs=n_configs, seed=seed, n_jobs=n_jobs)
 
 
 def _score(model: AnomalyScorer, frame: pl.DataFrame, chunk_rows: int) -> np.ndarray:
@@ -169,11 +178,16 @@ def score_split(
     alert_thresholds: dict[str, np.ndarray] | None = None,
     cluster_column: str | None = None,
     with_units: bool = False,
+    n_jobs: int = 1,
+    rolling: list[RollingPolicy] | None = None,
+    warmup: pl.LazyFrame | None = None,
 ) -> tuple[dict[str, ModelStatistics], dict[str, str]]:
     """Score `test` by day into each model's statistics; return them and the skipped models.
 
     Positives are scored first, alone, and each day must reproduce their scores bit for bit. A model
-    out of memory is excluded with its reason. `names` labels models that share a class.
+    out of memory is excluded with its reason. `names` labels models that share a class. With
+    `n_jobs` > 1 each model is scored in its own process; a model's statistics never read another's.
+    `rolling` policies also run day by day, after the `warmup` days that precede the split.
     """
     labels = names or [m.name for m in models]
     not_row_local = [
@@ -183,6 +197,46 @@ def score_split(
     ]
     if not_row_local:
         raise ValueError(f"{not_row_local} are not row-local and cannot be scored by day.")
+    options = {
+        "budgets": budgets,
+        "top_k": top_k,
+        "chunk_rows": chunk_rows,
+        "alert_thresholds": alert_thresholds,
+        "cluster_column": cluster_column,
+        "with_units": with_units,
+        "rolling": rolling or [],
+        "warmup": warmup,
+    }
+    if n_jobs > 1 and len(models) > 1:
+        statistics: dict[str, ModelStatistics] = {}
+        skipped: dict[str, str] = {}
+        # Spawn, not fork: forking a process that runs Polars threads can deadlock.
+        context = multiprocessing.get_context("spawn")
+        with ProcessPoolExecutor(min(n_jobs, len(models)), mp_context=context) as pool:
+            jobs = [
+                pool.submit(_score_models, [model], test, [label], options)
+                for model, label in zip(models, labels, strict=True)
+            ]
+            for job in jobs:
+                part, part_skipped = job.result()
+                statistics.update(part)
+                skipped.update(part_skipped)
+        statistics = {label: statistics[label] for label in labels if label in statistics}
+    else:
+        statistics, skipped = _score_models(models, test, labels, options)
+    if not statistics:
+        raise RuntimeError("Every model failed to score; there is nothing to report.")
+    return statistics, skipped
+
+
+def _score_models(
+    models: list[AnomalyScorer], test: pl.LazyFrame, labels: list[str], options: dict[str, Any]
+) -> tuple[dict[str, ModelStatistics], dict[str, str]]:
+    """`score_split` in this process; an empty result if every model failed."""
+    budgets, top_k = options["budgets"], options["top_k"]
+    chunk_rows, cluster_column = options["chunk_rows"], options["cluster_column"]
+    if not logging.getLogger().handlers:
+        logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
     skipped: dict[str, str] = {}
     positives = test.filter(pl.col("is_malicious")).collect()
     positive_scores = positives.select(
@@ -203,11 +257,32 @@ def score_split(
         {label: score_column(label) for label in active},
         budgets=budgets,
         top_k=top_k,
-        alert_thresholds=alert_thresholds,
+        alert_thresholds=options["alert_thresholds"],
         cluster_column=cluster_column,
-        with_units=with_units,
+        with_units=options["with_units"],
     )
     days = test.select(pl.col("day").unique().sort()).collect().to_series().to_list()
+    trackers = {
+        label: RollingAlerts(options["rolling"], positives.select("event_id", "campaign_id"))
+        for label in active
+        if options["rolling"]
+    }
+    if trackers and options["warmup"] is not None and days:
+        warmup = options["warmup"].filter(pl.col("day") < days[0])
+        # Whole days before the split only: a day cut by the split boundary is left out.
+        for day in warmup.select(pl.col("day").unique().sort()).collect().to_series().to_list():
+            frame = warmup.filter(pl.col("day") == day).collect()
+            for label, model in list(active.items()):
+                try:
+                    warm = _score(model, frame, chunk_rows)
+                except MemoryError as exc:
+                    skipped[label] = f"{type(exc).__name__}: {exc}"
+                    logger.error("%s failed on warm-up day %s and is EXCLUDED: %s", label, day, exc)
+                    accumulator.drop(label)
+                    del active[label], trackers[label]
+                    continue
+                trackers[label].add_day(day, frame, warm, counted=False)
+            del frame
     for day in days:
         frame = test.filter(pl.col("day") == day).collect()
         scores: dict[str, np.ndarray] = {}
@@ -220,19 +295,38 @@ def score_split(
                 accumulator.drop(label)
                 del active[label]
         accumulator.add_day(frame.select(EVAL_COLUMNS), scores)
-        logger.info("Scored day %s: %d events, %d models.", day, frame.height, len(active))
+        for label in active.keys() & trackers.keys():
+            trackers[label].add_day(day, frame, scores[label], counted=True)
+        logger.info(
+            "Scored day %s: %d events, %d models (%s).",
+            day,
+            frame.height,
+            len(active),
+            ", ".join(active),
+        )
         del frame
-    if not active:
-        raise RuntimeError("Every model failed to score; there is nothing to report.")
-    return accumulator.finish(), skipped
+    statistics = accumulator.finish() if active else {}
+    return {
+        label: (
+            dataclasses.replace(stats, rolling_alerts=trackers[label].finish())
+            if label in trackers
+            else stats
+        )
+        for label, stats in statistics.items()
+    }, skipped
 
 
 def calibrate_alert_thresholds(
-    models: list[AnomalyScorer], calibration: pl.LazyFrame, budgets: list[int]
+    models: list[AnomalyScorer],
+    calibration: pl.LazyFrame,
+    budgets: list[int],
+    n_jobs: int = 1,
 ) -> dict[str, np.ndarray]:
     """Per model, thresholds giving each budget's daily alerts on `calibration` (label-free)."""
     n_days = int(calibration.select(pl.col("day").n_unique()).collect().item())
-    stats, _ = score_split(models, calibration, budgets=[1], top_k=max(budgets) * n_days)
+    stats, _ = score_split(
+        models, calibration, budgets=[1], top_k=max(budgets) * n_days, n_jobs=n_jobs
+    )
     return {name: alert_thresholds(s, budgets) for name, s in stats.items()}
 
 
@@ -247,7 +341,7 @@ def main(cfg: DictConfig) -> None:
         )
 
     processed_dir = Path(cfg.paths.processed_dir) / "features"
-    version = feature_store_version(cfg.features)
+    version = feature_store_version(cfg)
     version_dir = processed_dir / version
 
     # Scanned, not read: each step pulls only what it needs (a sampled fit, a day of scoring).
@@ -335,6 +429,10 @@ def evaluate_regime(
     figures_dir.mkdir(parents=True, exist_ok=True)
     metrics_path.parent.mkdir(parents=True, exist_ok=True)
     budgets = list(cfg.eval.budgets)
+    # Read before any fit or score: which test events Euler sees through its unseen node.
+    (tables_dir / "unseen_computers.json").write_text(
+        json.dumps(unseen_computers(train, test), indent=2)
+    )
     models = build_model_catalog(
         fit_sample_size=int(cfg.runtime.fit_sample_size) or None,
         exclude=exclude_models,
@@ -350,13 +448,24 @@ def evaluate_regime(
         val,
         n_configs=int(tuning_cfg.get("n_configs", 20)),
         seed=int(tuning_cfg.get("seed", 42)),
+        n_jobs=int(cfg.runtime.get("scoring_jobs", 1)),
     )
     (tables_dir / "tuning.json").write_text(json.dumps([r.to_dict() for r in tuning], indent=2))
     for model in models:
         prepare = getattr(model, "prepare", None)
         if prepare is not None:
             prepare(timeline or [train, test])
-    thresholds = calibrate_alert_thresholds(models, val if val is not None else train, budgets)
+    n_jobs = int(cfg.runtime.get("scoring_jobs", 1))
+    rolling_cfg = cfg.eval.get("rolling", {})
+    policies = [
+        RollingPolicy(int(k), int(w), float(g))
+        for k in budgets
+        for w in rolling_cfg.get("windows_days", [])
+        for g in rolling_cfg.get("gammas", [0.0])
+    ]
+    thresholds = calibrate_alert_thresholds(
+        models, val if val is not None else train, budgets, n_jobs=n_jobs
+    )
     statistics, skipped = score_split(
         models,
         test,
@@ -365,9 +474,25 @@ def evaluate_regime(
         alert_thresholds=thresholds,
         cluster_column="src_user",
         with_units=True,
+        n_jobs=n_jobs,
+        rolling=policies,
+        # The partition just before test, unfiltered: an operator's recent history.
+        warmup=timeline[-2] if timeline and len(timeline) >= 2 else None,
     )
+    if policies:
+        (tables_dir / "rolling_thresholds.json").write_text(
+            json.dumps({name: s.rolling_alerts for name, s in statistics.items()}, indent=2)
+        )
     if fit_variance_seeds:
-        variance = fit_variance(models, train, test, seeds=fit_variance_seeds, budgets=budgets)
+        variance = fit_variance(
+            models,
+            train,
+            test,
+            seeds=fit_variance_seeds,
+            budgets=budgets,
+            n_jobs=n_jobs,
+            timeline=timeline,
+        )
         (tables_dir / "fit_variance.json").write_text(json.dumps(variance, indent=2))
     model_names = list(statistics)
     if skipped:
@@ -384,6 +509,20 @@ def evaluate_regime(
         seed=int(cfg.eval.bootstrap.seed),
         block_of=block_of,
     )
+    variants = OmegaConf.to_container(cfg.eval.bootstrap.get("sensitivity", []), resolve=True)
+    if variants:
+        assert isinstance(variants, list)
+        sensitivity = bootstrap_sensitivity(
+            statistics,
+            bootstrap,
+            [dict(v) for v in variants],
+            alpha=float(cfg.eval.pairwise_test.alpha),
+            n_resamples=int(cfg.eval.bootstrap.n_resamples),
+            confidence=float(cfg.eval.bootstrap.confidence),
+            seed=int(cfg.eval.bootstrap.seed),
+            block_of=block_of,
+        )
+        (tables_dir / "bootstrap_sensitivity.json").write_text(json.dumps(sensitivity, indent=2))
 
     by_user = cluster_bootstrap(
         statistics,

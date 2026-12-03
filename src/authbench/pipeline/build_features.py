@@ -46,9 +46,21 @@ UNIVERSES = ("all", "remote_logon", "remote_logon_user")
 SPLITS = ("train", "val", "test")
 
 
-def feature_store_version(features_cfg: DictConfig) -> str:
-    """Hash of the feature configuration: any parameter change gives a new store version."""
-    canonical = json.dumps(OmegaConf.to_container(features_cfg, resolve=True), sort_keys=True)
+def feature_store_key(cfg: DictConfig) -> dict[str, object]:
+    """Everything that changes the store's content: features, split, dataset and campaign gap."""
+    return {
+        "features": OmegaConf.to_container(cfg.features, resolve=True),
+        "split": OmegaConf.to_container(cfg.split, resolve=True),
+        "dataset": {
+            "name": cfg.dataset.name,
+            "campaign_gap_hours": cfg.dataset.campaign_gap_hours,
+        },
+    }
+
+
+def feature_store_version(cfg: DictConfig) -> str:
+    """Hash of `feature_store_key`: two configurations share a store only if it is the same."""
+    canonical = json.dumps(feature_store_key(cfg), sort_keys=True)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
 
 
@@ -260,11 +272,11 @@ def main(cfg: DictConfig) -> None:
         frequency_encoding=fit_frequency_encoding(train_raw),
     )
 
-    version = feature_store_version(cfg.features)
+    version = feature_store_version(cfg)
     version_dir = Path(cfg.paths.processed_dir) / "features" / version
     version_dir.mkdir(parents=True, exist_ok=True)
     (version_dir / "feature_config.json").write_text(
-        json.dumps(OmegaConf.to_container(cfg.features, resolve=True), indent=2)
+        json.dumps(feature_store_key(cfg), indent=2, sort_keys=True)
     )
     summaries = build_store(
         inputs,

@@ -235,3 +235,72 @@ def test_a_resample_from_benign_bins_is_scikit_learns_weighted_average_precision
         tp = positive_weight_by_group(stats, multiplicity)
         expected = average_precision_score(malicious, scores, sample_weight=weights)
         assert weighted_average_precision(tp, at_or_above)[0] == pytest.approx(expected, rel=1e-12)
+
+
+def test_the_default_scheme_is_the_v2_scheme_spelled_out() -> None:
+    stats = _statistics(_scored())
+    implicit = paired_campaign_bootstrap(stats, n_resamples=300, seed=7)
+    explicit = paired_campaign_bootstrap(
+        stats, n_resamples=300, seed=7, benign="common", stratified=False
+    )
+    for name in MODELS:
+        np.testing.assert_array_equal(implicit.resampled[name], explicit.resampled[name])
+
+
+def test_independent_benign_draws_separate_twins_that_common_draws_keep_equal() -> None:
+    """Twins share every draw under `common`; with `independent` only the campaign draws."""
+    # `good` is perfect, so benign draws never move it: imperfect twins are needed.
+    frame = _scored().with_columns(pl.col(score_column("bad")).alias(score_column("twin_of_bad")))
+    stats = _statistics(frame, ["bad", "twin_of_bad"])
+    common = paired_campaign_bootstrap(stats, n_resamples=300, seed=7)
+    independent = paired_campaign_bootstrap(stats, n_resamples=300, seed=7, benign="independent")
+    np.testing.assert_array_equal(common.resampled["bad"], common.resampled["twin_of_bad"])
+    assert not np.array_equal(independent.resampled["bad"], independent.resampled["twin_of_bad"])
+
+
+def test_fixed_benign_and_one_stratified_block_leave_every_resample_at_the_estimate() -> None:
+    frame = _scored().with_columns(
+        pl.when(pl.col("campaign_id").is_not_null()).then(1).alias("campaign_id")
+    )
+    stats = _statistics(frame)
+    result = paired_campaign_bootstrap(
+        stats, n_resamples=50, seed=7, benign="fixed", stratified=True
+    )
+    for name in MODELS:
+        np.testing.assert_allclose(result.resampled[name], result.point_estimates[name])
+    assert result.n_degenerate_discarded == 0
+
+
+def test_a_stratified_resample_always_holds_every_block_count() -> None:
+    """Stratified: as many positive blocks and benign events in each resample as in the split."""
+    stats = _statistics(_scored())
+    result = paired_campaign_bootstrap(stats, n_resamples=200, seed=7, stratified=True)
+    assert result.n_degenerate_discarded == 0
+    assert result.scheme == {"benign": "common", "stratified": True}
+
+
+def test_an_unknown_benign_scheme_is_refused() -> None:
+    with pytest.raises(ValueError, match="benign"):
+        paired_campaign_bootstrap(_statistics(_scored()), n_resamples=10, benign="shared")
+
+
+def test_the_sensitivity_record_lists_each_variant_and_any_changed_verdict() -> None:
+    from authbench.evaluate.stats_tests import bootstrap_sensitivity
+
+    stats = _statistics(_scored())
+    options = {"n_resamples": 300, "seed": 7}
+    reference = paired_campaign_bootstrap(stats, **options)
+    variants = [{"benign": "independent"}, {"benign": "fixed"}, {"stratified": True}]
+    records = bootstrap_sensitivity(stats, reference, variants, alpha=0.05, **options)
+    assert [r["scheme"] for r in records] == [
+        {"benign": "independent", "stratified": False},
+        {"benign": "fixed", "stratified": False},
+        {"benign": "common", "stratified": True},
+    ]
+    for record in records:
+        assert record["n_pairs"] == 3
+        assert set(record["intervals"]) == set(MODELS)
+        assert all(len(change) == 3 for change in record["verdict_changed"])
+    # The reference scheme as a variant changes no verdict.
+    same = bootstrap_sensitivity(stats, reference, [{}], alpha=0.05, **options)
+    assert same[0]["verdict_changed"] == []

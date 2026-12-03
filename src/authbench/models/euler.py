@@ -5,9 +5,10 @@ weighted source-to-destination graph per 30-minute snapshot; weight `sigmoid((C 
 edge counts; one-hot identifier plus one-hot node type; two 32-unit GCN layers, tanh, 32-unit GRU,
 projection to 16; decoder `sigmoid(z_u . z_v)`; predictor mode (edges scored from the previous
 snapshot); BCE against as many random non-edges; Adam; early stopping, patience 10, on 5% held-out
-edges per snapshot. Chosen here (not stated): dropout 0.1 on edges and between GCN layers, a single
-linear projection, learning rate 0.01 (from its grid), at most 100 epochs, back-propagation
-truncated to one day of snapshots, one shared node for computers unseen in training.
+edges per snapshot. As in the authors' code: ReLU between the GCN layers. Chosen here: dropout 0.1
+on edges and between GCN layers (authors' code: 0.8 and 0.25), a single linear projection, learning
+rate 0.01 (from its grid), at most 100 epochs, back-propagation truncated to one day of snapshots,
+one shared computer node for nodes unseen in training, trained by word dropout (`unknown_alpha`).
 
 Score: negated edge log-odds under the previous snapshot's embeddings, which `prepare` stores on
 disk, so scoring is a causal lookup independent of the batch.
@@ -82,6 +83,19 @@ class _Graph:
         return graph
 
 
+def replacement_rate(counts: torch.Tensor, alpha: float) -> torch.Tensor:
+    """Probability `alpha / (count + alpha)` of standing in for an unseen node (word dropout)."""
+    if alpha <= 0:
+        return torch.zeros(counts.shape)
+    return alpha / (counts.to(torch.float64) + alpha)
+
+
+def _remapped(graph: _Graph, mapping: torch.Tensor) -> _Graph:
+    remapped = copy.copy(graph)
+    remapped.source, remapped.target = mapping[graph.source], mapping[graph.target]
+    return remapped
+
+
 def _propagate(graph: _Graph, h: torch.Tensor) -> torch.Tensor:
     """GCN aggregation from sources to targets, self-loops, symmetric degree normalisation."""
     n = h.shape[0]
@@ -140,6 +154,7 @@ class EulerScorer(BaseAnomalyScorer):
         seed: int = 42,
         cache_dir: str | None = None,
         vocabulary: list[str] | None = None,
+        unknown_alpha: float = 0.0,
     ) -> None:
         self.snapshot_seconds = snapshot_seconds
         self.hidden = hidden
@@ -155,6 +170,8 @@ class EulerScorer(BaseAnomalyScorer):
         # The authors' code ids every node of the dataset (future ones too) for negatives; only
         # scripts/euler_fidelity.py sets this, M5c maps unseen nodes to the shared unseen node.
         self.vocabulary = vocabulary
+        # Each epoch, a training node is the unseen node with probability alpha / (count + alpha).
+        self.unknown_alpha = unknown_alpha
         self.history: list[tuple[int, float, float]] = []
         self._nodes: dict[str, int] = {}
         self._module: _Euler | None = None
@@ -167,8 +184,9 @@ class EulerScorer(BaseAnomalyScorer):
         return torch.from_numpy(mapped.to_numpy().astype(np.int64))
 
     def _node_type(self) -> torch.Tensor:
-        names = [*self._nodes, "unseen"]
-        return torch.tensor([0 if _COMPUTER.match(n) else 1 for n in names], dtype=torch.long)
+        """0 for a computer, 1 otherwise; the unseen node is a computer, as new hosts are."""
+        types = [0 if _COMPUTER.match(n) else 1 for n in self._nodes]
+        return torch.tensor([*types, 0], dtype=torch.long)
 
     def _graphs(self, edges: pl.DataFrame, first: int, last: int) -> list[_Graph]:
         """One graph per snapshot in [first, last], empty snapshots included."""
@@ -218,24 +236,38 @@ class EulerScorer(BaseAnomalyScorer):
             for mask in held_out
         ]
 
+        # Endpoint occurrences over the training snapshots: the count word dropout reads.
+        counts = torch.zeros(n_nodes, dtype=torch.long)
+        for g in graphs:
+            counts += torch.bincount(torch.cat([g.source, g.target]), minlength=n_nodes)
+        rate = replacement_rate(counts, self.unknown_alpha)
+
         module = _Euler(n_nodes, self.hidden, self.embedding, self.dropout)
         optimizer = torch.optim.Adam(module.parameters(), lr=self.learning_rate)
         best_loss, best_state, stale = float("inf"), copy.deepcopy(module.state_dict()), 0
         self.history = []
         for epoch in range(1, self.epochs + 1):
             module.train()
+            mapping = torch.arange(n_nodes + 1)
+            if self.unknown_alpha > 0:
+                # Inputs, targets and negatives alike: for this epoch these nodes were never seen.
+                replaced = torch.rand(n_nodes, generator=generator, dtype=torch.float64) < rate
+                mapping[:n_nodes][replaced] = n_nodes
             state = torch.zeros(n_nodes + 1, self.hidden)
             fit_loss, terms = 0.0, 0
             for start in range(0, len(graphs) - 1, self.window):
                 optimizer.zero_grad()
                 losses = []
                 for t in range(start, min(start + self.window, len(graphs) - 1)):
-                    z, state = module.step(graphs[t].without(~held_out[t]), node_type, state)
-                    target = graphs[t + 1].without(~held_out[t + 1])
+                    source = _remapped(graphs[t].without(~held_out[t]), mapping)
+                    z, state = module.step(source, node_type, state)
+                    target = _remapped(graphs[t + 1].without(~held_out[t + 1]), mapping)
                     if target.source.numel():
-                        negatives = torch.randint(
-                            0, n_nodes, (2, target.source.numel()), generator=generator
-                        )
+                        negatives = mapping[
+                            torch.randint(
+                                0, n_nodes, (2, target.source.numel()), generator=generator
+                            )
+                        ]
                         losses.append(_link_loss(z, target.source, target.target, negatives))
                 if losses:
                     loss = torch.stack(losses).mean()
@@ -302,6 +334,22 @@ class EulerScorer(BaseAnomalyScorer):
                 store[t] = z.numpy()
         store.flush()
         self._embeddings, self._first_snapshot = store, first
+
+    def __getstate__(self) -> dict[str, object]:
+        """Pickled with the store's file and shape, not its gigabytes: scoring processes reopen it."""
+        state = self.__dict__.copy()
+        store = state.pop("_embeddings")
+        state["_store"] = (str(store.filename), store.shape) if store is not None else None
+        return state
+
+    def __setstate__(self, state: dict[str, object]) -> None:
+        store = state.pop("_store")
+        self.__dict__.update(state)
+        self._embeddings = None
+        if isinstance(store, tuple):
+            path: str = store[0]
+            shape: tuple[int, ...] = tuple(store[1])
+            self._embeddings = np.memmap(path, dtype=np.float32, mode="r", shape=shape)
 
     def score(self, data: pl.LazyFrame) -> pl.Series:
         if self._embeddings is None:

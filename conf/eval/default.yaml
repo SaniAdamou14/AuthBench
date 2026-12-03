@@ -12,6 +12,12 @@ bootstrap:
   block: account
   confidence: 0.95
   seed: 42
+  # Intervals and Holm verdicts again under other schemes (stats_tests.bootstrap_sensitivity):
+  # benign draws per model or held fixed, and block counts fixed in every resample.
+  sensitivity:
+    - {benign: independent}
+    - {benign: fixed}
+    - {stratified: true}
 
 # At most n_configs candidates per tunable model (M1, PCA, Isolation Forest, HBOS), its
 # default among them, chosen on validation AUC-PR; smaller grids give fewer.
@@ -19,10 +25,17 @@ tuning:
   n_configs: 20
   seed: 42
 
-# Seeded models (M1, PCA, Isolation Forest, ECOD, HBOS) refitted with each seed, their tuned
-# configuration fixed, to measure the variance the fit adds. Reported regime only.
+# Seeded models (M1, PCA, Isolation Forest, ECOD, HBOS, M4a, M4b, M5c) refitted with each seed,
+# their configuration fixed (tuned, or from conf/model/), to measure the variance the fit adds.
+# Reported regime only.
 fit_variance:
   seeds: [42, 7, 13, 21, 99]
+
+# Causal rolling thresholds (evaluate.rolling), per budget above: each day's threshold from the
+# previous days' scores. Gamma 0 keeps the quota fixed; above 0 it adapts (Gibbs and Candes, 2021).
+rolling:
+  windows_days: [1, 7]
+  gammas: [0.0, 0.5]
 
 pairwise_test:
   # Reuses the bootstrap above, so intervals and pairwise tests share one resampling.

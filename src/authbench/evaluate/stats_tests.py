@@ -7,6 +7,7 @@ benign event a singleton; blocks are pooled, not stratified, so the positive cou
 from __future__ import annotations
 
 import logging
+import zlib
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -124,6 +125,10 @@ class PairedBootstrap:
     n_campaign_blocks: int = 0
     #: Per model, the leave-one-unit-out values and their multiplicities, for BCa.
     jackknife: dict[str, tuple[np.ndarray, np.ndarray]] = field(default_factory=dict)
+    #: How benign events were drawn and whether block counts were fixed (`BENIGN_SCHEMES`).
+    scheme: dict[str, object] = field(
+        default_factory=lambda: {"benign": "common", "stratified": False}
+    )
 
     @property
     def minimum_resolvable_p_value(self) -> float:
@@ -259,6 +264,21 @@ def _shared_draws(
     return np.concatenate(multiplicities)[kept], n_blocks - all_draws[kept], n_degenerate
 
 
+def _stratified_draws(
+    n_campaigns: int, n_benign: int, n_resamples: int, seed: int
+) -> tuple[np.ndarray, np.ndarray, int]:
+    """`_shared_draws` with as many positive blocks and benign events per resample as the split."""
+    rng = np.random.default_rng(seed)
+    multiplicity = rng.multinomial(
+        n_campaigns, np.full(n_campaigns, 1 / n_campaigns), size=n_resamples
+    )
+    return multiplicity, np.full(n_resamples, n_benign), 0
+
+
+#: Benign draws: one generator for every model (v2), one per model, or none (counts held fixed).
+BENIGN_SCHEMES = ("common", "independent", "fixed")
+
+
 def benign_bins(stats: ModelStatistics) -> np.ndarray:
     """Benign counts per bin: gap above and level with each threshold in turn, then the rest."""
     above, level = stats.benign_above, stats.benign_level
@@ -307,6 +327,8 @@ def paired_campaign_bootstrap(
     seed: int = 42,
     max_attempts_factor: int = 20,
     block_of: dict[int, str] | None = None,
+    benign: str = "common",
+    stratified: bool = False,
 ) -> PairedBootstrap:
     """AUC-PR of every model on `n_resamples` block resamples of the split.
 
@@ -316,7 +338,13 @@ def paired_campaign_bootstrap(
     same seed for every model; campaign draws are shared, so comparisons are paired exactly in the
     campaign component, which carries the variance. Resamples with no campaign are redrawn, since
     AUC-PR over zero positives is undefined (counted in `n_degenerate_discarded`).
+
+    A common seed couples two models' benign draws without pairing benign events: sensitivity
+    variants draw them per model (`independent`) or hold them fixed (`fixed`), and `stratified`
+    fixes the number of positive blocks and benign events in every resample.
     """
+    if benign not in BENIGN_SCHEMES:
+        raise ValueError(f"benign={benign!r} is not one of {BENIGN_SCHEMES}.")
     if not statistics:
         raise ValueError("paired_campaign_bootstrap needs at least one model to evaluate.")
     names = list(statistics)
@@ -336,8 +364,12 @@ def paired_campaign_bootstrap(
     campaign = reference.positives["campaign_id"].to_list()
     keys = [str(block_of[c]) if block_of is not None else str(c) for c in campaign]
     blocks, positive_block = np.unique(np.array(keys), return_inverse=True)
-    multiplicity, benign_draws, n_degenerate = _shared_draws(
-        blocks.size, reference.n_benign, n_resamples, seed, n_resamples * max_attempts_factor
+    multiplicity, benign_draws, n_degenerate = (
+        _stratified_draws(blocks.size, reference.n_benign, n_resamples, seed)
+        if stratified
+        else _shared_draws(
+            blocks.size, reference.n_benign, n_resamples, seed, n_resamples * max_attempts_factor
+        )
     )
     positive_weight = multiplicity[:, positive_block]
 
@@ -345,13 +377,21 @@ def paired_campaign_bootstrap(
     for name in names:
         stats = statistics[name]
         bins = benign_bins(stats)
-        rng = np.random.default_rng([seed, 1])
-        benign = (
-            rng.multinomial(benign_draws, bins / stats.n_benign)
-            if stats.n_benign
-            else np.zeros((n_resamples, bins.size), dtype=np.int64)
-        )
-        at_or_above = np.cumsum(benign, axis=1)[:, 1:-1:2].astype(np.float64)
+        if benign == "fixed":
+            at_or_above = np.broadcast_to(
+                (stats.benign_above + stats.benign_level).astype(np.float64),
+                (n_resamples, stats.thresholds.size),
+            )
+        else:
+            rng = np.random.default_rng(
+                [seed, 1] if benign == "common" else [seed, 2, zlib.crc32(name.encode())]
+            )
+            draws = (
+                rng.multinomial(benign_draws, bins / stats.n_benign)
+                if stats.n_benign
+                else np.zeros((n_resamples, bins.size), dtype=np.int64)
+            )
+            at_or_above = np.cumsum(draws, axis=1)[:, 1:-1:2].astype(np.float64)
         resampled[name] = weighted_average_precision(
             positive_weight_by_group(stats, positive_weight), at_or_above
         )
@@ -373,6 +413,7 @@ def paired_campaign_bootstrap(
         jackknife={
             name: jackknife(statistics[name], positive_block, int(blocks.size)) for name in names
         },
+        scheme={"benign": benign, "stratified": stratified},
     )
 
 
@@ -568,3 +609,48 @@ def cluster_bootstrap_record(bootstrap: PairedBootstrap, *, alpha: float) -> dic
         "models": models,
         "comparisons": [c.to_dict() for c in comparisons],
     }
+
+
+def bootstrap_sensitivity(
+    statistics: dict[str, ModelStatistics],
+    reference: PairedBootstrap,
+    variants: list[dict[str, object]],
+    *,
+    alpha: float,
+    **options: object,
+) -> list[dict[str, object]]:
+    """Each variant's intervals and Holm verdicts, and the pairs whose verdict differs from `reference`.
+
+    `options` are `paired_campaign_bootstrap`'s (resamples, confidence, seed, blocks).
+    """
+    verdict = {
+        (c.model_a, c.model_b): c.significant for c in reference.comparisons("auc_pr", alpha=alpha)
+    }
+    records = []
+    for variant in variants:
+        result = paired_campaign_bootstrap(
+            statistics,
+            benign=str(variant.get("benign", "common")),
+            stratified=bool(variant.get("stratified", False)),
+            **options,  # type: ignore[arg-type]
+        )
+        comparisons = result.comparisons("auc_pr", alpha=alpha)
+        records.append(
+            {
+                "scheme": result.scheme,
+                "n_degenerate_discarded": result.n_degenerate_discarded,
+                "intervals": {
+                    name: {"ci_low": ci.ci_low, "ci_high": ci.ci_high, "method": ci.method}
+                    for name in result.model_names
+                    for ci in [result.ci(name)]
+                },
+                "n_significant": sum(c.significant for c in comparisons),
+                "n_pairs": len(comparisons),
+                "verdict_changed": [
+                    [c.model_a, c.model_b, c.significant]
+                    for c in comparisons
+                    if c.significant != verdict[(c.model_a, c.model_b)]
+                ],
+            }
+        )
+    return records
