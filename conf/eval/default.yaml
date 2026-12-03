@@ -25,8 +25,9 @@ tuning:
   n_configs: 20
   seed: 42
 
-# Seeded models (M1, PCA, Isolation Forest, ECOD, HBOS) refitted with each seed, their tuned
-# configuration fixed, to measure the variance the fit adds. Reported regime only.
+# Seeded models (M1, PCA, Isolation Forest, ECOD, HBOS, M4a, M4b, M5c) refitted with each seed,
+# their configuration fixed (tuned, or from conf/model/), to measure the variance the fit adds.
+# Reported regime only.
 fit_variance:
   seeds: [42, 7, 13, 21, 99]
 
