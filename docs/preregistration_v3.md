@@ -162,6 +162,22 @@ before the v3 report is written, and repeated in the report.
   more pairs reach p <= 0.05 without correction (7 against 6 on `harmonised`, 8 against 0 on
   `temporal`); none does after the Bonferroni correction, on either protocol, with either test.
   Section 5 fixed no test, and the run does not use this module.
+- 3 December 2026, after the code freeze, before the run: two differences between C1 as planned
+  and the frozen code (`v3.0.0-freeze`) were found while writing the methods, and corrected, each
+  with tests that fail on the frozen code. (1) C1 lists campaign recall among the estimands on
+  full-window days, but the code counted campaigns detected on any reported day. `campaign_recall`
+  is now the planned estimand: the campaigns with an event on a full-window day, detected when one
+  of those events meets its day's threshold. The recall over every reported day is kept beside it
+  (`campaign_recall_all_days`), with the campaign identifiers of both, so that the per-day top-k
+  recall it is compared with can be computed on the same campaigns from the run's ledger. (2) The
+  adaptive rule treated the first warm-up day, which has no earlier score and so no threshold, as a
+  day with no alert, and started the quota at 1.5 k instead of k; a day without a threshold now
+  leaves the quota unchanged. Neither change touches the fixed rule's thresholds or alerts, nor any
+  other analysis. The run uses the tag `v3.0.1-freeze`, on the commit that makes these changes;
+  `v3.0.0-freeze` stays where it is.
+- 3 December 2026, wording: section 4 says the `harmonised` test spans 56 days. It spans 57
+  calendar days, days 1 to 57 (hours 41 to 1391), of which the first is partial (hours 41 to 47).
+  Days before day 1 that feed the windows are day 0 only. Nothing else changes.
 
 ## 9. AI use
 

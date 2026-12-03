@@ -2,7 +2,9 @@
 
 An operator without labels sets today's threshold so that the last W days would have given k alerts
 a day. The adaptive variant moves that daily quota by `gamma` times yesterday's shortfall (after
-Gibbs and Candès, 2021). Ties at the threshold all alert, as a threshold would.
+Gibbs and Candès, 2021); a day with no earlier score has no threshold and moves nothing. Ties at the
+threshold all alert, as a threshold would. Campaign recall is reported on full-window days, as the
+analysis plan defines it, and on every reported day.
 """
 
 from __future__ import annotations
@@ -40,6 +42,9 @@ class _State:
         self.alerts: list[int] = []
         self.complete: list[bool] = []
         self.detected = np.zeros(n_positives, dtype=bool)
+        # Positives on reported days whose window is full, and those of them that alerted.
+        self.on_complete_day = np.zeros(n_positives, dtype=bool)
+        self.detected_on_complete_day = np.zeros(n_positives, dtype=bool)
 
     def threshold(self) -> float:
         """The score of rank `quota x days` in the window; +inf before any day (no alert)."""
@@ -81,12 +86,18 @@ class RollingAlerts:
             threshold = state.threshold()
             n_alerts = int(np.count_nonzero(s >= threshold))
             if counted:
+                complete = len(state.window) == policy.window_days
                 state.days.append(day)
                 state.alerts.append(n_alerts)
-                state.complete.append(len(state.window) == policy.window_days)
+                state.complete.append(complete)
                 if rows.size:
-                    state.detected[index] |= s[rows] >= threshold
-            if policy.gamma > 0:
+                    hit = s[rows] >= threshold
+                    state.detected[index] |= hit
+                    if complete:
+                        state.on_complete_day[index] = True
+                        state.detected_on_complete_day[index] |= hit
+            # Without an earlier day there is no threshold, so no shortfall to correct.
+            if policy.gamma > 0 and state.window:
                 state.quota = float(
                     np.clip(
                         state.quota + policy.gamma * (policy.budget - n_alerts),
@@ -105,6 +116,8 @@ class RollingAlerts:
             complete = np.array(state.complete, dtype=bool)
             steady = alerts[complete]
             detected = np.unique(self._campaign[state.detected])
+            eligible = np.unique(self._campaign[state.on_complete_day])
+            detected_complete = np.unique(self._campaign[state.detected_on_complete_day])
             records.append(
                 {
                     "budget": policy.budget,
@@ -126,11 +139,22 @@ class RollingAlerts:
                     "share_of_days_over_twice_budget": (
                         float(np.mean(steady > 2 * policy.budget)) if steady.size else None
                     ),
-                    "n_campaigns": int(campaigns.size),
-                    "n_campaigns_detected": int(detected.size),
+                    # The plan's estimand: campaigns with an event on a full-window day, detected
+                    # when one of those events meets its day's threshold.
+                    "n_campaigns": int(eligible.size),
+                    "n_campaigns_detected": int(detected_complete.size),
                     "campaign_recall": (
+                        float(detected_complete.size / eligible.size) if eligible.size else None
+                    ),
+                    "campaigns": eligible.tolist(),
+                    "campaigns_detected": detected_complete.tolist(),
+                    # Every campaign of the split, detected on any reported day.
+                    "n_campaigns_all_days": int(campaigns.size),
+                    "n_campaigns_detected_all_days": int(detected.size),
+                    "campaign_recall_all_days": (
                         float(detected.size / campaigns.size) if campaigns.size else None
                     ),
+                    "campaigns_detected_all_days": detected.tolist(),
                 }
             )
         return records

@@ -49,20 +49,32 @@ def test_every_event_tied_at_the_threshold_alerts() -> None:
 
 
 def test_the_adaptive_quota_moves_by_gamma_times_the_shortfall() -> None:
+    low = [x - 5 for x in range(10)]
+    days = [list(range(10)), list(range(10)), low, list(range(10)), list(range(10))]
+    fixed = _run(RollingPolicy(budget=2, window_days=1), days)
+    adaptive = _run(RollingPolicy(budget=2, window_days=1, gamma=0.5), days)
+    # Day 0 has no threshold and moves nothing. Day 1: threshold 8, 2 alerts, quota stays 2.
+    # Day 2 (scores -5..4): threshold 8, no alert, quota 3. Day 3: 3rd largest of day 2 is 2,
+    # so 8 alerts and quota 3 + 0.5 x (2 - 8) = 0, clipped to 1. Day 4: threshold 9, 1 alert.
+    assert fixed["alerts_per_day"] == [0, 2, 0, 7, 2]
+    assert adaptive["alerts_per_day"] == [0, 2, 0, 8, 1]
+
+
+def test_a_day_without_a_threshold_does_not_move_the_adaptive_quota() -> None:
     days = [list(range(10))] * 3
     fixed = _run(RollingPolicy(budget=2, window_days=1), days)
     adaptive = _run(RollingPolicy(budget=2, window_days=1, gamma=0.5), days)
-    # Quota 2 -> 3 after a day with no alert, threshold 7 gives 3 alerts, then quota 2.5 -> 2.
-    assert fixed["alerts_per_day"] == [0, 2, 2]
-    assert adaptive["alerts_per_day"] == [0, 3, 2]
+    # Day 0 alerts nobody because nothing precedes it: not a shortfall, so the rules agree.
+    assert adaptive["alerts_per_day"] == fixed["alerts_per_day"] == [0, 2, 2]
 
 
 def test_the_adaptive_quota_is_clipped() -> None:
     policy = RollingPolicy(budget=1, window_days=1, gamma=100.0)
-    days = [list(range(50))] * 3
-    record = _run(policy, days)
-    # Quota 1 + 100 = 101, clipped to ADAPTIVE_CAP: day 1 alerts on the top ADAPTIVE_CAP scores.
-    assert record["alerts_per_day"][1] == ADAPTIVE_CAP
+    low = list(range(-100, -50))
+    record = _run(policy, [list(range(50)), low, low])
+    # Day 1 is below yesterday's maximum: no alert, quota 1 + 100 = 101, clipped to ADAPTIVE_CAP,
+    # so day 2 (the same scores) alerts on exactly the top ADAPTIVE_CAP of them.
+    assert record["alerts_per_day"] == [0, 0, ADAPTIVE_CAP]
 
 
 def test_warm_up_days_feed_the_window_but_are_not_reported() -> None:
@@ -95,6 +107,35 @@ def test_a_campaign_is_detected_when_one_of_its_events_meets_its_days_threshold(
     record = tracker.finish()[0]
     assert (record["n_campaigns"], record["n_campaigns_detected"]) == (2, 1)
     assert record["campaign_recall"] == 0.5
+    assert (record["campaigns"], record["campaigns_detected"]) == ([1, 2], [1])
+
+
+def test_campaign_recall_counts_full_window_days_and_every_day_separately() -> None:
+    tracker = RollingAlerts([RollingPolicy(budget=1, window_days=2)], POSITIVES)
+    frame, s = _day([5, 4, 3], 0)
+    tracker.add_day(0, frame, s, counted=True)
+    # Day 1, window of one day out of two: event 101 (score 9) alerts.
+    frame, s = _day([9, 1, 1], 1000, malicious={0: 101})
+    tracker.add_day(1, frame, s, counted=True)
+    # Day 2, full window: threshold 5 (2nd largest of days 0 and 1); event 102 (score 2) does not.
+    frame, s = _day([2, 1, 1], 2000, malicious={0: 102})
+    tracker.add_day(2, frame, s, counted=True)
+    record = tracker.finish()[0]
+    assert record["complete_window"] == [False, False, True]
+    # The plan's estimand sees campaign 2 only, on the full-window day, and it is missed.
+    assert (record["campaigns"], record["campaigns_detected"]) == ([2], [])
+    assert record["campaign_recall"] == 0.0
+    # Every reported day: campaign 1 was caught on day 1.
+    assert (record["n_campaigns_all_days"], record["n_campaigns_detected_all_days"]) == (2, 1)
+    assert record["campaign_recall_all_days"] == 0.5
+    assert record["campaigns_detected_all_days"] == [1]
+
+
+def test_no_full_window_day_leaves_the_planned_recall_undefined() -> None:
+    record = _run(RollingPolicy(budget=1, window_days=7), [[1.0, 2.0]] * 3)
+    assert record["n_complete_days"] == 0
+    assert record["campaign_recall"] is None
+    assert record["median_alerts_over_budget"] is None
 
 
 def test_a_long_day_keeps_enough_top_scores_for_an_exact_threshold() -> None:
