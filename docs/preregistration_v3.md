@@ -178,6 +178,9 @@ before the v3 report is written, and repeated in the report.
 - 3 December 2026, wording: section 4 says the `harmonised` test spans 56 days. It spans 57
   calendar days, days 1 to 57 (hours 41 to 1391), of which the first is partial (hours 41 to 47).
   Days before day 1 that feed the windows are day 0 only. Nothing else changes.
+- 3 December 2026, precision on the entry above: `v3.0.1-freeze` is on commit `5b92be2`, which
+  follows the commit that makes the two changes (`7564461`) with a comment-only edit of
+  `conf/eval/default.yaml`; continuous integration passed on `5b92be2`.
 
 ## 9. AI use
 
