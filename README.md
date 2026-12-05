@@ -185,7 +185,7 @@ on the resolution floor (`Holm-adjusted p ≤ 0.0072` against 0.05); see
 [below](#the-significant-results-are-bounds-not-measurements). Four campaigns in
 a test split is a small sample and the intervals say so. Since 22 October 2026
 M0a hashes `event_id` and ECOD is fitted on training data, every tunable model is
-tuned on validation with the same budget of 20 candidates and M1u shows the rules
+tuned on validation with at most 20 candidates (fewer where its grid is smaller) and M1u shows the rules
 without labels (those rows changed), and the bootstrap draws from sufficient
 statistics (`docs/methodology.md`); on the
 same scores both bootstrap schemes give the same verdict on 28 of 28 pairs.
@@ -213,8 +213,8 @@ That table is generated output, not prose: `reports/demo/tables/rule_discriminat
 rewritten by every `make demo` and covered by the reproducibility check, so
 the caveat cannot quietly stop matching the run it describes.
 
-M1's weights, chosen on validation from 20 candidates (the budget every tuned
-model gets since 22 October 2026), put 0.235 on R7 and 0.303 on R8 (new
+M1's weights, chosen on validation from 20 candidates (the most any tuned model
+gets since 22 October 2026), put 0.235 on R7 and 0.303 on R8 (new
 source); with the 50 draws of the published configuration they had put 0.579 on R7.
 The weight on one rule is not the measurement that matters, though; what choosing
 the weights buys is. **M1u**, the same eight rules with uniform weights and no
@@ -590,8 +590,9 @@ Being explicit about this is part of the point of the benchmark.
 - Models M0a random, M0b always-fail, M1 rules (8 rules, weights chosen on
   validation), M1u the same rules with uniform weights and no label, M2a
   pair-rarity, M2c source rarity, M2b PCA reconstruction, M3a Isolation Forest,
-  M3b ECOD/HBOS. Every tunable model gets the same budget of 20 candidates on
-  validation (`pipeline.tuning`).
+  M3b ECOD/HBOS. The tunable models (M1, PCA, Isolation Forest, HBOS) get at most
+  20 candidates each on validation, fewer where their grid is smaller
+  (`pipeline.tuning`); the autoencoders and Euler are not tuned.
 - M4a autoencoder and M4b VAE (`runtime.deep_models: true`, the `deep`
   extra) and M5c Euler, reimplemented (`runtime.euler: true`); run on LANL on
   22 October 2026. The autoencoders are not tuned.
