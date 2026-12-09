@@ -283,6 +283,9 @@ to the last digit, so their comparison with v2 is exact.
 **D12. Durations** (entry of 9 December). Plan, section 7, and D5. Type: run procedure. Reason:
 the rehearsal (6.06 h) and the full run (14.34 h) took longer than estimated. Moment: (c). Effect:
 none; no step was dropped. The rental cost is added here once the invoice is read.
+Added 9 December 2026: the provider's console shows USD 18.03 for the month's usage of the project
+(preparation, rehearsal and run; 0% VAT), within the ceiling of USD 25 of section 7. The run's own
+estimate (EUR 12.29 in `run.json`) covers the full run only. The server has been deleted.
 
 **D13. Number of scoring processes fixed before the rehearsal ended.** Plan, section 7: the
 rehearsal's outputs "are archived and used only to choose the number of scoring processes". The
