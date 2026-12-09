@@ -200,6 +200,136 @@ before the v3 report is written, and repeated in the report.
   re-fitting the neural detectors on 133 million training rows of `temporal` dominates. No step
   was dropped; the rental cost is added here once the invoice is read.
 
+### Deviations table (9 December 2026, after the run)
+
+The dated entries above are left as written. Following Willroth and Atherton (2024), this table
+gives each of them a type, a reason, the moment it arose and its effect on how the results should
+be read; the report repeats it. Sections 1 to 7 are unchanged since the tag `v3.0.1-freeze`: the
+only changes to this file since then are additions to this section. Moments: (a) before the code
+freeze; (b) after the freeze, before the run; (c) after the run, with its results known. No moment
+is blind to the data: the LANL data and the v2 outputs were seen before this plan was written (see
+the header).
+
+**D1. C4 computed by the evaluation step** (entry of 2 December). Plan, section 4, C4: "Computed
+from the feature store by a script added before the code freeze, without reading any score."
+Type: implementation of an analysis. Reason: the training nodes are taken from each regime's
+training events, the vocabulary M5c is fitted on, and the file is written before any model is
+fitted (commit `2abdba8`). Moment: (a).
+Effect on the reading: none on the quantity, whose definition is unchanged and which reads no
+score; it is now also reported for each regime of `temporal`.
+
+**D2. Tuning candidates scored in parallel** (entry dated 3 December, written 2 December). Plan,
+section 3, lists parallel scoring of the models, not of the tuning candidates. Type:
+implementation. Reason: run time (scoring the candidates one after another took about 1 h 45 per
+regime of `temporal` in October, commit `2c6429a`). Moment: (a). Effect: none; a test checks that
+one and two processes choose the same candidates with the same validation AUC-PR.
+
+**D3. Fidelity check with M5c's word-dropout rate** (entry dated 3 December, written 2 December).
+Plan, section 5: "the fidelity check of M5c against the authors' setting". Type: configuration of
+an exploratory analysis. Reason: error in the code; with the class default (0) the `ntlm` and `all`
+configurations would not have checked M5c as configured. Moment: (a). Effect: exploratory only;
+these two configurations are not comparable with the v2 rows of the same name, which had no word
+dropout. No confirmatory analysis uses the check.
+
+**D4. Power analysis computed** (entry dated 3 December, written 2 December). Not a deviation:
+section 5 plans it from the published v2 outputs, which are the October ledgers. Recorded for
+completeness.
+
+**D5. Rehearsal estimated at one hour, not 20 minutes** (entry dated 3 December, written
+2 December). Plan, section 7: "A rehearsal of about 20 minutes". Type: run procedure (estimate).
+Reason: error in the plan's estimate. Moment: (a). Effect: none on any result. The actual duration
+is in D11.
+
+**D6. Wrong dates on four entries** (entry of 2 December, after the freeze). Type: error in this
+log. Reason: typing error. Moment: (b). Effect: none; the commits give the true dates.
+
+**D7. Mid-p McNemar test added to the power analysis** (entry of 3 December). Plan, section 5,
+fixes no test. Type: addition to an exploratory analysis. Reason: new knowledge (Fagerland et al.,
+2013). Moment: (b), and after the exact-test results of the same analysis were known, so the
+addition depends on the data. Effect: limited; the exact columns are unchanged and reported beside
+the mid-p ones, no pair passes the Bonferroni correction with either test, and the run does not use
+the module.
+
+**D8. Two corrections to C1 and a new freeze tag** (entry of 3 December). Plan, section 4, C1:
+campaign recall is an estimand "on full-window days"; the adaptive quota "moves by gamma x (k
+minus the previous day's alerts)"; section 7: "tag `v3.0.0-freeze` [...] the run checks out that
+tag". Type: computation of a confirmatory estimand. Reason: the frozen code did not do what the
+plan says (recall counted on every reported day; the first warm-up day counted as a day without
+alerts, so the quota started at 1.5 k). Moment: (b), before any C1 output of the LANL data existed.
+Effect: the run computes C1 as planned, from tag `v3.0.1-freeze`. The recall over every reported
+day is kept beside it (`campaign_recall_all_days`): of the 208 detector and policy cells, it
+differs from the planned estimand in 39 on `harmonised` (by at most 0.0185) and in 104 on
+`temporal` (by at most 0.231). The fixed rule's thresholds and alerts are not affected.
+
+**D9. Length of the `harmonised` test** (entry of 3 December). Plan, section 4: "its test spans 56
+days". Type: wording. Reason: error in the plan. Moment: (b). Effect: none; the code used the 57
+days of the split.
+
+**D10. Commit of the tag** (entry of 3 December). Not a deviation: it names the commit of
+`v3.0.1-freeze` (`5b92be2`). Recorded for completeness.
+
+**D11. M4a and M4b differ from the October run** (entry of 9 December). Plan, section 3: M5c's
+rows are the only ones whose effect on results is a change of scores. Type: an expectation of the
+plan did not hold. Reason: not tested; the likely cause is that neural training is not
+bit-reproducible across machines (16 vCPU in October, 32 here). Moment: (c). Effect: (1) none on
+C1 to C5, which are computed within this run and do not use the October values. (2) The v2 to v3
+change of M5c mixes the planned change (word dropout) with the variation that also moved M4a and
+M4b: on `harmonised` the October value of M5c (7.19e-4) lies inside the range of its five v3 seeds
+(1.45e-4 to 3.23e-3), so this run does not show that the change moved M5c's AUC-PR; on `temporal` it
+lies below (8.12e-4, against 8.94e-4 to 1.27e-3). (3) C3 measures the variation due to the seed on
+one machine, not between machines. (4) The ten other detectors give the same values as in October
+to the last digit, so their comparison with v2 is exact.
+
+**D12. Durations** (entry of 9 December). Plan, section 7, and D5. Type: run procedure. Reason:
+the rehearsal (6.06 h) and the full run (14.34 h) took longer than estimated. Moment: (c). Effect:
+none; no step was dropped. The rental cost is added here once the invoice is read.
+
+**D13. Number of scoring processes fixed before the rehearsal ended.** Plan, section 7: the
+rehearsal's outputs "are archived and used only to choose the number of scoring processes". The
+launch script (`machine/autopilot.sh` in the run folder) was written before the rehearsal ended
+and fixed 4 processes, the number the rehearsal used; it started the full run once the rehearsal
+had produced `run.json`, reported no failed protocol, and the commit was unchanged. Type: run
+procedure. Reason: the full run was launched unattended. Moment: (b). Effect: none on any result:
+scoring in parallel gives the same statistics bit for bit (section 3). The rehearsal's outputs were
+archived (`20261208T170201Z.tar.gz`, SHA-256 `ce63ff90...7552`) and used for nothing else.
+
+**D14. Source of the raw data.** Not a deviation: the raw files were downloaded from the Imperial
+College mirror of the LANL data (`run.log` records it), and their SHA-256 hashes, in
+`raw_sha256.txt`, are identical to those of the October run. Recorded for completeness.
+
+### Unregistered steps (9 December 2026, after the run)
+
+Choices the plan left open, made by the author, each with the moment it was made.
+
+**U1. Scope of C3.** Plan, section 4, C3: "a pairwise ordering between two seeded detectors". The
+run refits eight detectors with the five seeds: M1, PCA, Isolation Forest, ECOD and HBOS as in v2,
+and M4a, M4b and M5c. Read literally, C3 covers their 28 pairs; read with question 2 ("the training
+seed of the neural detectors"), it covers the 18 pairs that include M4a, M4b or M5c, or only the 3
+pairs among them. Moment: (c); the 28 pairs were computed first, and the ambiguity was noticed while
+comparing the plan with the report draft. The report gives the literal reading as the confirmatory
+result, because it is the plan's text and the reading that calls the most pairs seed-dependent, and
+the two narrower counts beside it. Effect, on `harmonised`: 8 of the 28 pairs are seed-dependent,
+4 of them significant under the bootstrap; 6 of the 18, 3 of them significant; 0 of the 3. The
+statement that some significant bootstrap orderings depend on the seed holds under the two wider
+readings and not under the narrowest.
+
+**U2. Standard deviation in C5.** The plan says "two standard deviations of the five repetitions"
+without naming the estimator. The figure it quotes for October (0.0058 plus or minus 0.0018) is the
+sample standard deviation (divisor n - 1); the authors' code prints the standard error. The report
+uses the divisor n - 1. Moment: (c). Effect: none on the verdict; with either divisor the upper
+bound (0.0136 or 0.0130 at learning rate 0.005; 0.0106 or 0.0103 at 0.01) lies below the published
+0.0155.
+
+**U3. Rank of the adaptive threshold in C1.** The plan gives the rank as k x W, a whole number for
+the fixed rule only. The frozen code uses max(1, round(quota x days in the window)), Python's
+rounding (halves to the even number), and lets every event of a day alert when the window holds
+fewer scores than that rank. Moment: (a), in the frozen code. Effect: the rank differs from the
+unrounded value by at most one half.
+
+**U4. Comparison of M4a and M4b with October.** Not planned; made after the results were known to
+document D11 (values, syntax trees of the neural code, position of the October values in the v3
+seed ranges). Moment: (c). Effect: descriptive; no verdict uses it.
+
 ## 9. AI use
 
 This plan and the code changes of section 3 were drafted with Claude (Anthropic) and reviewed by
@@ -227,3 +357,6 @@ author's. The v3 report's AI use disclosure will say the same.
   movement detectors. ANUBIS 2026 workshop, co-located with ESORICS 2026. arXiv:2607.29390.
 - Nosek, B. A., Ebersole, C. R., DeHaven, A. C., and Mellor, D. T. (2018). The preregistration
   revolution. *PNAS*, 115(11), 2600-2606. https://doi.org/10.1073/pnas.1708274114
+- Willroth, E. C., and Atherton, O. E. (2024). Best laid plans: A guide to reporting preregistration
+  deviations. *Advances in Methods and Practices in Psychological Science*, 7(1), 25152459231213802.
+  https://doi.org/10.1177/25152459231213802
