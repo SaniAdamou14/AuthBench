@@ -182,6 +182,24 @@ before the v3 report is written, and repeated in the report.
   follows the commit that makes the two changes (`7564461`) with a comment-only edit of
   `conf/eval/default.yaml`; continuous integration passed on `5b92be2`.
 
+- 9 December 2026, after the run (tag `v3.0.1-freeze`, commit `5b92be2`, run `20261208T230608Z`):
+  section 3 lists M5c as the only model whose scores change, and the neural code is unchanged
+  (the syntax trees of `models/deep.py` and `models/torch_base.py` are identical to those of the
+  October commit `bd833eb`, docstrings aside). The v3 AUC-PR of M4a and M4b nevertheless differs from
+  the October run on `harmonised` (M4a 3.94e-5 to 1.72e-5; M4b 5.53e-5 to 8.33e-5) and on
+  `temporal` (M4a 2.17e-3 to 2.09e-3; M4b 7.80e-4 to 1.01e-3), while the ten other detectors, the
+  classical seeded ones included, give the same AUC-PR and campaign recall to the last digit in
+  all three regimes. The October run used 16 vCPU and this one 32. The likely cause, not tested, is
+  that neural training is not bit-reproducible across machines. The tables therefore show the v3
+  values; the October values of M4a and M4b are one draw of that variation, and the report says so.
+  Of the six October values (M4a, M4b and M5c, on the two protocols), four lie inside the range of
+  the five v3 seeds and two lie outside it (M4a on `harmonised` above, M5c on `temporal` below).
+  No analysis of section 4 is changed.
+- 9 December 2026, after the run: the rehearsal took 6.06 h and the full run 14.34 h (`run.json`),
+  not the 20 minutes of section 7 or the one hour of the 3 December entry above: fitting and
+  re-fitting the neural detectors on 133 million training rows of `temporal` dominates. No step
+  was dropped; the rental cost is added here once the invoice is read.
+
 ## 9. AI use
 
 This plan and the code changes of section 3 were drafted with Claude (Anthropic) and reviewed by
