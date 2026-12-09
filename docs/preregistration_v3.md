@@ -297,6 +297,17 @@ archived (`20261208T170201Z.tar.gz`, SHA-256 `ce63ff90...7552`) and used for not
 College mirror of the LANL data (`run.log` records it), and their SHA-256 hashes, in
 `raw_sha256.txt`, are identical to those of the October run. Recorded for completeness.
 
+**D15. Fidelity check on one seed.** Plan, section 5: everything v2 reported is re-estimated,
+including "the fidelity check of M5c against the authors' setting". v2 reported each configuration
+as a mean and standard deviation over five seeds (42 to 46). Those came from a rerun made after
+the October run (`machine/fidelity_rerun.sh` in its folder, `--seeds 42,43,44,45,46`); the frozen
+`run_lanl.sh` calls `scripts/euler_fidelity.py` without `--seeds`, so the v3 run checked each
+configuration with its default seed, 42, only. Type: execution of an exploratory analysis. Reason:
+the October rerun step was not carried into the run script. Moment: (c), found while generating
+the report's numbers. Effect: exploratory only; the v3 fidelity values have no spread and are one
+draw, to be compared with v2's five-seed means as such; for `ntlm` and `all` the configuration
+also changed (D3). No confirmatory analysis uses the check.
+
 ### Unregistered steps (9 December 2026, after the run)
 
 Choices the plan left open, made by the author, each with the moment it was made.
@@ -329,6 +340,19 @@ unrounded value by at most one half.
 **U4. Comparison of M4a and M4b with October.** Not planned; made after the results were known to
 document D11 (values, syntax trees of the neural code, position of the October values in the v3
 seed ranges). Moment: (c). Effect: descriptive; no verdict uses it.
+
+**U5. The per-day top-k recall that C1 is compared with.** The plan compares the causal recall
+"with the v2 per-day top-k campaign recall at the same k, for the same run"; D8 adds that it is
+computed on the same campaigns. Which days count was left open: the report counts a campaign as
+detected by the per-day top-k when one of its events on a full-window day ranks within the day's
+top k (ties in arrival order, as in v2), so both recalls use the same campaigns and the same days.
+Moment: (c). Effect: with a one-day window every test day is full and this is the v2 estimand
+itself (`scripts/paper_assets.py` checks it); with a seven-day window it leaves out the first six
+days of `harmonised`.
+
+**Correction, 9 December 2026.** U2 above gives 0.0103 as the upper bound with divisor n at learning
+rate 0.01. That figure was computed from AP values rounded to six decimals; from the values in
+`results.txt` it is 0.0102. The verdict is unchanged.
 
 ## 9. AI use
 
