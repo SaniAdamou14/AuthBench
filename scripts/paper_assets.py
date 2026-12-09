@@ -850,6 +850,8 @@ def _fit_variance(macros: Macros, harm: Protocol, temp: Protocol) -> None:
             macros.add(f"{prefix}FitNullMedian", _p(float(np.median(nulls))))
             macros.add(f"{prefix}FitNullMax", _p(max(nulls)))
             macros.add(f"{prefix}FitWithinFifty", str(sum(b <= 50 for b in firsts)))
+            macros.add(f"{prefix}FitRecallFiveHundredMin", _pct(min(at_500)))
+            macros.add(f"{prefix}FitRecallFiveHundredMax", _pct(max(at_500)))
             if (p.tag, model) == ("Harm", "M2b_pca_reconstruction"):
                 # Text claim: the two lowest-AUC-PR fits (reported first) give the two earliest b*.
                 by_auc = sorted(runs, key=lambda r: r["auc_pr"])
@@ -1269,7 +1271,7 @@ def _euler(macros: Macros) -> None:
     macros.add("EulerAuthorsHidden", october.hidden)
     macros.add("EulerAuthorsZdim", october.zdim)
     macros.add("EulerAuthorsLr", october.lr)
-    auc, ap = float(october.mean["AUC"]), float(october.mean["AP"])
+    auc_mean, ap_mean = float(october.mean["AUC"]), float(october.mean["AP"])
     auc_sd = float(october.stderr["AUC"]) * math.sqrt(n)
     ap_sd = float(october.stderr["AP"]) * math.sqrt(n)
     loaded = (V2_RUN / "euler_original" / "authors_test_load.out").read_text(encoding="utf-8")
@@ -1322,9 +1324,9 @@ def _euler(macros: Macros) -> None:
     macros.add("EulerAuthorsNtlmLines", kept.group(1).replace(",", "{,}"))
     macros.add("EulerAuthorsNtlmNoLoops", kept.group(2).replace(",", "{,}"))
     macros.add("EulerAuthorsRuns", str(n))
-    macros.add("EulerAuthorsAuc", f"{auc:.4f}")
+    macros.add("EulerAuthorsAuc", f"{auc_mean:.4f}")
     macros.add("EulerAuthorsAucSd", f"{auc_sd:.4f}")
-    macros.add("EulerAuthorsAp", f"{ap:.4f}")
+    macros.add("EulerAuthorsAp", f"{ap_mean:.4f}")
     macros.add("EulerAuthorsApSd", f"{ap_sd:.4f}")
     macros.add("EulerAuthorsLoadedEdges", _int(int(total.group(2))))
     macros.add("EulerAuthorsLoadedAnomalous", total.group(3))
@@ -1705,6 +1707,9 @@ def _rolling(macros: Macros, p: Protocol) -> None:
     full_days: dict[int, set[int]] = {}
     keeping: dict[tuple[int, int, float], int] = defaultdict(int)
     kept: dict[str, dict[tuple[int, float], int]] = {m: defaultdict(int) for m in models}
+    failing = dict.fromkeys(
+        ["Cells", "MedianLow", "MedianLowFixed", "MedianLowAdaptive", "MedianHigh", "TailOnly"], 0
+    )
     rows, summary = [], []
     for model in models:
         by_policy = {(r["budget"], r["window_days"], r["gamma"]): r for r in data[model]}
@@ -1753,6 +1758,16 @@ def _rolling(macros: Macros, p: Protocol) -> None:
             if whole and abs(top_k - p.recall(model, k)) > 1e-12:
                 raise ValueError(f"{t} {model}: ledger top-{k} recall differs from the run's.")
             keeps = 0.5 <= median <= 2 and over <= 0.10
+            if model in p.non_trivial():
+                # Why a policy fails: the median day, or only the share of days above 2 k.
+                if median < 0.5:
+                    failing["MedianLow"] += 1
+                    failing[f"MedianLow{ROLL_RULES[g]}"] += 1
+                elif median > 2:
+                    failing["MedianHigh"] += 1
+                elif not keeps:
+                    failing["TailOnly"] += 1
+                failing["Cells"] += 1
             keeping[(k, w, g)] += keeps
             kept[model][(w, g)] += keeps
             cells += [
@@ -1783,6 +1798,8 @@ def _rolling(macros: Macros, p: Protocol) -> None:
     macros.add(f"{t}RollDetectors", str(len(models)))
     macros.add(f"{t}RollKeepMax", str(max(keeping[x] for x in evaluable)))
     macros.add(f"{t}RollKeepAny", str(sum(1 for m in models if sum(kept[m].values()))))
+    for name, count in failing.items():
+        macros.add(f"{t}RollNonTrivial{name}", str(count))
     _write(f"table_rolling_{t.lower()}.tex", rows)
     _write(f"table_rolling_summary_{t.lower()}.tex", summary)
 
@@ -1916,7 +1933,7 @@ def _unseen(macros: Macros, protocols: tuple[Protocol, ...]) -> None:
 
 def _same_results(a: dict[str, Any], b: dict[str, Any]) -> bool:
     """Same AUC-PR, ROC-AUC, campaign recall at every budget and first detection, to the bit."""
-    return (
+    return bool(
         a["auc_pr"] == b["auc_pr"]
         and a["literature_comparable"]["roc_auc"] == b["literature_comparable"]["roc_auc"]
         and a["operational"]["campaign_recall"] == b["operational"]["campaign_recall"]

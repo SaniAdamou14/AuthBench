@@ -16,6 +16,7 @@
 \usepackage{siunitx}
 \sisetup{group-separator={,}, group-minimum-digits=4}
 \usepackage{threeparttable}
+\usepackage{longtable}
 \usepackage{float}
 % Floats stay within their section.
 \usepackage[section]{placeins}
@@ -147,8 +148,7 @@ The test partition is scored one day at a time, so each detector must give an ev
 
 \paragraph{Design history.} Temporal leakage is not the only kind. The previous version of this report was evaluated on the temporal test days, and its reviewers saw that run's results. The source-side features (M2c and rule R8), the edge-hour and user-day units and the anchoring of rarity to the start of the day were added afterwards, partly in response; the temporal test days have therefore been read by two code versions (\cref{app:earlier}), and they lie inside the harmonised test window. The harmonised protocol and its 57 test days were evaluated once, with the code of this version. Results that depend on these later choices, above all the user-day results of source rarity, are design choices informed by an earlier look at the same operation, not confirmatory evidence.
 
-\paragraph{Pre-registration.} The analyses of this version were fixed before its run. The analysis plan (\texttt{docs/preregistration\_v3.md}) was committed to the public repository on 2 December 2026 (commit \texttt{b6c5cc6}), and the run used the code at the tag \texttt{v3.0.1-freeze}, created after it; every change made after the plan is listed there with its date and reason. The study is not blind: the author had seen the data and every output of the previous version, a case of pre-registration on existing data, which falls short of the ideal \parencite{nosek2018}. Only quantities that no earlier run measured are therefore confirmatory: thresholds set from earlier days' scores (\cref{sec:rolling}); the sensitivity of the pairwise verdicts to the resampling scheme and to the training seeds of the neural detectors (\cref{sec:uncertainty}); the share of test events that touch a computer absent from training (\cref{sec:detectors}); and the authors' Euler code at the patience their paper states (\cref{sec:euler}). Each of them except the share, which is descriptive, comes with a decision rule fixed in the plan. Everything the previous version measured is re-estimated and reported as exploratory, whatever it shows.
-% POST-RUN CHECK: the commit in the run's run.json and machine.txt is 5b92be2 (tag v3.0.1-freeze).
+\paragraph{Pre-registration.} The analyses of this version were fixed before its run. The analysis plan (\texttt{docs/preregistration\_v3.md}) was committed to the public repository on 2 December 2026 (commit \texttt{b6c5cc6}), and the run used the code at the tag \texttt{v3.0.1-freeze} (commit \texttt{5b92be2}), created after it; every change made after the plan is listed there with its date and reason, and in \cref{app:deviations}. The study is not blind: the author had seen the data and every output of the previous version, a case of pre-registration on existing data, which falls short of the ideal \parencite{nosek2018}. Only quantities that no earlier run measured are therefore confirmatory: thresholds set from earlier days' scores (\cref{sec:rolling}); the sensitivity of the pairwise verdicts to the resampling scheme and to the training seeds (\cref{sec:uncertainty}); the share of test events that touch a computer absent from training (\cref{sec:detectors}); and the authors' Euler code at the patience their paper states (\cref{sec:euler}). Each of them except the share, which is descriptive, comes with a decision rule fixed in the plan. Everything the previous version measured is re-estimated and reported as exploratory, whatever it shows.
 
 \subsection{Features}
 \label{sec:features}
@@ -230,7 +230,7 @@ corrected over the 78 pairs by the procedure of \textcite{holm1979}. Most signif
 
 \paragraph{Sensitivity to the resampling scheme.} The pairwise AUC-PR analysis is repeated, with the same number of resamples, confidence level, seed and Holm correction, under three variants: benign draws from a generator of each detector's own; benign counts held fixed, so that only the positive blocks are resampled; and as many positive blocks and benign events in every resample as in the test partition. A difference is called significant only if it is significant under the reported scheme and under all three variants; any other pair that is significant under one of them is reported as scheme-sensitive.
 
-\paragraph{What the bootstrap does not resample.} Two variances escape this bootstrap. The benign events of one user are correlated, so the analysis is repeated with source users as the resampling unit, every event of a user moving with it. And the fitted detectors are held fixed: in the reported regime, M1, PCA, Isolation Forest, ECOD, HBOS, the two autoencoders and Euler are refitted with five seeds (42, 7, 13, 21 and 99), their configuration fixed, and each refit is scored on the test partition. Neither the hyperparameter search nor the training data are redrawn, so this measures part of the variance a learning pipeline adds, not all of it \parencite{bouthillier2021}. For the neural detectors (M4a, M4b and M5c), an ordering between two of them is called seed-robust when the lowest AUC-PR over one detector's five seeds exceeds the highest over the other's, and seed-dependent otherwise, whatever the bootstrap says.
+\paragraph{What the bootstrap does not resample.} Two variances escape this bootstrap. The benign events of one user are correlated, so the analysis is repeated with source users as the resampling unit, every event of a user moving with it. And the fitted detectors are held fixed: in the reported regime, M1, PCA, Isolation Forest, ECOD, HBOS, the two autoencoders and Euler are refitted with five seeds (42, 7, 13, 21 and 99), their configuration fixed, and each refit is scored on the test partition. Neither the hyperparameter search nor the training data are redrawn, so this measures part of the variance a learning pipeline adds, not all of it \parencite{bouthillier2021}. An ordering between two seeded detectors is called seed-robust when the lowest AUC-PR over one detector's five seeds exceeds the highest over the other's, and seed-dependent otherwise, whatever the bootstrap says. The plan's question concerns the neural detectors, so the pairs that include M4a, M4b or M5c, and the pairs among them, are counted beside all 28 pairs (\cref{app:deviations}, U1).
 
 \subsection{A fixed threshold}
 \label{sec:fixed}
@@ -244,12 +244,130 @@ q_{d+1} = \min\bigl(10k,\ \max\bigl(1,\ q_d + \gamma\,(k - a_d)\bigr)\bigr), \qq
 \end{equation}
 where $a_d$ is the number of alerts on day $d$; a day with no earlier score has no threshold and leaves the quota where it is. The update follows adaptive conformal inference \parencite{gibbs2021}, whose long-run coverage bound is proved for a binary miscoverage indicator; ours corrects a count of alerts and is clipped, so the bound does not carry over and we claim none. $\gamma$ was fixed before any rolling output existed and is not tuned.
 
-Whole calendar days before the test partition fill the windows and move the adaptive quota but are not reported: day 0 in the harmonised protocol, the three validation days in the temporal one. Test days whose window is not yet full are reported but left out of every summary, and the partial first test day of the harmonised protocol counts as one day of a window. In the temporal protocol three validation days and three test days never fill a seven-day window, so only the one-day window is summarised there. On full-window days we report the median and maximum of $a_d/k$, the share of days with more than $2k$ alerts, and campaign recall: a campaign counts if it has a red-team event on a full-window day, and is detected when one of those events meets its day's threshold; the recall over every reported day is given beside it. A detector \emph{keeps the budget} under a policy when the median of $a_d/k$ lies in $[0.5, 2]$ and at most 10\% of its full-window days exceed $2k$, a rule fixed in the plan; every detector and policy is reported, whether it keeps the budget or not. The cost of causality is the difference between this campaign recall and the per-day top-$k$ recall at the same $k$ over the same campaigns. It is descriptive and carries no test, since the test red team is one operation. The harmonised protocol in regime R1 is primary, and the temporal protocol is descriptive.
+Whole calendar days before the test partition fill the windows and move the adaptive quota but are not reported: day 0 in the harmonised protocol, the three validation days in the temporal one. Test days whose window is not yet full are reported but left out of every summary, and the partial first test day of the harmonised protocol counts as one day of a window. In the temporal protocol three validation days and three test days never fill a seven-day window, so only the one-day window is summarised there. On full-window days we report the median and maximum of $a_d/k$, the share of days with more than $2k$ alerts, and campaign recall: a campaign counts if it has a red-team event on a full-window day, and is detected when one of those events meets its day's threshold; the recall over every reported day is given beside it. A detector \emph{keeps the budget} under a policy when the median of $a_d/k$ lies in $[0.5, 2]$ and at most 10\% of its full-window days exceed $2k$, a rule fixed in the plan; every detector and policy is reported, whether it keeps the budget or not. The cost of causality is the difference between this campaign recall and the per-day top-$k$ recall at the same $k$ over the same campaigns and the same full-window days: for the latter, a campaign is detected when one of its events on a full-window day ranks within its day's top $k$ (\cref{app:deviations}, U5). It is descriptive and carries no test, since the test red team is one operation. The harmonised protocol in regime R1 is primary, and the temporal protocol is descriptive.
 
 \section{Results}
 \label{sec:results}
 
-\Cref{tab:results-harmonised,tab:results-temporal} report the two protocols, \cref{fig:first-detection} places every first-detection budget against ROC-AUC, AUC-PR and the null, and \cref{fig:recall} gives the whole campaign-recall curves.
+The analyses fixed in the plan come first (\cref{sec:confirmatory}), then the comparison of this run with the previous version's (\cref{sec:versus-v2}), then every quantity the previous version measured, re-estimated and exploratory (\cref{sec:exploratory}). Every result comes from one run (\texttt{20261208T230608Z}) of the code at the tag \texttt{v3.0.1-freeze}. The departures from the plan and the choices it left open are listed in \cref{app:deviations}, each with its effect on how the results should be read.
+
+\subsection{Confirmatory analyses}
+\label{sec:confirmatory}
+
+\paragraph{C1: thresholds from earlier days.} The random floor keeps the budget under all \HarmRollPolicies{} policies of the harmonised protocol (\cref{tab:rolling}): its scores do not drift, so a quantile of the days just past transfers to the next. No other detector keeps the budget with a one-day window. With a seven-day window, PCA keeps it under \HarmPcaRollKeep{} policies, Euler under \HarmEulerRollKeep{}, HBOS and the autoencoder under one each, and the other detectors under none; no policy is kept by more than \HarmRollKeepMax{} detectors, the floor included. Of the \HarmRollNonTrivialCells{} combinations of a non-trivial detector and a policy, \HarmRollNonTrivialTailOnly{} fail on the tail alone: the median day stays between half and twice the budget, but more than one full-window day in ten raises more than twice it. Another \HarmRollNonTrivialMedianHigh{} have a median day above twice the budget: every policy of pair rarity, whose thresholds fall inside ties of equally new pairs, and source rarity at 10 alerts per day. The last \HarmRollNonTrivialMedianLow{} have a median day below half the budget, all under the adaptive rule (\HarmRollNonTrivialMedianLowFixed{} under the fixed one), whose quota falls after each day of overshoot. Where the budget is kept, the causal campaign recall stays below a tenth of the campaigns (\cref{tab:rolling-harm}). The cost of causality is not always a loss: at 500 alerts per day with a seven-day window, Euler detects more campaigns with its causal thresholds than with the top 500 of each day, which can only happen on days when its threshold admits more than 500 alerts. In the temporal protocol, whose three test days give full windows only for $W = 1$, the floor keeps the budget under \TempRandomRollKeep{} of \TempRollPolicies{} policies and Euler under \TempEulerRollKeep{}; three days support no verdict. A threshold set from earlier days, the rule an operator without labels can apply, therefore keeps few of these detectors within the budget an analyst can staff: their median day is often near it, their worst days are not.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{threeparttable}
+\caption{C1, harmonised protocol: number of budgets ($k = 10$, 50, 100, 500) under which each detector keeps its daily budget when each day's threshold is set from the previous $W$ days' scores, by window and quota rule. A detector keeps the budget when the median of its daily alerts over $k$ lies in $[0.5, 2]$ and at most 10\% of its full-window days exceed $2k$ (\HarmRollFullDaysOne{} days for $W = 1$, \HarmRollFullDaysSeven{} for $W = 7$). Every detector and policy: \cref{tab:rolling-harm}.}
+\label{tab:rolling}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{$W = 1$} & \multicolumn{2}{c}{$W = 7$} & \\
+Detector & fixed & adaptive & fixed & adaptive & Total \\
+\midrule
+\tablerows{generated/table_rolling_summary_harm.tex}
+\bottomrule
+\end{tabular}
+\begin{tablenotes}\footnotesize
+\item In the harmonised protocol M1 keeps uniform weights and equals M1u.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\paragraph{C2: the resampling scheme.} In the harmonised protocol, each of the three variants of the bootstrap finds significant the same \HarmSensAll{} of the 78 pairwise AUC-PR differences as the reported scheme, and no pair is scheme-sensitive (\cref{tab:sensitivity}). In the temporal protocol, the \TempSensAll{} pairs significant under the reported scheme stay significant under all three variants in both regimes; one more pair of R1, the autoencoder against the VAE, is significant only when every resample keeps the partition's numbers of positive blocks and benign events, and is reported as scheme-sensitive, not as significant. The pairwise verdicts therefore do not depend on how the account-block bootstrap draws its benign events or fixes its sizes. They do depend on the resampling unit, which C2 does not vary: with source users as the unit, fewer pairs remain significant (\cref{sec:variance}).
+
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{threeparttable}
+\caption{C2: pairwise AUC-PR differences significant after Holm's correction, of 78, under the reported scheme and its three variants: benign draws from one generator per detector, benign counts held fixed, and resamples with the partition's numbers of positive blocks and benign events (stratified). A pair is called significant only if it is significant under all four; any other significant pair is scheme-sensitive.}
+\label{tab:sensitivity}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Protocol & Reported & Own generators & Benign fixed & Stratified & All four & Scheme-sensitive \\
+\midrule
+\tablerows{generated/table_sensitivity.tex}
+\bottomrule
+\end{tabular}
+\smallskip
+
+\begin{tabular}{@{}lll@{}}
+\toprule
+Protocol & Scheme-sensitive pair & Significant under \\
+\midrule
+\tablerows{generated/table_sensitive_pairs.tex}
+\bottomrule
+\end{tabular}
+\end{threeparttable}
+\end{table}
+
+\paragraph{C3: the training seed.} The plan's rule compares two seeded detectors by the ranges of their AUC-PR over five seeds (\cref{tab:fit-variance}). In the harmonised protocol, \HarmSeedAllRobust{} of the \HarmSeedAllPairs{} pairs of seeded detectors are seed-robust and \HarmSeedAllDependent{} are seed-dependent (\cref{tab:seed-dependent}). Of these, \HarmSeedAllDependentSignificant{} are significant under the bootstrap: PCA against Isolation Forest and against the VAE, Isolation Forest against the autoencoder, and ECOD against Euler. For each of them the bootstrap verdict holds for the fits drawn with seed 42, and some other pair of fits orders the two detectors the other way. The reported fits are not typical: seed 42 gives PCA its lowest AUC-PR of the five, and Isolation Forest and the VAE their highest. The plan's question names the neural detectors while its rule names every seeded detector, so the rule's reading is the confirmatory result and the two narrower ones are given beside it (\cref{app:deviations}, U1): of the \HarmSeedNeuralPairs{} pairs that include M4a, M4b or M5c, \HarmSeedNeuralDependent{} are seed-dependent and \HarmSeedNeuralDependentSignificant{} of them significant; of the \HarmSeedNeuralOnlyPairs{} pairs among the three, \HarmSeedNeuralOnlyDependent{}. Under the two wider readings, then, some orderings that the bootstrap calls significant are reversed by another draw of the fits; under the narrowest, none is. In the temporal protocol, \TempSeedAllDependent{} of the \TempSeedAllPairs{} pairs are seed-dependent, none of them significant.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{threeparttable}
+\caption{C3: seed-dependent pairs of seeded detectors, with the range of each detector's AUC-PR over five seeds, and whether the bootstrap calls the difference between the reported fits significant (Signif.). Every other pair of the 28 is seed-robust.}
+\label{tab:seed-dependent}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llllll@{}}
+\toprule
+Protocol & Detector & AUC-PR range & Detector & AUC-PR range & Signif. \\
+\midrule
+\tablerows{generated/table_seed_dependent.tex}
+\bottomrule
+\end{tabular}
+\end{threeparttable}
+\end{table}
+
+\paragraph{C4: computers unseen in training.} In the harmonised protocol, \HarmUnseenEvents{} test events (\HarmUnseenShare{}) have a source or destination computer absent from the \HarmTrainingNodes{} computers of the 41 training hours, almost all through their source (\HarmUnseenSourceEvents{} events), and \HarmUnseenTestNodes{} test computers are unseen. Of the red-team events, \HarmUnseenRedTeam{} (\HarmUnseenRedTeamShare{}) are such events. In the temporal protocol, whose training spans eight days, the shares fall to \TempUnseenShare{} of the test events and \TempUnseenRedTeamShare{} of the red-team events (\TempUnseenRedTeam{}), in both regimes (\cref{tab:unseen}). These are the events that our Euler scores through its shared node (\cref{sec:detectors}), and that the previous version scored with an untrained embedding: about one test event in seven in the label-free protocol. The share is descriptive and carries no rule.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{threeparttable}
+\caption{C4: computers seen in the training events, test computers absent from them, and test and red-team events whose source or destination computer is one of these. Counted from the events, without any score.}
+\label{tab:unseen}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrll@{}}
+\toprule
+& Training & Unseen test & & \\
+Protocol & computers & computers & Test events & Red-team events \\
+\midrule
+\tablerows{generated/table_unseen.tex}
+\bottomrule
+\end{tabular}
+\end{threeparttable}
+\end{table}
+
+\paragraph{C5: the authors' Euler code at the paper's patience.} With the patience of 10 that the paper states, five repetitions each, the authors' code reaches an AP of \CFiveLrFiveMilliApMean{} $\pm$ \CFiveLrFiveMilliApSd{} at its default learning rate of 0.005 and \CFiveLrTenMilliApMean{} $\pm$ \CFiveLrTenMilliApSd{} at 0.01 (mean and sample standard deviation; \cref{tab:euler}). The published \EulerPublishedAp{} lies above the upper bound of the plan's rule at both learning rates, \CFiveLrFiveMilliApHigh{} and \CFiveLrTenMilliApHigh{} (\CFiveLrFiveMilliApHighDivisorN{} and \CFiveLrTenMilliApHighDivisorN{} with the divisor $n$; \cref{app:deviations}, U2): it is \emph{not reproduced} at either, and no single run reaches it (highest \CFiveLrFiveMilliApMax{}). The AUC, which the rule does not judge, averages \CFiveLrFiveMilliAucMean{} and \CFiveLrTenMilliAucMean{} against the published \EulerPublishedAuc{}, with \CFiveLrFiveMilliAucAbovePublished{} and \CFiveLrTenMilliAucAbovePublished{} of the five runs above it. C5 tests the patience and the learning rate; the hidden and embedding sizes of 64 and 32 that the first author indicates for the published row (\cref{sec:euler}) were not in the plan and remain untested.
+
+\subsection{The previous version's detectors, rerun}
+\label{sec:versus-v2}
+In each protocol and regime, \HarmVersusIdentical{} detectors give the same AUC-PR, ROC-AUC, campaign recall at every budget and first detection as in the previous version \parencite{authbenchvtwo}, to the last bit: every detector but M4a, M4b and M5c. Their comparison with that version is exact. Only M5c's code changed (the shared node, \cref{sec:detectors}), yet the two autoencoders differ too (\cref{tab:versus-v2}). Their code is unchanged; the likely cause, not tested, is that neural training is not bit-reproducible across machines, 16 virtual CPUs then and 32 now. The previous version's neural values are therefore one more draw of the fitting variation. Four of its six R1 values lie within the range of this run's five seeds; the autoencoder's harmonised value lies above it and Euler's temporal value below. In the harmonised protocol this run thus does not show that the new shared node moved Euler's AUC-PR, and every comparison of the two versions' neural rows carries the fitting variation of \cref{sec:variance}.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{threeparttable}
+\caption{The detectors whose results differ from the previous version's run: AUC-PR in that run (v2) and in this one (v3), the range over this run's five seeds, and whether the v2 value lies in it. Seeds are refitted in the reported regime only.}
+\label{tab:versus-v2}
+\begin{tabular}{@{}llllll@{}}
+\toprule
+Protocol & Detector & v2 & v3 & v3, five seeds & Inside \\
+\midrule
+\tablerows{generated/table_versus_v2.tex}
+\bottomrule
+\end{tabular}
+\end{threeparttable}
+\end{table}
+
+\subsection{Exploratory re-estimates}
+\label{sec:exploratory}
+\Cref{tab:results-harmonised,tab:results-temporal} report the two protocols, \cref{fig:first-detection} places every first-detection budget against ROC-AUC, AUC-PR and the null, and \cref{fig:recall} gives the whole campaign-recall curves. Each of these quantities was measured by the previous version and is re-estimated here; none is confirmatory.
 
 \begin{table}[t]
 \centering
@@ -305,13 +423,13 @@ Detector & ROC-AUC & AUC-PR & CW-AP & R@$10^{-4}$ & @50 & @500 & $b^{*}$ & Null 
 \label{fig:recall}
 \end{figure}
 
-\subsection{Within 500 events per day}
+\subsubsection{Within 500 events per day}
 \label{sec:within}
-No detector detects a campaign at 10 alerts per day in either protocol. A random ranking would do so with probability \HarmNullWithinTen{} in the harmonised test, so this zero alone says little; with campaigns treated as independent it bounds recall at 10 below \HarmZeroRecallUpper{} (one-sided 95\%), a bound about this operation's accounts only. In the harmonised protocol, the best recall at 500 is \HarmVaeRecallFiveHundred{} (\HarmVaeRecallFiveHundredCount{} of \HarmTestCampaigns{} campaigns, the VAE, fitted once), and PCA, the VAE and the autoencoder are the only detectors to catch a campaign at 50 or 100. In the temporal protocol, PCA reaches \TempPcaRecallFiveHundred{} at 500 and M1, tuned on labels, catches campaigns from 50 alerts per day (\TempRulesRecallFifty{}, \TempRulesRecallHundred{} and \TempRulesRecallFiveHundred{} at 50, 100 and 500).
+No detector detects a campaign at 10 alerts per day in either protocol. A random ranking would do so with probability \HarmNullWithinTen{} in the harmonised test, so this zero alone says little; with campaigns treated as independent it bounds recall at 10 below \HarmZeroRecallUpper{} (one-sided 95\%), a bound about this operation's accounts only. In the harmonised protocol, the best recall at 500 is \HarmVaeRecallFiveHundred{} (\HarmVaeRecallFiveHundredCount{} of \HarmTestCampaigns{} campaigns, the VAE), and PCA and the VAE are the only detectors to catch a campaign at 50 or 100 (at 100, \HarmPcaRecallHundredCount{} and \HarmVaeRecallHundredCount{} campaigns). These are the fits drawn with seed 42. Over five seeds the VAE's recall at 500 ranges from \HarmVaeFitRecallFiveHundredMin{} to \HarmVaeFitRecallFiveHundredMax{}, the autoencoder's from \HarmAutoencoderFitRecallFiveHundredMin{} to \HarmAutoencoderFitRecallFiveHundredMax{}, and Euler's from \HarmEulerFitRecallFiveHundredMin{} to \HarmEulerFitRecallFiveHundredMax{}: one of Euler's fits detects about a quarter of the campaigns within 500 alerts per day and two detect none (\cref{tab:fit-variance}). Which detector is best at 500 is thus a property of the fits drawn. In the temporal protocol, PCA reaches \TempPcaRecallFiveHundred{} at 500 and M1, tuned on labels, catches campaigns from 50 alerts per day (\TempRulesRecallFifty{}, \TempRulesRecallHundred{} and \TempRulesRecallFiveHundred{} at 50, 100 and 500).
 
-\subsection{When the intrusion is first noticed}
+\subsubsection{When the intrusion is first noticed}
 \label{sec:intrusion}
-\Cref{tab:intrusion} reads the same rankings at the level of the operation: the first test day on which some red-team event is in the top $k$. In the harmonised protocol the attack starts on test day \HarmAttackFirstDay{}. At 100 alerts per day the autoencoder alerts on that day; at 500 so does Euler; PCA and the VAE first alert on day \HarmPcaIntrusionDayFifty{}, a week later, already at 50 alerts per day; pair rarity on day \HarmPairRarityIntrusionDayFiveHundred{} at 500; the remaining five detectors place no red-team event in the top 500 of any day. Each of these is unlikely under a random ranking (probabilities in parentheses, not adjusted for the three budgets and ten detectors read), but none is established beyond one fit. PCA places a red-team event within 50 alerts in \HarmPcaFitWithinFifty{} of its \HarmFitSeeds{} fits (\cref{sec:variance}); the VAE, the autoencoder and Euler were fitted once. The day-1 detections also fall on the partial first day, where a daily budget is a larger share of the events: without it, the autoencoder's first detection moves from \HarmAutoencoderFirstDetection{} to \HarmAutoencoderFirstWithoutDayOne{} alerts per day and Euler's from \HarmEulerFirstDetection{} to \HarmEulerFirstWithoutDayOne{} (\cref{app:budgets}). Removing the day also removes its positives and its hours, which are those right after training, so the partial day is a plausible cause, not a demonstrated one. In the temporal protocol, whose test starts mid-operation, M1 alerts on the first day with positives (day \TempAttackFirstDay{}) from 50 alerts per day, PCA and the autoencoder at 500 (\cref{app:intrusion}).
+\Cref{tab:intrusion} reads the same rankings at the level of the operation: the first test day on which some red-team event is in the top $k$. In the harmonised protocol the attack starts on test day \HarmAttackFirstDay{}. At 500 alerts per day the autoencoder and Euler alert on that day, and neither does at 100; PCA and the VAE first alert on day \HarmPcaIntrusionDayFifty{}, a week later, already at 50 alerts per day; pair rarity on day \HarmPairRarityIntrusionDayFiveHundred{} at 500; the remaining five detectors place no red-team event in the top 500 of any day. Each of these is unlikely under a random ranking (probabilities in parentheses, not adjusted for the three budgets and ten detectors read). Over five seeds, the VAE places a red-team event within 50 alerts on some day in \HarmVaeFitWithinFifty{} of its \HarmFitSeeds{} fits, PCA and the autoencoder in \HarmPcaFitWithinFifty{}, and Euler in \HarmEulerFitWithinFifty{} (\cref{sec:variance}): the VAE's is the only early detection of the operation that does not depend on the fit. The day-1 detections also fall on the partial first day, where a daily budget is a larger share of the events: without it, the autoencoder's first detection moves from \HarmAutoencoderFirstDetection{} to \HarmAutoencoderFirstWithoutDayOne{} alerts per day and Euler's from \HarmEulerFirstDetection{} to \HarmEulerFirstWithoutDayOne{} (\cref{app:budgets}). Removing the day also removes its positives and its hours, which are those right after training, so the partial day is a plausible cause, not a demonstrated one. In the temporal protocol, whose test starts mid-operation, M1 alerts on the first day with positives (day \TempAttackFirstDay{}) from 50 alerts per day and PCA at 500; no other detector places a red-team event in the top 500 of a temporal test day (\cref{app:intrusion}).
 
 \begin{table}[t]
 \centering
@@ -329,18 +447,18 @@ Detector & $k = 50$ & $k = 100$ & $k = 500$ \\
 \end{threeparttable}
 \end{table}
 
-\subsection{First detection against the random-ranking null}
-In the harmonised protocol, PCA (\HarmPcaFirstDetection{} alerts per day), the VAE (\HarmVaeFirstDetection{}) and the autoencoder (\HarmAutoencoderFirstDetection{}) reach a first detection that a random ranking matches with probability \HarmPcaNullP{}, \HarmVaeNullP{} and \HarmAutoencoderNullP{} (Holm-adjusted \HarmPcaNullHolm{}, \HarmVaeNullHolm{} and \HarmAutoencoderNullHolm{}); Euler (\HarmEulerFirstDetection{}) and pair rarity (\HarmPairRarityFirstDetection{}) do not survive the adjustment. These first detections rest on few campaigns: PCA's next campaign budgets are \HarmPcaSecondBudget{} and \HarmPcaThirdBudget{}, the VAE's \HarmVaeSecondBudget{} and \HarmVaeThirdBudget{}. They also depend on the fit: over five seeds PCA's first detection has median \HarmPcaFitFirstMedian{} (null probability \HarmPcaFitNullMedian{}), the reported fit being one of the two best; the VAE and the autoencoder were fitted once (\cref{sec:variance}). HBOS, with the highest ROC-AUC of the protocol (\HarmHbosRocAuc{}), first detects at \HarmHbosFirstDetection{} (\HarmHbosNullP{}). In the temporal protocol, M1 first detects at \TempRulesFirstDetection{} (\TempRulesNullP{}, Holm \TempRulesNullHolm{}) and PCA at \TempPcaFirstDetection{} (Holm \TempPcaNullHolm{}), both tuned on labels; Euler, with ROC-AUC \TempEulerRocAuc{}, first detects at \TempEulerFirstDetection{}, which a random ranking matches with probability \TempEulerNullP{}.
+\subsubsection{First detection against the random-ranking null}
+In the harmonised protocol, the VAE (\HarmVaeFirstDetection{} alerts per day) and PCA (\HarmPcaFirstDetection{}) reach a first detection that a random ranking matches with probability \HarmVaeNullP{} and \HarmPcaNullP{} (Holm-adjusted \HarmVaeNullHolm{} and \HarmPcaNullHolm{}); the autoencoder (\HarmAutoencoderFirstDetection{}, probability \HarmAutoencoderNullP{}, Holm \HarmAutoencoderNullHolm{}), Euler (\HarmEulerFirstDetection{}) and pair rarity (\HarmPairRarityFirstDetection{}) do not survive the adjustment. These first detections rest on few campaigns: the VAE's next campaign budgets are \HarmVaeSecondBudget{} and \HarmVaeThirdBudget{}, PCA's \HarmPcaSecondBudget{} and \HarmPcaThirdBudget{}. Over five seeds, the VAE's first detection has median \HarmVaeFitFirstMedian{} and a null probability of at most \HarmVaeFitNullMax{} before adjustment; PCA's has median \HarmPcaFitFirstMedian{} (null probability \HarmPcaFitNullMedian{}), the reported fit being one of its two best (\cref{sec:variance}). HBOS, with the highest ROC-AUC of the protocol (\HarmHbosRocAuc{}), first detects at \HarmHbosFirstDetection{} (\HarmHbosNullP{}). In the temporal protocol, M1 first detects at \TempRulesFirstDetection{} (\TempRulesNullP{}, Holm \TempRulesNullHolm{}) and PCA at \TempPcaFirstDetection{} (Holm \TempPcaNullHolm{}), both tuned on labels; Euler, with ROC-AUC \TempEulerRocAuc{}, first detects at \TempEulerFirstDetection{}, which a random ranking matches with probability \TempEulerNullP{}.
 
-\subsection{Orderings induced by threshold-free metrics}
+\subsubsection{Orderings induced by threshold-free metrics}
 \label{sec:orderings}
-\Cref{tab:correlations} compares, over the non-trivial detectors (\HarmNonTrivial{} harmonised, M1 being identical to M1u, and \TempNonTrivial{} temporal), the ordering induced by ROC-AUC, AUC-PR and the campaign-weighted AP with the ordering by five summaries of the campaign budgets, one fit per detector. In the harmonised protocol, which reads no label, neither ROC-AUC nor AUC-PR orders the detectors by any summary after the Holm adjustment: with the median campaign budget $\rho = \HarmRhoRocAucMedian$ (Holm $p = \HarmRhoRocAucMedianHolm$) and $\HarmRhoAucPrMedian$ ($p = \HarmRhoAucPrMedianHolm$). The campaign-weighted AP does ($\rho = \HarmRhoCwApMedian$, $p = \HarmRhoCwApMedianHolm$). In the temporal protocol ROC-AUC tracks the median budget ($\rho = \TempRhoRocAucMedian$, $p = \TempRhoRocAucMedianHolm$), with four of eleven detectors tuned on labels of the same operation. None of these agreements is surprising: ROC-AUC is the mean normalised rank of the positives and the median budget a quantile of the same ranks, and a campaign-weighted AP weights campaigns as the budget summaries do. No metric orders the detectors by first detection in either protocol ($\rho = \HarmRhoRocAucFirst$ and $\TempRhoRocAucFirst$ for ROC-AUC). With ten or eleven detectors, only correlations above about 0.65 can be distinguished from zero, and a first detection from one fit is itself noisy (\cref{sec:variance}), which biases $\rho$ towards zero; these coefficients are absence of evidence, not evidence of independence, and removing one detector moves the harmonised ROC-AUC coefficient for first detection between \HarmRhoRocAucFirstLow{} and \HarmRhoRocAucFirstHigh{} (\cref{app:correlations}). Recall at a false-positive rate of $10^{-4}$ is zero for \TempRecallFprZeros{} of the eleven temporal detectors, so its agreement with first detection ($\rho = \TempRhoRecallFprFirst$) is mostly the agreement of the three with non-zero recall.
+\Cref{tab:correlations} compares, over the non-trivial detectors (\HarmNonTrivial{} harmonised, M1 being identical to M1u, and \TempNonTrivial{} temporal), the ordering induced by ROC-AUC, AUC-PR and the campaign-weighted AP with the ordering by five summaries of the campaign budgets, one fit per detector. In the harmonised protocol, which reads no label, ROC-AUC orders the detectors by no summary after the Holm adjustment (with the median campaign budget, $\rho = \HarmRhoRocAucMedian$, Holm $p = \HarmRhoRocAucMedianHolm$), while AUC-PR and the campaign-weighted AP order them by the median budget ($\rho = \HarmRhoAucPrMedian$, $p = \HarmRhoAucPrMedianHolm$, and $\rho = \HarmRhoCwApMedian$, $p = \HarmRhoCwApMedianHolm$), the campaign-weighted AP also by the 25\% quantile. In the previous version AUC-PR did not ($\rho = 0.79$, Holm $p = 0.100$; \cite{authbenchvtwo}). The other ten detectors are identical in both runs (\cref{sec:versus-v2}), so this change comes from refitting the autoencoder, the VAE and Euler alone: whether AUC-PR passes the test in this protocol depends on one draw of three fits, and says more about those fits than about the metric. In the temporal protocol ROC-AUC tracks the median budget ($\rho = \TempRhoRocAucMedian$, $p = \TempRhoRocAucMedianHolm$), as AUC-PR and the campaign-weighted AP track several summaries, with four of eleven detectors tuned on labels of the same operation. Two of these agreements follow from the definitions: ROC-AUC is the mean normalised rank of the positives and the median budget a quantile of the same ranks, and a campaign-weighted AP weights campaigns as the budget summaries do. No metric orders the detectors by first detection in either protocol ($\rho = \HarmRhoRocAucFirst$ and $\TempRhoRocAucFirst$ for ROC-AUC). With ten or eleven detectors, only correlations above about 0.65 can be distinguished from zero, and a first detection from one fit is itself noisy (\cref{sec:variance}), which biases $\rho$ towards zero; these coefficients are absence of evidence, not evidence of independence, and removing one detector moves the harmonised ROC-AUC coefficient for first detection between \HarmRhoRocAucFirstLow{} and \HarmRhoRocAucFirstHigh{} (\cref{app:correlations}). Recall at a false-positive rate of $10^{-4}$ is zero for \TempRecallFprZeros{} of the eleven temporal detectors, so its agreement with first detection ($\rho = \TempRhoRecallFprFirst$) is mostly the agreement of the three with non-zero recall.
 
 \begin{table}[t]
 \centering
 \footnotesize
 \begin{threeparttable}
-\caption{Spearman correlation between each threshold-free metric and each campaign-budget summary (oriented so that a positive $\rho$ means agreement), over the non-trivial detectors, with the Holm-adjusted Monte Carlo permutation $p$-value in parentheses, over the family of \CorrelationFamily{} tests per protocol (\PermutationCount{} permutations); bold below 0.05. In the label-free protocol only the campaign-weighted AP orders the detectors by their campaign budgets, and no metric by first detection.}
+\caption{Spearman correlation between each threshold-free metric and each campaign-budget summary (oriented so that a positive $\rho$ means agreement), over the non-trivial detectors, with the Holm-adjusted Monte Carlo permutation $p$-value in parentheses, over the family of \CorrelationFamily{} tests per protocol (\PermutationCount{} permutations); bold below 0.05. In the label-free protocol AUC-PR and the campaign-weighted AP order the detectors by their median campaign budget and ROC-AUC does not; no metric orders them by first detection.}
 \label{tab:correlations}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lllllll@{}}
@@ -354,11 +472,11 @@ Summary & ROC-AUC & AUC-PR & CW-AP & ROC-AUC & AUC-PR & CW-AP \\
 \end{threeparttable}
 \end{table}
 
-\subsection{Alert units}
+\subsubsection{Alert units}
 \label{sec:units}
-\Cref{tab:units} ranks the harmonised test in edge-hours and user-days. At 500 user-days per day, Euler reaches \HarmEulerUserDayFiveHundred{} of the campaigns and source rarity \HarmSourceRarityUserDayFiveHundred{}, PCA \HarmPcaUserDayFiveHundred{} and the VAE \HarmVaeUserDayFiveHundred{}. Against a uniformly random ranking of user-days (\HarmUnitNullFiveHundred{}) this looks like a large effect, but that null is not the right one: random event scores aggregated by their maximum reach \HarmSizeNullFiveHundred{} (95\% range \HarmSizeNullFiveHundredLow{} to \HarmSizeNullFiveHundredHigh{}), and the two floors fall inside it (M0a \HarmRandomUserDayFiveHundred{}, M0b \HarmAlwaysFailUserDayFiveHundred{}). Against it every detector but M1u still stands out at 500 user-days; their first detections in user-days do not (Euler and source rarity at \HarmEulerUserDayFirst{}, probability \HarmEulerUserDaySizeNullP{}).
+\Cref{tab:units} ranks the harmonised test in edge-hours and user-days. At 500 user-days per day, source rarity reaches \HarmSourceRarityUserDayFiveHundred{} of the campaigns, Euler \HarmEulerUserDayFiveHundred{}, PCA \HarmPcaUserDayFiveHundred{} and the VAE \HarmVaeUserDayFiveHundred{}. Against a uniformly random ranking of user-days (\HarmUnitNullFiveHundred{}) this looks like a large effect, but that null is not the right one: random event scores aggregated by their maximum reach \HarmSizeNullFiveHundred{} (95\% range \HarmSizeNullFiveHundredLow{} to \HarmSizeNullFiveHundredHigh{}), and the two floors fall inside it (M0a \HarmRandomUserDayFiveHundred{}, M0b \HarmAlwaysFailUserDayFiveHundred{}). Against it every detector but M1u still stands out at 500 user-days; their first detections in user-days do not (the earliest, Euler's at \HarmEulerUserDayFirst{}, has probability \HarmEulerUserDaySizeNullP{}).
 
-The decisive comparison is with rankings that read no detector. Ranking each day's users by the number of distinct destination computers they reached that day detects \HarmBaselineDstUserDayFiveHundred{} of the campaigns at 500 user-days (\HarmBaselineDstUserDayFiveHundredCount{} of \HarmTestCampaigns{}) and \HarmBaselineDstUserDayFifty{} at 50, against \HarmEulerUserDayFiveHundred{} and \HarmEulerUserDayFifty{} for Euler; by distinct source computers, \HarmBaselineSrcUserDayFiveHundred{} and \HarmBaselineSrcUserDayFifty{}. No detector exceeds the best of these rankings at either budget, and their first detections, at \HarmBaselineSrcUserDayFirst{} and \HarmBaselineDstUserDayFirst{} user-days, are the earliest in the table. Counting events instead reaches only \HarmBaselineEventsUserDayFiveHundred{}, below most detectors: what ranks the compromised users' days high is how many computers they touch, which the detectors pick up partly and a count picks up better. Source rarity is partly such a count by construction: for a user's first event from a source, its score is $\log(n+1)$ with $n$ the user's events before that day, so its maximum over a user-day ranks the users with a new source by their past activity. The temporal protocol (\cref{app:units}) shows the same: the destination and source counts reach \TempBaselineDstUserDayFiveHundred{} and \TempBaselineSrcUserDayFiveHundred{} at 500 user-days, every detector at most \TempPcaUserDayFiveHundred{}. A user-day budget of 500 also covers a larger share of a day than 500 events, costs more to investigate, and carries no tie bracket.
+The decisive comparison is with rankings that read no detector. Ranking each day's users by the number of distinct destination computers they reached that day detects \HarmBaselineDstUserDayFiveHundred{} of the campaigns at 500 user-days (\HarmBaselineDstUserDayFiveHundredCount{} of \HarmTestCampaigns{}) and \HarmBaselineDstUserDayFifty{} at 50, against \HarmSourceRarityUserDayFiveHundred{} and \HarmSourceRarityUserDayFifty{} for source rarity, the best detector at 500; by distinct source computers, \HarmBaselineSrcUserDayFiveHundred{} and \HarmBaselineSrcUserDayFifty{}. No detector exceeds the best of these rankings at either budget, and their first detections, at \HarmBaselineSrcUserDayFirst{} and \HarmBaselineDstUserDayFirst{} user-days, are the earliest in the table. Counting events instead reaches only \HarmBaselineEventsUserDayFiveHundred{}, below most detectors: what ranks the compromised users' days high is how many computers they touch, which the detectors pick up partly and a count picks up better. Source rarity is partly such a count by construction: for a user's first event from a source, its score is $\log(n+1)$ with $n$ the user's events before that day, so its maximum over a user-day ranks the users with a new source by their past activity. The temporal protocol (\cref{app:units}) shows the same: the destination and source counts reach \TempBaselineDstUserDayFiveHundred{} and \TempBaselineSrcUserDayFiveHundred{} at 500 user-days, every detector at most \TempEulerUserDayFiveHundred{} (Euler). A user-day budget of 500 also covers a larger share of a day than 500 events, costs more to investigate, and carries no tie bracket.
 
 \begin{table}[t]
 \centering
@@ -378,7 +496,7 @@ Detector & @500 & @500 & @50 & @500 & $b^{*}$ & Null \\
 \end{threeparttable}
 \end{table}
 
-\subsection{A threshold fixed in advance}
+\subsubsection{A threshold fixed in advance}
 \label{sec:fixed-results}
 Calibrated on the harmonised training hours, the thresholds do not transfer (\cref{tab:fixed}). Calibrated for 10 alerts per day, PCA raises \HarmPcaFixedTenMean{} per test day on average and \HarmPcaFixedTenMax{} on its worst day, the VAE \HarmVaeFixedTenMean{} and \HarmVaeFixedTenMax{}, and pair rarity, whose threshold falls inside a tie, \HarmPairRarityFixedTenMean{}; HBOS raises fewer than asked (\HarmHbosFixedTenMean{}). The recall obtained at the volume actually raised is the deployment-faithful number: calibrated for 500 per day, ECOD raises far more and catches more campaigns than its top-500 ranking. Forty-one hours of training do not describe the following eight weeks. Calibrated on three validation days, the temporal thresholds overshoot less: PCA raises \TempPcaFixedTenMean{} alerts per day on average and M1 \TempRulesFixedTenMean{}, while pair rarity, source rarity and Isolation Forest raise almost none (\TempPairRarityFixedTenMean{}, \TempSourceRarityFixedTenMean{} and \TempIForestFixedTenMean{}; \cref{app:units}).
 
@@ -402,12 +520,12 @@ Detector & mean & max & recall & mean & max & recall \\
 \end{threeparttable}
 \end{table}
 
-\subsection{Regimes}
-\Cref{tab:regimes} lists the temporal detectors whose AUC-PR or first detection moves by more than 1\% when the \TempTrainPositives{} training red-team events are removed from the fitted rows (R2); the other \RegimeUnchanged{} do not. Isolation Forest's and HBOS's changes lie within their own seed ranges (\cref{tab:fit-variance}), and removing rows also changes the seeded training sample, so R2 is partly another fit. The autoencoder's first detection moves from \TempAutoencoderFirstDetection{} to \TempTwoAutoencoderFirstDetection{} and Euler's from \TempEulerFirstDetection{} to \TempTwoEulerFirstDetection{}, but their seed variance is unknown; no effect of the red-team training events can be separated from fitting noise.
+\subsubsection{Regimes}
+\Cref{tab:regimes} lists the temporal detectors whose AUC-PR or first detection moves by more than 1\% when the \TempTrainPositives{} training red-team events are removed from the fitted rows (R2); the other \RegimeUnchanged{} do not. Removing rows also changes the seeded training sample, so R2 is partly another fit, and the five R1 seeds (\cref{tab:fit-variance}) measure how far another fit moves each detector. Isolation Forest's and HBOS's R2 values lie within their R1 seed ranges, and so do the R2 first detections of the autoencoder (\TempTwoAutoencoderFirstDetection{}, against \TempAutoencoderFirstDetection{} in R1), the VAE (\TempTwoVaeFirstDetection{}) and Euler (\TempTwoEulerFirstDetection{}). The R2 AUC-PR of the three neural detectors lies just below their R1 seed ranges, but in the previous version's run, on another machine, it lay inside them (\cref{tab:versus-v2}). With one R2 fit per run, no effect of the red-team training events can be separated from fitting noise.
 
-\subsection{What the test bootstrap does not see}
+\subsubsection{What the test bootstrap does not see}
 \label{sec:variance}
-\Cref{tab:fit-variance} refits the seeded detectors with five seeds. In the harmonised protocol, PCA's first detection ranges from \HarmPcaFitFirstMin{} to \HarmPcaFitFirstMax{} alerts per day (median \HarmPcaFitFirstMedian{}), its null probability up to \HarmPcaFitNullMax{}, and its AUC-PR varies by a factor of almost four; Isolation Forest's first detection from \HarmIForestFitFirstMin{} to \HarmIForestFitFirstMax{}. PCA's position as the earliest harmonised detector is a property of one fit. Within PCA the two summaries also part ways: its two fits with the lowest AUC-PR, the reported one first, give its two earliest first detections. The autoencoders and Euler, which carry the other early detections, were fitted once, so their spread is unknown. In the temporal protocol, where tuning retained less variance, PCA's first detection stays between \TempPcaFitFirstMin{} and \TempPcaFitFirstMax{}, while Isolation Forest's spans \TempIForestFitFirstMin{} to \TempIForestFitFirstMax{}. With source users as the resampling unit, \HarmUserClusterSignificant{} of the 78 pairwise AUC-PR differences remain significant in the harmonised protocol (against \HarmPairsSignificant{} with benign events as singletons) and \TempUserClusterSignificant{} in the temporal one (against \TempPairsSignificant{}); the pairs that lose significance mostly involve source rarity or ECOD, and include Euler against pair rarity and PCA against the autoencoder, so the AUC-PR intervals (\cref{app:aucpr}) understate the uncertainty.
+\Cref{tab:fit-variance} refits the eight seeded detectors with five seeds. In the harmonised protocol, PCA's first detection ranges from \HarmPcaFitFirstMin{} to \HarmPcaFitFirstMax{} alerts per day (median \HarmPcaFitFirstMedian{}), its null probability up to \HarmPcaFitNullMax{}, and its AUC-PR varies by a factor of almost four; Isolation Forest's first detection from \HarmIForestFitFirstMin{} to \HarmIForestFitFirstMax{}. The neural detectors, fitted once in the previous version, spread as much or more: the autoencoder's first detection from \HarmAutoencoderFitFirstMin{} to \HarmAutoencoderFitFirstMax{}, and Euler's from \HarmEulerFitFirstMin{} to \HarmEulerFitFirstMax{}, with an AUC-PR from $\HarmEulerFitAucPrMin$ to $\HarmEulerFitAucPrMax$, more than an order of magnitude, and a recall at 500 from \HarmEulerFitRecallFiveHundredMin{} to \HarmEulerFitRecallFiveHundredMax{}. Only the VAE keeps its first detection within 50 alerts per day in every fit (\HarmVaeFitFirstMin{} to \HarmVaeFitFirstMax{}), so its early detection, unlike PCA's, is not a property of one fit. Within PCA the two summaries part ways: its two fits with the lowest AUC-PR, the reported one first, give its two earliest first detections. In the temporal protocol, where tuning retained less variance, PCA's first detection stays between \TempPcaFitFirstMin{} and \TempPcaFitFirstMax{}, Isolation Forest's spans \TempIForestFitFirstMin{} to \TempIForestFitFirstMax{}, and the neural detectors' stay above 500 alerts per day in every fit (from \TempAutoencoderFitFirstMin{} for the autoencoder). With source users as the resampling unit, \HarmUserClusterSignificant{} of the 78 pairwise AUC-PR differences remain significant in the harmonised protocol (against \HarmPairsSignificant{} with benign events as singletons) and \TempUserClusterSignificant{} in the temporal one (against \TempPairsSignificant{}); in the harmonised protocol the pairs that lose significance mostly involve source rarity, ECOD or HBOS, so the AUC-PR intervals (\cref{app:aucpr}) understate the uncertainty.
 
 \begin{table}[t]
 \centering
@@ -426,7 +544,7 @@ Protocol & Detector & AUC-PR & $b^{*}$ & Null & @500 \\
 \end{threeparttable}
 \end{table}
 
-\subsection{Ties and campaign definition}
+\subsubsection{Ties and campaign definition}
 \label{sec:ties-results}
 Pair rarity anchors its denominator to the start of the day, so equally new pairs tie: in the harmonised protocol \HarmPairRarityContenders{} events compete for the last places of the 500-alert budget over the test days. Under arrival order its campaign recall is the one reported; the most favourable order would give \HarmPairRarityBracketTen{} at 10 alerts per day and \HarmPairRarityBracketFiveHundred{} at 500 (temporal: \TempPairRarityBracketTen{} and \TempPairRarityBracketFiveHundred{}), and its first detection ranges from \HarmPairRarityTieBest{} to \HarmPairRarityTieWorst{} across tie orders (null probability from \HarmPairRarityTieBestNull{} to \HarmPairRarityTieWorstNull{}). That end of the bracket needs an oracle among tens of thousands of tied events, so it bounds what the tie hides rather than measuring the detector: M2a's result is a property of its score's resolution. Regrouping the harmonised positives into campaigns at 1, 6, 24 and 72 hours gives \HarmGapCampaignsOne{}, \HarmGapCampaignsSix{}, \HarmGapCampaignsTwentyFour{} and \HarmGapCampaignsSeventyTwo{} campaigns (temporal: \TempGapCampaignsOne{}, \TempGapCampaignsSix{}, \TempGapCampaignsTwentyFour{}, \TempGapCampaignsSeventyTwo{}); campaign recall depends on a threshold that the data do not fix, whereas the first detection and the intrusion-level day do not. This regrouping, like the account bootstrap, keys accounts by user name without the domain, which merges a few accounts that share a name; that, not the gap, is why it gives \HarmGapCampaignsTwentyFour{} rather than \HarmTestCampaigns{} campaigns at 24 hours (by user and domain it gives \HarmRegroupByAccount{}).
 
@@ -456,7 +574,7 @@ Rule & Temporal & Harmonised \\
 \section{Euler: reproduction and reconciliation}
 \label{sec:euler}
 
-\paragraph{Fidelity check.} We ran our reimplementation under the paper's own protocol: training before the first red-team event, edges scored per 30-minute snapshot, and edge-level AUC and average precision (AP) compared with table VI of \textcite{king2022euler} (GCN with GRU, link prediction: AUC \EulerPublishedAuc{}, AP \EulerPublishedAp{}, TPR \EulerPublishedTpr{}, FPR \EulerPublishedFpr{}, precision \EulerPublishedPrecision{}). \Cref{tab:euler} gives four configurations over five seeds each: all events; NTLM authentications only, as the authors' loader keeps, a filter that \textcite{larroche2026fair} notes makes detection easier because the LANL lateral movements use NTLM; that subset with the authors' node vocabulary (every computer has its own identifier, including those first seen after training); and with their default learning rate and patience. None reaches the published values. The vocabulary configuration drops to AUC \EulerFidNtlmVocabularyAuc{}, although the authors' code uses the same vocabulary, so some component of the reimplementation interacts badly with untrained node rows; we have not isolated which.
+\paragraph{Fidelity check.} We ran our reimplementation under the paper's own protocol: training before the first red-team event, edges scored per 30-minute snapshot, and edge-level AUC and average precision (AP) compared with table VI of \textcite{king2022euler} (GCN with GRU, link prediction: AUC \EulerPublishedAuc{}, AP \EulerPublishedAp{}, TPR \EulerPublishedTpr{}, FPR \EulerPublishedFpr{}, precision \EulerPublishedPrecision{}). \Cref{tab:euler} gives four configurations, each fitted once in this run, with seed 42 (the previous version's five seeds came from a separate rerun; \cref{app:deviations}, D15): all events; NTLM authentications only, as the authors' loader keeps, a filter that \textcite{larroche2026fair} notes makes detection easier because the LANL lateral movements use NTLM; that subset with the authors' node vocabulary (every computer has its own identifier, including those first seen after training); and with their default learning rate and patience. None reaches the published values. The vocabulary configuration drops to AUC \EulerFidNtlmVocabularyAuc{}, although the authors' code uses the same vocabulary, so some component of the reimplementation interacts badly with untrained node rows; we have not isolated which.
 
 \paragraph{The authors' code.} We then ran the authors' code (\texttt{iHeartGraph/Euler}, commit \texttt{b6ab8fd}), edited only where its instructions ask for paths, with the dependencies listed in its \texttt{requirements.txt} (added in November 2023, after the paper) installed with pip rather than conda, on the same machine and data, with 4 workers as the paper states (its script defaults to 8), five repetitions, and otherwise the defaults of its run script: hidden and embedding sizes \EulerAuthorsHidden{} and \EulerAuthorsZdim{}, learning rate \EulerAuthorsLr{}. The code sets no random seed. Its AUC stays close to the published one: \EulerAuthorsAuc{} $\pm$ \EulerAuthorsAucSd{}, every run between \EulerAuthorsAucMin{} and \EulerAuthorsAucMax{}, below the published \EulerPublishedAuc{} by \EulerAuthorsAucGap{} on average, inside the 95\% confidence interval of our mean ([\EulerAuthorsAucMeanLow{}, \EulerAuthorsAucMeanHigh{}]). Its AP does not: \EulerAuthorsAp{} $\pm$ \EulerAuthorsApSd{}, every run between \EulerAuthorsApMin{} and \EulerAuthorsApMax{}, less than half the published \EulerPublishedAp{}, which is itself a mean of five runs (below) and lies above the 95\% confidence interval of our mean ([\EulerAuthorsApMeanLow{}, \EulerAuthorsApMeanHigh{}]; [\EulerAuthorsApLogMeanLow{}, \EulerAuthorsApLogMeanHigh{}] on the log scale). The spread of the published runs is not reported, and our five runs share one environment and one configuration, so this says that the released code with these defaults, in this environment, does not reach the published mean. Its TPR (\EulerAuthorsTpr{}), FPR (\EulerAuthorsFpr{}) and precision (\EulerAuthorsPrecision{}) also fall short of the published row. \textcite{wang2025rr} reran the same released code and preprocessed data on LANL; they report its results only in a figure, and trace unstable threshold-dependent metrics to a threshold set on a random 5\% validation sample. The Euler AP of 0.0627 that \textcite{king2026cybergfm} report comes from a random split of LANL and is not comparable with either run. What was not reproduced is the released code with its released preprocessing in that environment, not necessarily the published run: the released preprocessing keeps \EulerAuthorsNtlmLines{} NTLM lines (\EulerAuthorsNtlmNoLoops{} without self-loops) and \EulerAuthorsNodes{} nodes, against \EulerPublishedEvents{} events and \EulerPublishedNodes{} nodes in the paper's table V. At this prevalence a few positives decide AP: the four anomalous edges the released pipeline loses (below), if the published run scored them near the top, could account for most of the gap. The authors also compute AP on float32 scores, which saturate at the top of the ranking, and on a differently aligned edge set; we have not measured either effect.
 
@@ -468,7 +586,7 @@ Rule & Temporal & Harmonised \\
 \centering
 \footnotesize
 \begin{threeparttable}
-\caption{Euler, edge-level link prediction under the authors' protocol: mean $\pm$ standard deviation over five seeds or repetitions. Test sets differ in alignment (see text).}
+\caption{Euler, edge-level link prediction under the authors' protocol. Our reimplementation: one fit (seed 42). The authors' code: mean $\pm$ sample standard deviation over five repetitions, at the patience of its run script (5, previous version's run) and at the paper's (10, C5). Test sets differ in alignment (see text).}
 \label{tab:euler}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}L{4.1cm}rlll@{}}
@@ -780,6 +898,82 @@ Detector & September & October & September & October & September & October \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\section{Thresholds from earlier days, every policy}
+\label{app:rolling}
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}lrrlrrrrrl@{}}
+\caption{C1, harmonised protocol, every detector and policy: budget $k$, window $W$ in days and quota rule; on full-window days, the median and maximum of daily alerts over $k$, the share of days with more than $2k$ alerts, the campaign recall of the causal thresholds and the per-day top-$k$ recall on the same campaigns and days, and whether the detector keeps the budget.}
+\label{tab:rolling-harm}\\
+\toprule
+Detector & $k$ & $W$ & Quota & Median & Max & $>2k$ & Causal & Top-$k$ & Keeps \\
+\midrule
+\endfirsthead
+\toprule
+Detector & $k$ & $W$ & Quota & Median & Max & $>2k$ & Causal & Top-$k$ & Keeps \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\tablerows{generated/table_rolling_harm.tex}
+\end{longtable}
+}
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{C1, temporal protocol, regime R1 (descriptive): number of budgets under which each detector keeps its daily budget. Its three test days never fill a seven-day window. Every policy: \texttt{rolling\_thresholds.json} in the run outputs.}
+\label{tab:rolling-temp}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{$W = 1$} & \multicolumn{2}{c}{$W = 7$} & \\
+Detector & fixed & adaptive & fixed & adaptive & Total \\
+\midrule
+\tablerows{generated/table_rolling_summary_temp.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Deviations from the analysis plan}
+\label{app:deviations}
+The plan (\texttt{docs/preregistration\_v3.md}) logs each departure with its date; following \textcite{willroth2024}, \cref{tab:deviations} gives each a moment and its effect on how the results should be read, and the plan's section 8 gives the reasons in full. Moments: (a) before the code freeze; (b) after the freeze, before the run; (c) after the run, with its results known. No moment is blind to the data, which the author had seen with every output of the previous version. Entries D1 to D15 depart from the plan's text, apart from D4, D10 and D14, recorded for completeness; U1 to U5 are choices the plan left open.
+{\footnotesize
+\begin{longtable}{@{}lL{7.2cm}cL{5.6cm}@{}}
+\caption{Departures from the analysis plan and choices it left open, with their effect on the reading.}
+\label{tab:deviations}\\
+\toprule
+& What & Moment & Effect on the reading \\
+\midrule
+\endfirsthead
+\toprule
+& What & Moment & Effect on the reading \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+D1 & C4 is computed by the evaluation step, from each regime's training events, not by a separate script & a & None; the quantity is unchanged and also reported per temporal regime \\
+D2 & Tuning candidates scored in parallel processes & a & None; tested identical to sequential scoring \\
+D3 & The fidelity check's NTLM and all-events configurations use M5c's word-dropout rate & a & Exploratory only; not comparable with the previous version's rows of the same name \\
+D4 & Power analysis computed from the previous version's ledgers, as planned & -- & Not a deviation \\
+D5 & Rehearsal estimated at one hour, not 20 minutes & a & None \\
+D6 & Wrong dates on four entries of the log & b & None; the commits give the dates \\
+D7 & Mid-$p$ McNemar test added to the exploratory power analysis & b & Limited; added after the exact test's results were known, which are kept beside it; no pair passes the Bonferroni level with either test \\
+D8 & Two corrections to C1 (recall on full-window days; no quota change on a day without threshold) and a new tag, \texttt{v3.0.1-freeze} & b & None; C1 is computed as the plan states, corrected before any of its outputs on LANL existed \\
+D9 & The harmonised test spans 57 days, not 56 & b & None \\
+D10 & Commit of the tag: \texttt{5b92be2} & -- & Not a deviation \\
+D11 & M4a and M4b differ from the previous run although their code is unchanged & c & None on C1 to C5; the previous version's neural values are one draw of fitting variation (\cref{sec:versus-v2}); C3 measures the variation within one machine \\
+D12 & Rehearsal 6.06 hours and run 14.34 hours, not the estimated durations & c & None; no step was dropped \\
+D13 & Four scoring processes fixed before the rehearsal ended & b & None; parallel scoring gives the same statistics bit for bit \\
+D14 & Raw files from the Imperial College mirror, hashes identical to the previous run's & -- & Not a deviation \\
+D15 & The fidelity check ran with one seed, not the five of the previous version's separate rerun & c & Exploratory only; the fidelity values are single draws \\
+\midrule
+U1 & Scope of C3: the 28 pairs of seeded detectors, as the rule reads, with the 18 pairs that include a neural detector and the 3 among them beside & c & Some significant orderings depend on the seed under the two wider readings, none under the narrowest \\
+U2 & Standard deviation in C5 with divisor $n - 1$ & c & None on the verdict; with divisor $n$ the upper bounds are \CFiveLrFiveMilliApHighDivisorN{} and \CFiveLrTenMilliApHighDivisorN{} \\
+U3 & Rank of the adaptive threshold rounded, halves to even & a & The rank differs from the unrounded value by at most one half \\
+U4 & Comparison of M4a and M4b with the previous run & c & Descriptive; no verdict uses it \\
+U5 & Per-day top-$k$ recall for C1 counted on the same full-window days & c & With $W = 1$ it is the previous estimand; with $W = 7$ it leaves out the first six harmonised test days \\
+\end{longtable}
+}
 
 \section{A control for circularity}
 \label{app:circularity}
