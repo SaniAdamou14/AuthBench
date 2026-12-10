@@ -886,6 +886,14 @@ def _fit_variance(macros: Macros, harm: Protocol, temp: Protocol) -> None:
         macros.add(f"{p.tag}FitsWithinTen", str(within_ten[p.tag]))
     if within_ten[temp.tag]:
         raise ValueError("The text says no temporal fit detects a campaign within 10 per day.")
+    # Text claim (section 7.3.1): the harmonised fits within 10 are one of the VAE and one of M5c.
+    harm_variance = _load(harm.tables / "fit_variance.json")
+    within = {
+        model: sum(r["budget_for_first_detection"] <= 10 for r in v["runs"])
+        for model, v in harm_variance.items()
+    }
+    if {m: k for m, k in within.items() if k} != {"M4b_vae": 1, "M5c_euler": 1}:
+        raise ValueError(f"The text names one VAE fit and one Euler fit within 10: {within}")
     _write("table_fit_variance.tex", rows)
 
 
