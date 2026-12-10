@@ -34,6 +34,27 @@ def test_two_fits_with_the_same_seed_give_bit_identical_scores(model_class: type
     np.testing.assert_array_equal(runs[0], runs[1])
 
 
+@pytest.mark.parametrize("model_class", [AutoencoderScorer, VAEScorer])
+def test_scores_do_not_depend_on_the_number_of_torch_threads(model_class: type) -> None:
+    """Thread count is not a source of difference between machines (it is not the CPU kernels).
+
+    Checked locally on 600 and 200,000 rows with 1, 2, 6 and 12 threads
+    (reports/checks/20261210_torch_threads); this keeps the smaller case under test.
+    """
+    train, test = _gaussian(20_000), _gaussian(2_000, seed=1)
+    previous = torch.get_num_threads()
+    runs = []
+    try:
+        for threads in (1, 4):
+            torch.set_num_threads(threads)
+            model = model_class(COLUMNS, epochs=4, batch_size=512, learning_rate=1e-2)
+            model.fit(train)
+            runs.append(model.score(test).to_numpy())
+    finally:
+        torch.set_num_threads(previous)
+    np.testing.assert_array_equal(runs[0], runs[1])
+
+
 def test_vae_scoring_draws_no_random_sample() -> None:
     model = VAEScorer(COLUMNS, **FAST)
     model.fit(_gaussian(600))
