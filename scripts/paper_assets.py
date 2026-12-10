@@ -68,7 +68,8 @@ LABELS = {
     "M3b_ecod": "M3c ECOD",
     "M4a_autoencoder": "M4a autoencoder",
     "M4b_vae": "M4b VAE",
-    "M5c_euler": "M5c Euler",
+    # Our reimplementation, with the deviations of section 9: not the authors' Euler.
+    "M5c_euler": "M5c Euler reimpl.",
 }
 CODES = {
     "M0a_random": "M0a",
@@ -154,6 +155,9 @@ EULER_C_FIVE = {
     "LrFiveMilli": RUN / "euler_original" / "lr0.005" / "results.txt",
     "LrTenMilli": RUN / "euler_original" / "lr0.01" / "results.txt",
 }
+# Exploratory, outside the plan: the authors' code at the sizes their first author indicated (64, 32),
+# learning rate 0.01 and the run script's patience, run on 9 November 2026 (see its README).
+EULER_SIZES = ROOT / "reports" / "runs" / "20261109_euler_sizes" / "results.txt"
 # C1: daily budgets, windows (days) and quota rules, in the plan's order.
 ROLL_WINDOWS = {1: "One", 7: "Seven"}
 ROLL_RULES = {0.0: "Fixed", 0.5: "Adaptive"}
@@ -830,6 +834,8 @@ def _fixed_table(p: Protocol) -> None:
 
 def _fit_variance(macros: Macros, harm: Protocol, temp: Protocol) -> None:
     rows = []
+    # Fits, over every seeded detector and seed, that detect a campaign within 10 alerts per day.
+    within_ten = {harm.tag: 0, temp.tag: 0}
     for p in (harm, temp):
         variance = _load(p.tables / "fit_variance.json")
         for model in ORDER:
@@ -850,6 +856,8 @@ def _fit_variance(macros: Macros, harm: Protocol, temp: Protocol) -> None:
             macros.add(f"{prefix}FitNullMedian", _p(float(np.median(nulls))))
             macros.add(f"{prefix}FitNullMax", _p(max(nulls)))
             macros.add(f"{prefix}FitWithinFifty", str(sum(b <= 50 for b in firsts)))
+            macros.add(f"{prefix}FitWithinTen", str(sum(b <= 10 for b in firsts)))
+            within_ten[p.tag] += sum(b <= 10 for b in firsts)
             macros.add(f"{prefix}FitRecallFiveHundredMin", _pct(min(at_500)))
             macros.add(f"{prefix}FitRecallFiveHundredMax", _pct(max(at_500)))
             if (p.tag, model) == ("Harm", "M2b_pca_reconstruction"):
@@ -875,6 +883,9 @@ def _fit_variance(macros: Macros, harm: Protocol, temp: Protocol) -> None:
                 + r" \\"
             )
         macros.add(f"{p.tag}FitSeeds", str(len(next(iter(variance.values()))["runs"])))
+        macros.add(f"{p.tag}FitsWithinTen", str(within_ten[p.tag]))
+    if within_ten[temp.tag]:
+        raise ValueError("The text says no temporal fit detects a campaign within 10 per day.")
     _write("table_fit_variance.tex", rows)
 
 
@@ -1039,7 +1050,10 @@ def _larroche_table(harm: Protocol) -> None:
         for name, (auc, auc_rep, ap, ap_rep) in LARROCHE_TABLE5.items()
     ]
     rows.append(r"\midrule")
-    for model in sorted(harm.non_trivial(), key=lambda m: -harm.metric(m, "auc_pr")):
+    # M5c is left out: a reimplementation with known deviations (section 9) is not set beside the
+    # authors' Euler that Larroche evaluated.
+    models = [m for m in harm.non_trivial() if m != "M5c_euler"]
+    for model in sorted(models, key=lambda m: -harm.metric(m, "auc_pr")):
         rows.append(
             f"{LABELS[model]} (this study) & {100 * harm.metric(model, 'roc_auc'):.2f} & & "
             f"{100 * harm.metric(model, 'auc_pr'):.3f} & \\\\"
@@ -1230,6 +1244,11 @@ def _c_five(macros: Macros, infix: str, runs: AuthorsRuns) -> None:
     macros.add(f"{name}AucSd", f"{runs.auc.std(ddof=1):.4f}")
     macros.add(f"{name}AucAbovePublished", str(int(np.sum(runs.auc > EULER_PUBLISHED["auc"]))))
     macros.add(f"{name}Verdict", "reproduced" if reproduced else "not reproduced")
+    # A check that does not depend on the rule's form: the published value is a mean of five runs,
+    # so compare the two means, assuming the published runs spread as ours (sd, divisor n - 1).
+    n = len(runs.runs)
+    gap_se = (published - mean) / (float(runs.ap.std(ddof=1)) * math.sqrt(2 / n))
+    macros.add(f"{name}ApGapSe", f"{gap_se:.1f}")
 
 
 def _euler(macros: Macros) -> None:
@@ -1344,6 +1363,30 @@ def _euler(macros: Macros) -> None:
         rows.append(
             runs.row(f"Authors' code, patience {runs.patience}, lr {runs.lr}", total, evaluated)
         )
+    # Exploratory: sizes 64 and 32 at the run script's patience (9 November 2026, outside the plan).
+    sizes = AuthorsRuns(EULER_SIZES)
+    if sizes.scored != {evaluated}:
+        raise ValueError("The 64/32 run of the authors' code scored other test edges than in v2.")
+    if f"at {EULER_AUTHORS_COMMIT[:7]}" not in EULER_SIZES.with_name("commit.txt").read_text(
+        encoding="utf-8"
+    ):
+        raise ValueError("The 64/32 run used another commit of the authors' Euler code.")
+    macros.add("EulerSizesHidden", sizes.hidden)
+    macros.add("EulerSizesZdim", sizes.zdim)
+    macros.add("EulerSizesLr", sizes.lr)
+    macros.add("EulerSizesPatience", sizes.patience)
+    macros.add("EulerSizesApMean", f"{sizes.ap.mean():.4f}")
+    macros.add("EulerSizesApSd", f"{sizes.ap.std(ddof=1):.4f}")
+    macros.add("EulerSizesApMax", f"{sizes.ap.max():.4f}")
+    macros.add("EulerSizesAucMean", f"{sizes.auc.mean():.4f}")
+    rows.append(
+        sizes.row(
+            f"Authors' code, sizes {sizes.hidden}/{sizes.zdim}, patience {sizes.patience}, "
+            f"lr {sizes.lr} (exploratory)",
+            total,
+            evaluated,
+        )
+    )
     rows.append(
         " & ".join(
             [
