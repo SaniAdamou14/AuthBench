@@ -1,0 +1,1241 @@
+[2026-12-08T17:02:01Z] start install: uv sync --extra classical --extra deep --extra tracking --extra dev --locked --python 3.11
+Downloading cpython-3.11.18-linux-x86_64-gnu (download) (29.4MiB)
+ Downloaded cpython-3.11.18-linux-x86_64-gnu (download)
+Using CPython 3.11.18
+Creating virtual environment at: .venv
+Resolved 200 packages in 2ms
+   Building authbench @ file:///root/AuthBench
+Downloading pygments (1.2MiB)
+Downloading ast-serialize (1.3MiB)
+Downloading networkx (2.0MiB)
+Downloading kiwisolver (1.4MiB)
+Downloading numba (3.7MiB)
+Downloading polars-runtime-32 (47.6MiB)
+Downloading llvmlite (56.9MiB)
+Downloading sympy (6.0MiB)
+Downloading cryptography (4.5MiB)
+Downloading pillow (6.6MiB)
+Downloading aiohttp (1.8MiB)
+Downloading scikit-learn (8.9MiB)
+Downloading hypothesis (1.1MiB)
+Downloading numpy (17.4MiB)
+Downloading databricks-sdk (1.0MiB)
+Downloading mlflow (11.1MiB)
+Downloading pyarrow (47.7MiB)
+Downloading dulwich (1.5MiB)
+Downloading pydantic-core (2.0MiB)
+Downloading scipy (33.7MiB)
+Downloading ruff (9.9MiB)
+Downloading duckdb (20.5MiB)
+Downloading mlflow-skinny (3.6MiB)
+Downloading torch (187.1MiB)
+Downloading sqlalchemy (4.4MiB)
+Downloading mypy (14.7MiB)
+Downloading matplotlib (9.4MiB)
+Downloading mlflow-tracing (1.7MiB)
+Downloading pandas (10.6MiB)
+Downloading fonttools (5.2MiB)
+Downloading pygit2 (5.6MiB)
+ Downloaded databricks-sdk
+ Downloaded hypothesis
+ Downloaded pygments
+ Downloaded ast-serialize
+ Downloaded kiwisolver
+ Downloaded dulwich
+ Downloaded mlflow-tracing
+ Downloaded aiohttp
+ Downloaded networkx
+ Downloaded pydantic-core
+   Building antlr4-python3-runtime==4.9.3
+ Downloaded mlflow-skinny
+ Downloaded numba
+ Downloaded sqlalchemy
+ Downloaded cryptography
+ Downloaded fonttools
+ Downloaded pygit2
+ Downloaded sympy
+ Downloaded pillow
+ Downloaded scikit-learn
+ Downloaded matplotlib
+ Downloaded ruff
+ Downloaded pandas
+ Downloaded mlflow
+ Downloaded mypy
+ Downloaded numpy
+ Downloaded duckdb
+      Built authbench @ file:///root/AuthBench
+ Downloaded scipy
+ Downloaded polars-runtime-32
+ Downloaded pyarrow
+ Downloaded llvmlite
+      Built antlr4-python3-runtime==4.9.3
+ Downloaded torch
+Prepared 177 packages in 2.20s
+Installed 177 packages in 311ms
+ + aiohappyeyeballs==2.7.1
+ + aiohttp==3.14.4
+ + aiohttp-retry==2.9.1
+ + aiosignal==1.4.0
+ + alembic==1.20.0
+ + amqp==5.4.1
+ + annotated-doc==0.0.5
+ + annotated-types==0.8.0
+ + antlr4-python3-runtime==4.9.3
+ + anyio==4.15.1
+ + appdirs==1.4.4
+ + ast-serialize==0.12.1
+ + asyncssh==2.24.1
+ + atpublic==8.0.1
+ + attrs==26.1.0
+ + authbench==2.2.0 (from file:///root/AuthBench)
+ + billiard==4.3.1
+ + blinker==1.9.0
+ + cachetools==7.2.1
+ + celery==5.6.3
+ + certifi==2026.7.22
+ + cffi==2.1.1
+ + charset-normalizer==3.5.2
+ + click==8.5.0
+ + click-didyoumean==0.3.1
+ + click-plugins==1.1.1.2
+ + click-repl==0.4.1
+ + cloudpickle==3.1.2
+ + colorama==0.4.6
+ + configobj==5.0.9
+ + contourpy==1.3.3
+ + coverage==7.16.2
+ + cryptography==50.0.2
+ + cycler==0.12.1
+ + databricks-sdk==0.147.0
+ + dictdiffer==0.10.0
+ + diskcache==5.6.3
+ + distro==1.9.0
+ + docker==7.2.0
+ + dpath==2.2.0
+ + duckdb==1.5.6
+ + dulwich==1.2.17
+ + dvc==3.67.1
+ + dvc-data==3.18.3
+ + dvc-http==2.32.0
+ + dvc-objects==5.2.0
+ + dvc-render==1.0.2
+ + dvc-studio-client==0.23.0
+ + dvc-task==0.40.2
+ + entrypoints==0.4
+ + fastapi==0.142.2
+ + filelock==4.0.12
+ + flask==3.1.3
+ + flask-cors==6.0.5
+ + flatten-dict==0.5.0
+ + flufl-lock==9.2.0
+ + fonttools==4.66.1
+ + frozenlist==1.8.0
+ + fsspec==2026.9.0
+ + funcy==2.1
+ + gitdb==4.0.12
+ + gitpython==3.2.0
+ + google-auth==2.60.0
+ + grandalf==0.8
+ + graphene==3.4.3
+ + graphql-core==3.2.13
+ + graphql-relay==3.2.0
+ + gto==1.10.1
+ + gunicorn==26.2.0
+ + h11==0.16.0
+ + huey==3.4.0
+ + hydra-core==1.3.7
+ + hypothesis==6.168.5
+ + idna==3.20
+ + importlib-metadata==9.0.1
+ + iniconfig==2.3.0
+ + iterative-telemetry==0.0.10
+ + itsdangerous==2.2.0
+ + jinja2==3.1.6
+ + joblib==1.6.0
+ + kiwisolver==1.5.1
+ + kombu==5.6.2
+ + librt==0.16.0
+ + llvmlite==0.50.0
+ + mako==1.4.3
+ + markdown-it-py==4.2.0
+ + markupsafe==3.0.4
+ + matplotlib==3.11.2
+ + mdurl==0.1.2
+ + mlflow==3.16.1
+ + mlflow-skinny==3.16.1
+ + mlflow-tracing==3.16.1
+ + mpmath==1.3.0
+ + multidict==6.9.1
+ + mypy==2.4.0
+ + mypy-extensions==1.1.0
+ + narwhals==2.26.0
+ + networkx==3.6.1
+ + numba==0.68.0
+ + numpy==1.26.4
+ + omegaconf==2.3.1
+ + opentelemetry-api==1.45.0
+ + opentelemetry-proto==1.45.0
+ + opentelemetry-sdk==1.45.0
+ + opentelemetry-semantic-conventions==0.66b0
+ + orjson==3.12.0
+ + packaging==26.3
+ + pandas==3.0.6
+ + pathspec==1.1.1
+ + pillow==12.3.0
+ + platformdirs==4.12.3
+ + pluggy==1.6.0
+ + polars==1.44.2
+ + polars-runtime-32==1.44.2
+ + prettytable==3.18.0
+ + prompt-toolkit==3.0.53
+ + propcache==0.5.4
+ + protobuf==6.33.6
+ + psutil==7.2.2
+ + pyarrow==25.0.1
+ + pyasn1==0.6.4
+ + pyasn1-modules==0.4.2
+ + pycparser==3.0
+ + pydantic==2.13.5
+ + pydantic-core==2.46.5
+ + pydantic-settings==2.15.0
+ + pydot==4.0.1
+ + pygit2==1.20.1
+ + pygments==2.21.0
+ + pygtrie==2.6.2
+ + pyod==3.6.6
+ + pyparsing==3.3.3
+ + pytest==9.1.1
+ + pytest-cov==7.1.0
+ + python-dateutil==2.9.0.post0
+ + python-dotenv==1.2.4
+ + pyyaml==6.0.3
+ + requests==2.34.2
+ + rich==15.0.0
+ + ruamel-yaml==0.19.1
+ + ruff==0.16.10
+ + scikit-learn==1.9.1
+ + scipy==1.17.1
+ + scmrepo==3.6.2
+ + semver==3.1.0
+ + setuptools==84.0.0
+ + shellingham==1.5.4
+ + shortuuid==1.0.13
+ + shtab==1.12.1
+ + six==1.17.0
+ + skops==0.16.0
+ + smmap==5.0.3
+ + sortedcontainers==2.4.0
+ + sqlalchemy==2.1.3
+ + sqlparse==0.6.0
+ + sqltrie==0.11.3
+ + starlette==1.7.0
+ + sympy==1.14.0
+ + tabulate==0.10.0
+ + threadpoolctl==3.7.0
+ + tomlkit==0.15.1
+ + torch==2.14.1+cpu
+ + tqdm==4.70.1
+ + typer==0.27.2
+ + typing-extensions==4.16.0
+ + typing-inspection==0.4.4
+ + tzdata==2026.5
+ + tzlocal==5.4.4
+ + urllib3==2.8.0
+ + uvicorn==0.54.0
+ + vine==5.1.0
+ + voluptuous==0.16.0
+ + wcwidth==0.9.2
+ + werkzeug==3.1.9
+ + yarl==1.25.1
+ + zc-lockfile==4.0
+ + zipp==4.1.1
+[2026-12-08T17:02:05Z] done install in 4 s
+[2026-12-08T17:02:05Z] start preflight: uv run authbench preflight
+                   Budget for lanl: 1,051,430,459 auth events                   
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Stage                    ┃ Disk added ┃ Peak RAM ┃ Note                      ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ download (auth.txt.gz +  │     7.7 GB │   0.1 GB │ whole file: LANL serves   │
+│ redteam.txt.gz)          │            │          │ no day ranges             │
+│ to_parquet               │    10.2 GB │   2.1 GB │ bounded by --block-bytes, │
+│ (data/interim/auth)      │            │          │ not by file size          │
+│ label_split_features     │    37.4 GB │  15.7 GB │ one day at a time;        │
+│ (data/processed/feature… │            │          │ largest day about 22.0M   │
+│                          │            │          │ events                    │
+│ train_eval (design       │     0.1 GB │   3.0 GB │ fit on a bounded sample,  │
+│ matrix in RAM)           │            │          │ score in fixed-size       │
+│                          │            │          │ chunks                    │
+│ train_eval (score and    │     0.0 GB │  19.2 GB │ sufficient statistics per │
+│ evaluate by day)         │            │          │ day; the bootstrap is     │
+│                          │            │          │ small                     │
+├──────────────────────────┼────────────┼──────────┼───────────────────────────┤
+│ TOTAL                    │    55.3 GB │  19.2 GB │ disk is cumulative, RAM   │
+│                          │            │          │ is the largest single     │
+│                          │            │          │ stage                     │
+└──────────────────────────┴────────────┴──────────┴───────────────────────────┘
+
+This machine: 568.4 GB free under /root/AuthBench/data, 131.9 GB RAM installed 
+(129.7 GB free right now). 1,051,430,459 events over 58 days; the largest day is
+about 22,043,783.
+
+Budget fits.
+[2026-12-08T17:02:09Z] done preflight in 4 s
+[2026-12-08T17:02:09Z] raw files present, download skipped; source: Imperial College mirror lanl.ma.ic.ac.uk/data/cyber1, downloaded 2026-12-08; SHA-256 identical to the 2026-10-22 run
+eee54f2ee202756f25e403b7b896ec1d4c6152f1ab65fc1b5beb3a3187faf53d  data/raw/auth.txt.gz
+e8ffba5383035389b0de67ccbe8ec61ba10d3cb4467e754cb9f5188b3d7a4aff  data/raw/redteam.txt.gz
+[2026-12-08T17:02:14Z] start convert: uv run authbench data to-parquet data/raw/auth.txt.gz --out-dir data/interim/auth --dataset lanl --overwrite
+Source auth.txt.gz: 7.63 GB on disk. Estimated Parquet output ~16.8 GB, 568.4 GB
+free on the destination volume.
+2026-12-08 17:02:16,155 INFO authbench.ingest.to_parquet: Estimated Parquet output: ~16.8 GB (568.4 GB free on the destination volume).
+2026-12-08 17:03:23,370 INFO authbench.ingest.to_parquet: 50 blocks, 99188334 rows converted, peak RSS 2.26 GB
+2026-12-08 17:04:31,084 INFO authbench.ingest.to_parquet: 100 blocks, 197737514 rows converted, peak RSS 2.28 GB
+2026-12-08 17:05:37,192 INFO authbench.ingest.to_parquet: 150 blocks, 294922218 rows converted, peak RSS 2.28 GB
+2026-12-08 17:06:43,136 INFO authbench.ingest.to_parquet: 200 blocks, 392091127 rows converted, peak RSS 2.28 GB
+2026-12-08 17:07:49,373 INFO authbench.ingest.to_parquet: 250 blocks, 489181119 rows converted, peak RSS 2.28 GB
+2026-12-08 17:08:55,628 INFO authbench.ingest.to_parquet: 300 blocks, 585966580 rows converted, peak RSS 2.28 GB
+2026-12-08 17:10:00,909 INFO authbench.ingest.to_parquet: 350 blocks, 679674281 rows converted, peak RSS 2.28 GB
+2026-12-08 17:11:07,257 INFO authbench.ingest.to_parquet: 400 blocks, 774302827 rows converted, peak RSS 2.28 GB
+2026-12-08 17:12:13,603 INFO authbench.ingest.to_parquet: 450 blocks, 868789408 rows converted, peak RSS 2.28 GB
+2026-12-08 17:13:19,726 INFO authbench.ingest.to_parquet: 500 blocks, 962879260 rows converted, peak RSS 2.28 GB
+Converted 1,051,430,459/1,051,430,459 rows read in 547 blocks, peak RSS 2.28 GB 
+(dropped 0: 0 null time, 0 malformed user@domain).
+Row count verified against 1,051,430,459.
+[2026-12-08T17:14:22Z] done convert in 728 s
+[2026-12-08T17:14:22Z] start features_temporal: uv run python -m authbench.pipeline.build_features split=temporal eval.bootstrap.n_resamples=200 split.test_days=[11,12]
+[2026-12-08T17:14:22Z] start features_harmonised: uv run python -m authbench.pipeline.build_features split=harmonised eval.bootstrap.n_resamples=200 split.test_hours=[41,89]
+[2026-12-08 17:14:22,891][__main__][INFO] - Redteam: 34 exact duplicates removed
+[2026-12-08 17:14:22,908][__main__][INFO] - Redteam: 34 exact duplicates removed
+[2026-12-08 17:14:41,835][__main__][INFO] - Featurised day 0: 5765908 events.
+[2026-12-08 17:15:04,511][__main__][INFO] - Featurised day 1: 6593218 events.
+[2026-12-08 17:15:05,107][__main__][INFO] - Featurised day 0: 15740768 events.
+[2026-12-08 17:15:27,269][__main__][INFO] - Featurised day 2: 5778955 events.
+[2026-12-08 17:15:45,526][__main__][INFO] - Featurised day 3: 5071588 events.
+[2026-12-08 17:15:45,737][__main__][INFO] - Feature store version: c633d149590ff5a1
+[2026-12-08T17:15:46Z] done features_harmonised in 84 s
+[2026-12-08T17:15:46Z] start evaluate_harmonised: uv run python -m authbench.pipeline.train_eval split=harmonised runtime.deep_models=true runtime.euler=true runtime.scoring_jobs=4 eval.bootstrap.n_resamples=200 split.test_hours=[41,89] paths.reports_dir=reports/runs/20261208T170201Z/harmonised paths.tables_dir=reports/runs/20261208T170201Z/harmonised/tables paths.figures_dir=reports/runs/20261208T170201Z/harmonised/figures mlflow.tracking_uri=sqlite:///reports/runs/20261208T170201Z/harmonised/mlruns.db
+2026/12/08 17:15:50 INFO mlflow.store.db.utils: Creating initial MLflow database tables...
+2026/12/08 17:15:50 INFO mlflow.store.db.utils: Updating database tables
+2026/12/08 17:15:52 INFO mlflow.tracking.fluent: Experiment with name 'authbench' does not exist. Creating a new experiment.
+[2026-12-08 17:15:52,224][authbench.pipeline.tracking][INFO] - MLflow tracking to sqlite:///reports/runs/20261208T170201Z/harmonised/mlruns.db (experiment 'authbench').
+[2026-12-08 17:15:52,224][__main__][WARNING] - ROC-AUC is reported for literature comparability only. At a positive rate near 1e-7, ROC-AUC stays high even for operationally useless models; see docs/limitations.md. Do not use it to rank models.
+[2026-12-08 17:15:52,255][__main__][INFO] - Regime r1_unsupervised
+[2026-12-08 17:15:57,870][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:15:59,721][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:16:02,717][__main__][INFO] - Featurised day 1: 17562411 events.
+[2026-12-08 17:16:51,627][__main__][INFO] - Featurised day 2: 15585892 events.
+[2026-12-08 17:17:00,078][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+/root/AuthBench/src/authbench/models/classical.py:91: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+  self._skew_sign = np.sign(np.nan_to_num(skew(x, axis=0)))
+[2026-12-08 17:17:06,873][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:17:19,148][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:17:37,499][__main__][INFO] - Featurised day 3: 13473124 events.
+[2026-12-08 17:18:25,910][__main__][INFO] - Featurised day 4: 13398148 events.
+[2026-12-08 17:19:29,010][__main__][INFO] - Featurised day 5: 18557382 events.
+[2026-12-08 17:20:40,348][__main__][INFO] - Featurised day 6: 19381578 events.
+[2026-12-08 17:21:39,928][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:21:52,711][__main__][INFO] - Featurised day 7: 19394283 events.
+[2026-12-08 17:22:45,754][__main__][INFO] - Featurised day 6: 19381578 events.
+[2026-12-08 17:23:56,711][__main__][INFO] - Featurised day 7: 19394283 events.
+[2026-12-08 17:25:08,915][__main__][INFO] - Featurised day 8: 19374688 events.
+[2026-12-08 17:26:18,957][__main__][INFO] - Featurised day 9: 18141723 events.
+[2026-12-08 17:27:15,760][__main__][INFO] - Featurised day 10: 14170694 events.
+[2026-12-08 17:28:02,030][__mp_main__][INFO] - Scored day 0: 5765908 events, 1 models (M0b_always_fail).
+[2026-12-08 17:28:02,340][__mp_main__][INFO] - Scored day 1: 4939573 events, 1 models (M0b_always_fail).
+[2026-12-08 17:28:02,940][__mp_main__][INFO] - Scored day 0: 5765908 events, 1 models (M2a_pair_rarity).
+[2026-12-08 17:28:02,992][__mp_main__][INFO] - Scored day 0: 5765908 events, 1 models (M2c_source_rarity).
+[2026-12-08 17:28:03,259][__mp_main__][INFO] - Scored day 0: 5765908 events, 1 models (M0a_random).
+[2026-12-08 17:28:03,838][__mp_main__][INFO] - Scored day 1: 4939573 events, 1 models (M2a_pair_rarity).
+[2026-12-08 17:28:04,017][__mp_main__][INFO] - Scored day 1: 4939573 events, 1 models (M2c_source_rarity).
+[2026-12-08 17:28:04,423][__mp_main__][INFO] - Scored day 1: 4939573 events, 1 models (M0a_random).
+[2026-12-08 17:28:06,841][__main__][INFO] - Featurised day 9: 18141723 events.
+[2026-12-08 17:28:16,042][__mp_main__][INFO] - Scored day 0: 5765908 events, 1 models (M3b_hbos).
+[2026-12-08 17:28:17,339][__mp_main__][INFO] - Scored day 0: 5765908 events, 1 models (M2b_pca_reconstruction).
+[2026-12-08 17:28:19,827][__mp_main__][INFO] - Scored day 1: 4939573 events, 1 models (M3b_hbos).
+[2026-12-08 17:28:27,226][__mp_main__][INFO] - Scored day 0: 5765908 events, 1 models (M1_rules).
+[2026-12-08 17:28:30,069][__mp_main__][INFO] - Scored day 1: 4939573 events, 1 models (M2b_pca_reconstruction).
+[2026-12-08 17:28:35,259][__mp_main__][INFO] - Scored day 1: 4939573 events, 1 models (M1_rules).
+[2026-12-08 17:28:36,736][__mp_main__][INFO] - Scored day 0: 5765908 events, 1 models (M1u_rules_uniform).
+[2026-12-08 17:28:38,731][__mp_main__][INFO] - Scored day 0: 5765908 events, 1 models (M3a_iforest).
+[2026-12-08 17:28:45,006][__mp_main__][INFO] - Scored day 1: 4939573 events, 1 models (M1u_rules_uniform).
+[2026-12-08 17:28:46,882][__mp_main__][INFO] - Scored day 0: 5765908 events, 1 models (M3b_ecod).
+[2026-12-08 17:28:56,550][__main__][INFO] - Featurised day 10: 14170694 events.
+[2026-12-08 17:29:02,962][__mp_main__][INFO] - Scored day 1: 4939573 events, 1 models (M3a_iforest).
+[2026-12-08 17:29:08,270][__mp_main__][INFO] - Scored day 0: 5765908 events, 1 models (M5c_euler).
+[2026-12-08 17:29:11,568][__mp_main__][INFO] - Scored day 1: 4939573 events, 1 models (M5c_euler).
+[2026-12-08 17:29:23,430][__mp_main__][INFO] - Scored day 1: 4939573 events, 1 models (M3b_ecod).
+[2026-12-08 17:29:43,448][__main__][INFO] - Featurised day 11: 14012543 events.
+[2026-12-08 17:30:02,781][__mp_main__][INFO] - Scored day 0: 5765908 events, 1 models (M4a_autoencoder).
+[2026-12-08 17:30:20,285][__mp_main__][INFO] - Scored day 0: 5765908 events, 1 models (M4b_vae).
+[2026-12-08 17:30:45,533][__main__][INFO] - Featurised day 12: 19870848 events.
+[2026-12-08 17:30:46,573][__main__][INFO] - Feature store version: 5231454ee4941ffd
+[2026-12-08T17:30:47Z] done features_temporal in 985 s
+[2026-12-08T17:30:47Z] start evaluate_temporal: uv run python -m authbench.pipeline.train_eval split=temporal runtime.deep_models=true runtime.euler=true runtime.scoring_jobs=4 eval.bootstrap.n_resamples=200 split.test_days=[11,12] paths.reports_dir=reports/runs/20261208T170201Z/temporal paths.tables_dir=reports/runs/20261208T170201Z/temporal/tables paths.figures_dir=reports/runs/20261208T170201Z/temporal/figures mlflow.tracking_uri=sqlite:///reports/runs/20261208T170201Z/temporal/mlruns.db
+2026/12/08 17:30:50 INFO mlflow.store.db.utils: Creating initial MLflow database tables...
+2026/12/08 17:30:50 INFO mlflow.store.db.utils: Updating database tables
+2026/12/08 17:30:51 INFO mlflow.tracking.fluent: Experiment with name 'authbench' does not exist. Creating a new experiment.
+[2026-12-08 17:30:51,759][authbench.pipeline.tracking][INFO] - MLflow tracking to sqlite:///reports/runs/20261208T170201Z/temporal/mlruns.db (experiment 'authbench').
+[2026-12-08 17:30:51,760][__main__][WARNING] - ROC-AUC is reported for literature comparability only. At a positive rate near 1e-7, ROC-AUC stays high even for operationally useless models; see docs/limitations.md. Do not use it to rank models.
+[2026-12-08 17:30:51,820][__main__][INFO] - Regime r1_unsupervised
+[2026-12-08 17:31:02,792][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 17:31:07,143][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 17:31:09,844][__mp_main__][INFO] - Scored day 1: 4939573 events, 1 models (M4a_autoencoder).
+[2026-12-08 17:31:11,284][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 17:31:15,449][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 17:31:19,572][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 17:31:23,709][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 17:31:35,732][__mp_main__][INFO] - Scored day 1: 4939573 events, 1 models (M4b_vae).
+[2026-12-08 17:31:43,303][__mp_main__][INFO] - Scored day 1: 1653645 events, 1 models (M2c_source_rarity).
+[2026-12-08 17:31:43,789][__mp_main__][INFO] - Scored day 1: 1653645 events, 1 models (M0b_always_fail).
+[2026-12-08 17:31:44,128][__mp_main__][INFO] - Scored day 1: 1653645 events, 1 models (M0a_random).
+[2026-12-08 17:31:44,480][__mp_main__][INFO] - Scored day 1: 1653645 events, 1 models (M2a_pair_rarity).
+[2026-12-08 17:31:57,884][__mp_main__][INFO] - Scored day 2: 5778955 events, 1 models (M0b_always_fail).
+[2026-12-08 17:31:58,679][__mp_main__][INFO] - Scored day 2: 5778955 events, 1 models (M2c_source_rarity).
+[2026-12-08 17:31:59,378][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M2b_pca_reconstruction#1).
+[2026-12-08 17:32:03,103][__mp_main__][INFO] - Scored day 2: 5778955 events, 1 models (M2a_pair_rarity).
+[2026-12-08 17:32:03,337][__mp_main__][INFO] - Scored day 2: 5778955 events, 1 models (M0a_random).
+[2026-12-08 17:32:07,141][__mp_main__][INFO] - Scored day 3: 3583758 events, 1 models (M0b_always_fail).
+[2026-12-08 17:32:08,837][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M2b_pca_reconstruction#2).
+[2026-12-08 17:32:08,954][__mp_main__][INFO] - Scored day 3: 3583758 events, 1 models (M2c_source_rarity).
+[2026-12-08 17:32:12,999][__mp_main__][INFO] - Scored day 3: 3583758 events, 1 models (M2a_pair_rarity).
+[2026-12-08 17:32:13,827][__mp_main__][INFO] - Scored day 3: 3583758 events, 1 models (M0a_random).
+[2026-12-08 17:32:14,549][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M2b_pca_reconstruction#3).
+[2026-12-08 17:32:26,494][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M2b_pca_reconstruction#1).
+[2026-12-08 17:32:29,105][__mp_main__][INFO] - Scored day 1: 1653645 events, 1 models (M3b_hbos).
+[2026-12-08 17:32:29,736][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M2b_pca_reconstruction#0).
+[2026-12-08 17:32:31,661][__mp_main__][INFO] - Scored day 1: 1653645 events, 1 models (M2b_pca_reconstruction).
+[2026-12-08 17:32:43,262][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M2b_pca_reconstruction#2).
+[2026-12-08 17:32:47,659][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M2b_pca_reconstruction#1).
+[2026-12-08 17:32:48,282][__mp_main__][INFO] - Scored day 2: 5778955 events, 1 models (M3b_hbos).
+[2026-12-08 17:32:50,116][__mp_main__][INFO] - Scored day 1: 1653645 events, 1 models (M3a_iforest).
+[2026-12-08 17:32:59,720][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M2b_pca_reconstruction#3).
+[2026-12-08 17:33:01,101][__mp_main__][INFO] - Scored day 3: 3583758 events, 1 models (M3b_hbos).
+[2026-12-08 17:33:06,731][__mp_main__][INFO] - Scored day 1: 1653645 events, 1 models (M3b_ecod).
+[2026-12-08 17:33:08,174][__mp_main__][INFO] - Scored day 2: 5778955 events, 1 models (M2b_pca_reconstruction).
+[2026-12-08 17:33:11,941][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M2b_pca_reconstruction#2).
+[2026-12-08 17:33:13,424][__mp_main__][INFO] - Scored day 1: 1653645 events, 1 models (M1_rules).
+[2026-12-08 17:33:29,059][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M2b_pca_reconstruction#0).
+[2026-12-08 17:33:29,222][__mp_main__][INFO] - Scored day 3: 3583758 events, 1 models (M2b_pca_reconstruction).
+[2026-12-08 17:33:29,839][__mp_main__][INFO] - Scored day 2: 5778955 events, 1 models (M3a_iforest).
+[2026-12-08 17:33:34,683][__mp_main__][INFO] - Scored day 2: 5778955 events, 1 models (M1_rules).
+[2026-12-08 17:33:34,908][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M2b_pca_reconstruction#3).
+[2026-12-08 17:33:42,149][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M2b_pca_reconstruction#4).
+[2026-12-08 17:33:43,391][__mp_main__][INFO] - Scored day 1: 1653645 events, 1 models (M1u_rules_uniform).
+[2026-12-08 17:33:48,975][__mp_main__][INFO] - Scored day 3: 3583758 events, 1 models (M1_rules).
+[2026-12-08 17:33:53,854][__mp_main__][INFO] - Scored day 3: 3583758 events, 1 models (M3a_iforest).
+[2026-12-08 17:34:01,068][__mp_main__][INFO] - Scored day 2: 5778955 events, 1 models (M3b_ecod).
+[2026-12-08 17:34:11,168][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M2b_pca_reconstruction#0).
+[2026-12-08 17:34:12,331][__mp_main__][INFO] - Scored day 2: 5778955 events, 1 models (M1u_rules_uniform).
+[2026-12-08 17:34:22,277][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M2b_pca_reconstruction#5).
+[2026-12-08 17:34:27,381][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M2b_pca_reconstruction#4).
+[2026-12-08 17:34:30,549][__mp_main__][INFO] - Scored day 3: 3583758 events, 1 models (M1u_rules_uniform).
+[2026-12-08 17:34:38,859][__mp_main__][INFO] - Scored day 1: 1653645 events, 1 models (M5c_euler).
+[2026-12-08 17:34:40,166][__mp_main__][INFO] - Scored day 3: 3583758 events, 1 models (M3b_ecod).
+[2026-12-08 17:34:57,877][__mp_main__][INFO] - Scored day 2: 5778955 events, 1 models (M5c_euler).
+[2026-12-08 17:35:06,027][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M2b_pca_reconstruction#4).
+[2026-12-08 17:35:07,787][__mp_main__][INFO] - Scored day 3: 3583758 events, 1 models (M5c_euler).
+[2026-12-08 17:35:26,854][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M2b_pca_reconstruction#5).
+[2026-12-08 17:35:32,548][__mp_main__][INFO] - Scored day 1: 1653645 events, 1 models (M4a_autoencoder).
+[2026-12-08 17:35:44,806][__mp_main__][INFO] - Scored day 1: 1653645 events, 1 models (M4b_vae).
+[2026-12-08 17:36:12,522][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M2b_pca_reconstruction#5).
+[2026-12-08 17:36:13,246][authbench.pipeline.tuning][INFO] - Tuned M2b_pca_reconstruction on validation: candidate 1 of 6, AUC-PR 0.0055 (default 0.0001).
+[2026-12-08 17:36:13,255][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 17:36:59,203][__mp_main__][INFO] - Scored day 2: 5778955 events, 1 models (M4a_autoencoder).
+[2026-12-08 17:37:15,214][__mp_main__][INFO] - Scored day 2: 5778955 events, 1 models (M4b_vae).
+[2026-12-08 17:37:25,850][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 17:37:54,142][__mp_main__][INFO] - Scored day 3: 3583758 events, 1 models (M4a_autoencoder).
+[2026-12-08 17:37:59,128][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 17:38:13,429][__mp_main__][INFO] - Scored day 3: 3583758 events, 1 models (M4b_vae).
+[2026-12-08 17:38:14,309][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:38:16,121][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:38:17,900][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:38:19,751][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:38:21,513][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:38:23,212][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:38:37,758][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 17:39:08,862][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:39:21,461][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 17:39:53,976][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:40:22,600][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 17:40:39,666][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:41:25,792][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:41:45,571][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 17:42:12,134][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+/root/AuthBench/src/authbench/models/classical.py:91: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+  self._skew_sign = np.sign(np.nan_to_num(skew(x, axis=0)))
+[2026-12-08 17:42:17,823][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:42:23,593][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:42:29,312][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:42:35,080][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:42:40,885][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:42:45,139][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:42:50,000][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:42:54,878][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:42:59,765][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:43:08,845][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:43:42,446][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 17:46:02,442][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:46:15,551][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 17:48:42,068][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:50:08,053][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#1).
+[2026-12-08 17:50:16,726][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#2).
+[2026-12-08 17:50:28,377][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#3).
+[2026-12-08 17:50:36,073][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:51:02,394][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#1).
+[2026-12-08 17:51:19,651][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#0).
+[2026-12-08 17:51:25,788][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#2).
+[2026-12-08 17:51:34,274][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#1).
+[2026-12-08 17:51:38,168][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#3).
+[2026-12-08 17:52:00,865][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:52:06,108][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#2).
+[2026-12-08 17:52:23,253][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#3).
+[2026-12-08 17:53:05,638][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#4).
+[2026-12-08 17:53:12,047][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:53:23,893][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#0).
+[2026-12-08 17:54:13,365][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#5).
+[2026-12-08 17:54:25,824][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#4).
+[2026-12-08 17:54:39,160][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#0).
+[2026-12-08 17:55:21,544][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#6).
+[2026-12-08 17:55:28,193][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#4).
+[2026-12-08 17:55:34,741][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:56:08,895][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#5).
+[2026-12-08 17:57:45,936][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#5).
+[2026-12-08 17:57:54,767][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#6).
+[2026-12-08 17:58:14,316][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#7).
+[2026-12-08 17:59:23,662][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 17:59:29,371][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#8).
+[2026-12-08 17:59:50,282][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#6).
+[2026-12-08 18:01:23,333][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#7).
+[2026-12-08 18:02:14,019][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 18:03:01,897][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#8).
+[2026-12-08 18:03:45,444][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#7).
+[2026-12-08 18:03:47,625][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/10705481 training rows.
+[2026-12-08 18:05:51,077][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#8).
+[2026-12-08 18:05:51,818][authbench.pipeline.tuning][INFO] - Tuned M3a_iforest on validation: candidate 3 of 9, AUC-PR 0.0001 (default 0.0000).
+[2026-12-08 18:05:51,824][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 18:06:01,987][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 18:06:14,716][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 18:06:24,403][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 18:06:34,075][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 18:06:42,690][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 18:06:52,499][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 18:07:01,709][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 18:07:10,991][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 18:07:20,523][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 18:07:29,825][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 18:07:39,372][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 18:07:48,782][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 18:08:21,600][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#0).
+[2026-12-08 18:08:22,080][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#2).
+[2026-12-08 18:08:22,784][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#1).
+[2026-12-08 18:08:23,512][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#3).
+[2026-12-08 18:08:37,405][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#3).
+[2026-12-08 18:08:37,906][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#1).
+[2026-12-08 18:08:38,240][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#0).
+[2026-12-08 18:08:38,382][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#2).
+[2026-12-08 18:08:48,689][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#1).
+[2026-12-08 18:08:49,396][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#3).
+[2026-12-08 18:08:50,468][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#0).
+[2026-12-08 18:08:50,553][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#2).
+[2026-12-08 18:09:06,094][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#5).
+[2026-12-08 18:09:07,530][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#4).
+[2026-12-08 18:09:09,381][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#7).
+[2026-12-08 18:09:10,112][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#6).
+[2026-12-08 18:09:23,153][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#5).
+[2026-12-08 18:09:24,191][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#4).
+[2026-12-08 18:09:26,040][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#6).
+[2026-12-08 18:09:26,677][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#7).
+[2026-12-08 18:09:35,180][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#5).
+[2026-12-08 18:09:36,249][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#4).
+[2026-12-08 18:09:38,683][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#6).
+[2026-12-08 18:09:39,596][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#7).
+[2026-12-08 18:09:52,875][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#8).
+[2026-12-08 18:09:55,914][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#9).
+[2026-12-08 18:09:58,441][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#10).
+[2026-12-08 18:10:00,012][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#11).
+[2026-12-08 18:10:10,520][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#8).
+[2026-12-08 18:10:13,307][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#9).
+[2026-12-08 18:10:15,867][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#10).
+[2026-12-08 18:10:17,778][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#11).
+[2026-12-08 18:10:23,452][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#8).
+[2026-12-08 18:10:26,020][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#9).
+[2026-12-08 18:10:28,512][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#10).
+[2026-12-08 18:10:30,638][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#11).
+[2026-12-08 18:10:31,647][authbench.pipeline.tuning][INFO] - Tuned M3b_hbos on validation: candidate 9 of 12, AUC-PR 0.0001 (default 0.0001).
+[2026-12-08 18:11:07,538][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#2).
+[2026-12-08 18:11:08,008][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#3).
+[2026-12-08 18:11:08,445][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#1).
+[2026-12-08 18:11:10,142][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#0).
+[2026-12-08 18:11:35,366][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#0).
+[2026-12-08 18:11:36,867][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#1).
+[2026-12-08 18:11:37,244][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#2).
+[2026-12-08 18:11:38,250][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#3).
+[2026-12-08 18:11:57,166][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#0).
+[2026-12-08 18:11:57,598][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#1).
+[2026-12-08 18:11:57,967][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#3).
+[2026-12-08 18:11:58,223][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#2).
+[2026-12-08 18:12:28,087][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#4).
+[2026-12-08 18:12:28,818][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#7).
+[2026-12-08 18:12:29,174][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#5).
+[2026-12-08 18:12:29,665][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#6).
+[2026-12-08 18:12:55,016][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#7).
+[2026-12-08 18:12:56,865][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#5).
+[2026-12-08 18:12:57,189][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#4).
+[2026-12-08 18:12:59,507][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#6).
+[2026-12-08 18:13:15,597][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#7).
+[2026-12-08 18:13:17,403][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#5).
+[2026-12-08 18:13:20,959][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#4).
+[2026-12-08 18:13:22,046][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#6).
+[2026-12-08 18:13:48,244][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#8).
+[2026-12-08 18:13:49,655][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#9).
+[2026-12-08 18:13:51,958][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#10).
+[2026-12-08 18:13:53,881][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#11).
+[2026-12-08 18:14:15,351][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#9).
+[2026-12-08 18:14:16,033][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#8).
+[2026-12-08 18:14:18,237][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#10).
+[2026-12-08 18:14:19,118][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#11).
+[2026-12-08 18:14:36,299][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#9).
+[2026-12-08 18:14:38,676][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#8).
+[2026-12-08 18:14:41,668][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#11).
+[2026-12-08 18:14:41,819][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#10).
+[2026-12-08 18:15:08,279][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#13).
+[2026-12-08 18:15:10,044][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#12).
+[2026-12-08 18:15:11,284][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#14).
+[2026-12-08 18:15:12,234][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#15).
+[2026-12-08 18:15:35,561][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#13).
+[2026-12-08 18:15:37,247][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#12).
+[2026-12-08 18:15:39,810][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#15).
+[2026-12-08 18:15:41,527][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#14).
+[2026-12-08 18:15:58,931][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#13).
+[2026-12-08 18:15:59,799][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#12).
+[2026-12-08 18:16:01,019][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#14).
+[2026-12-08 18:16:02,335][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#15).
+[2026-12-08 18:16:29,954][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#16).
+[2026-12-08 18:16:30,859][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#18).
+[2026-12-08 18:16:30,930][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#17).
+[2026-12-08 18:16:32,192][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#19).
+[2026-12-08 18:16:59,306][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#16).
+[2026-12-08 18:16:59,841][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#18).
+[2026-12-08 18:16:59,940][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#19).
+[2026-12-08 18:17:01,901][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#17).
+[2026-12-08 18:17:22,172][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#16).
+[2026-12-08 18:17:23,694][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#18).
+[2026-12-08 18:17:24,195][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#19).
+[2026-12-08 18:17:24,934][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M2b_pca_reconstruction@21).
+[2026-12-08 18:17:25,394][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#17).
+[2026-12-08 18:17:25,743][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M2b_pca_reconstruction@42).
+[2026-12-08 18:17:25,892][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M2b_pca_reconstruction@7).
+[2026-12-08 18:17:25,897][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M2b_pca_reconstruction@13).
+[2026-12-08 18:17:26,137][authbench.pipeline.tuning][INFO] - Tuned M1_rules on validation: candidate 12 of 20, AUC-PR 0.0004 (default 0.0000).
+[2026-12-08 18:17:29,826][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 18:17:40,003][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M2b_pca_reconstruction@21).
+[2026-12-08 18:17:40,101][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M2b_pca_reconstruction@42).
+[2026-12-08 18:17:41,809][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M2b_pca_reconstruction@7).
+[2026-12-08 18:17:42,442][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M2b_pca_reconstruction@13).
+[2026-12-08 18:17:49,457][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M2b_pca_reconstruction@42).
+[2026-12-08 18:17:49,707][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M2b_pca_reconstruction@21).
+[2026-12-08 18:17:50,539][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M2b_pca_reconstruction@7).
+[2026-12-08 18:17:51,484][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M2b_pca_reconstruction@13).
+[2026-12-08 18:17:54,037][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M2b_pca_reconstruction@99).
+[2026-12-08 18:17:57,773][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M3a_iforest@42).
+[2026-12-08 18:17:57,915][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M3a_iforest@7).
+[2026-12-08 18:17:59,688][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M3a_iforest@13).
+[2026-12-08 18:18:07,995][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M2b_pca_reconstruction@99).
+[2026-12-08 18:18:17,262][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M2b_pca_reconstruction@99).
+[2026-12-08 18:18:24,357][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M3a_iforest@13).
+[2026-12-08 18:18:24,694][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M3a_iforest@21).
+[2026-12-08 18:18:24,987][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M3a_iforest@42).
+[2026-12-08 18:18:25,896][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M3a_iforest@7).
+[2026-12-08 18:18:41,125][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M3a_iforest@13).
+[2026-12-08 18:18:42,861][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M3a_iforest@42).
+[2026-12-08 18:18:42,901][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M3a_iforest@7).
+[2026-12-08 18:18:49,005][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M3a_iforest@99).
+[2026-12-08 18:18:51,208][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M3a_iforest@21).
+[2026-12-08 18:18:57,930][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M3b_ecod@42).
+[2026-12-08 18:19:00,627][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M3b_ecod@7).
+[2026-12-08 18:19:06,824][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M3a_iforest@21).
+[2026-12-08 18:19:12,759][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M3a_iforest@99).
+[2026-12-08 18:19:18,880][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M3b_ecod@13).
+[2026-12-08 18:19:27,939][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M3a_iforest@99).
+[2026-12-08 18:19:32,062][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M3b_ecod@7).
+[2026-12-08 18:19:33,935][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M3b_ecod@42).
+[2026-12-08 18:19:41,666][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M3b_ecod@21).
+[2026-12-08 18:19:47,932][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M3b_ecod@13).
+[2026-12-08 18:19:54,960][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M3b_ecod@7).
+[2026-12-08 18:19:55,934][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M3b_ecod@42).
+[2026-12-08 18:20:01,099][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M3b_hbos@42).
+[2026-12-08 18:20:05,426][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M3b_hbos@42).
+[2026-12-08 18:20:07,925][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M3b_ecod@99).
+[2026-12-08 18:20:07,971][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M3b_hbos@42).
+[2026-12-08 18:20:08,740][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 18:20:09,633][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M3b_hbos@7).
+[2026-12-08 18:20:12,278][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M3b_ecod@13).
+[2026-12-08 18:20:14,510][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M3b_hbos@7).
+[2026-12-08 18:20:16,518][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M3b_hbos@13).
+[2026-12-08 18:20:17,071][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M3b_hbos@7).
+[2026-12-08 18:20:18,541][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M3b_hbos@21).
+[2026-12-08 18:20:20,896][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M3b_hbos@13).
+[2026-12-08 18:20:22,207][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M3b_ecod@21).
+[2026-12-08 18:20:22,767][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M3b_hbos@21).
+[2026-12-08 18:20:23,873][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M3b_hbos@13).
+[2026-12-08 18:20:25,262][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M3b_hbos@21).
+[2026-12-08 18:20:25,474][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M3b_hbos@99).
+[2026-12-08 18:20:28,100][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M1_rules@42).
+[2026-12-08 18:20:29,881][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M3b_hbos@99).
+[2026-12-08 18:20:32,818][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M3b_hbos@99).
+[2026-12-08 18:20:35,595][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M1_rules@7).
+[2026-12-08 18:20:36,933][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M1_rules@42).
+[2026-12-08 18:20:41,213][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M3b_ecod@21).
+[2026-12-08 18:20:42,712][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M3b_ecod@99).
+[2026-12-08 18:20:42,815][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M1_rules@42).
+[2026-12-08 18:20:43,941][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M1_rules@13).
+[2026-12-08 18:20:44,412][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M1_rules@7).
+[2026-12-08 18:20:45,534][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M1_rules@21).
+[2026-12-08 18:20:50,518][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M1_rules@7).
+[2026-12-08 18:20:52,946][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M1_rules@99).
+[2026-12-08 18:20:53,053][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M1_rules@13).
+[2026-12-08 18:20:55,536][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M1_rules@21).
+[2026-12-08 18:20:57,745][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M1_rules@13).
+[2026-12-08 18:21:01,453][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M1_rules@21).
+[2026-12-08 18:21:01,816][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M1_rules@99).
+[2026-12-08 18:21:03,900][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M3b_ecod@99).
+[2026-12-08 18:21:08,069][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M1_rules@99).
+[2026-12-08 18:21:23,339][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M4a_autoencoder@42).
+[2026-12-08 18:21:28,620][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M4a_autoencoder@7).
+[2026-12-08 18:21:31,518][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M4a_autoencoder@13).
+[2026-12-08 18:21:36,818][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M4a_autoencoder@21).
+[2026-12-08 18:22:45,484][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M4a_autoencoder@42).
+[2026-12-08 18:22:48,046][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M4a_autoencoder@7).
+[2026-12-08 18:22:58,492][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M4a_autoencoder@21).
+[2026-12-08 18:23:07,472][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M4a_autoencoder@13).
+[2026-12-08 18:23:40,435][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M4a_autoencoder@42).
+[2026-12-08 18:23:40,851][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M4a_autoencoder@7).
+[2026-12-08 18:23:53,188][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M4a_autoencoder@21).
+[2026-12-08 18:24:00,928][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M4a_autoencoder@13).
+[2026-12-08 18:24:08,753][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M4b_vae@42).
+[2026-12-08 18:24:09,772][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M4a_autoencoder@99).
+[2026-12-08 18:24:22,821][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M4b_vae@7).
+[2026-12-08 18:24:23,113][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M4b_vae@13).
+[2026-12-08 18:25:30,538][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M4a_autoencoder@99).
+[2026-12-08 18:25:43,238][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M4b_vae@42).
+[2026-12-08 18:25:51,433][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M4b_vae@13).
+[2026-12-08 18:26:08,935][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M4b_vae@7).
+[2026-12-08 18:26:17,136][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M4a_autoencoder@99).
+[2026-12-08 18:26:39,751][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M4b_vae@42).
+[2026-12-08 18:26:44,666][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M4b_vae@21).
+[2026-12-08 18:26:50,981][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M4b_vae@13).
+[2026-12-08 18:26:52,153][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M5c_euler@42).
+[2026-12-08 18:26:55,464][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M5c_euler@42).
+[2026-12-08 18:26:57,307][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M5c_euler@42).
+[2026-12-08 18:26:58,275][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M5c_euler@7).
+[2026-12-08 18:27:01,549][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M5c_euler@7).
+[2026-12-08 18:27:03,785][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M5c_euler@7).
+[2026-12-08 18:27:04,936][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M5c_euler@13).
+[2026-12-08 18:27:08,019][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M5c_euler@13).
+[2026-12-08 18:27:10,138][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M5c_euler@13).
+[2026-12-08 18:27:10,207][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M4b_vae@99).
+[2026-12-08 18:27:11,170][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M4b_vae@7).
+[2026-12-08 18:27:11,199][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M5c_euler@21).
+[2026-12-08 18:27:12,233][authbench.pipeline.train_eval][INFO] - Scored day 1: 1653645 events, 1 models (M5c_euler@99).
+[2026-12-08 18:27:14,374][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M5c_euler@21).
+[2026-12-08 18:27:15,385][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M5c_euler@99).
+[2026-12-08 18:27:16,465][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M5c_euler@21).
+[2026-12-08 18:27:17,400][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M5c_euler@99).
+[2026-12-08 18:28:03,111][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M4b_vae@21).
+[2026-12-08 18:28:44,066][authbench.pipeline.train_eval][INFO] - Scored day 2: 5778955 events, 1 models (M4b_vae@99).
+[2026-12-08 18:28:51,257][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M4b_vae@21).
+[2026-12-08 18:29:33,283][authbench.pipeline.train_eval][INFO] - Scored day 3: 3583758 events, 1 models (M4b_vae@99).
+[2026-12-08 18:29:35,008][authbench.evaluate.stats_tests][INFO] - Bootstrap: 200 resamples x 13 models over 5 positive blocks, 0 degenerate draws redrawn.
+[2026-12-08 18:29:35,012][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 18:29:35,025][authbench.evaluate.stats_tests][INFO] - Bootstrap: 200 resamples x 13 models over 5 positive blocks, 0 degenerate draws redrawn.
+[2026-12-08 18:29:35,028][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 18:29:35,038][authbench.evaluate.stats_tests][INFO] - Bootstrap: 200 resamples x 13 models over 5 positive blocks, 0 degenerate draws redrawn.
+[2026-12-08 18:29:35,040][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 18:29:35,054][authbench.evaluate.stats_tests][INFO] - Bootstrap: 200 resamples x 13 models over 5 positive blocks, 0 degenerate draws redrawn.
+[2026-12-08 18:29:35,056][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 18:29:35,407][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 18:29:35,683][__main__][INFO] - r1_unsupervised M0a_random: AUC-PR=0.0000 [0.0000, 0.0000]
+[2026-12-08 18:29:35,806][__main__][INFO] - r1_unsupervised M0b_always_fail: AUC-PR=0.0000 [0.0000, 0.0000]
+[2026-12-08 18:29:35,930][__main__][INFO] - r1_unsupervised M2a_pair_rarity: AUC-PR=0.0001 [0.0000, 0.0004]
+[2026-12-08 18:29:36,058][__main__][INFO] - r1_unsupervised M2c_source_rarity: AUC-PR=0.0000 [0.0000, 0.0001]
+[2026-12-08 18:29:36,180][__main__][INFO] - r1_unsupervised M2b_pca_reconstruction: AUC-PR=0.0000 [0.0000, 0.0001]
+[2026-12-08 18:29:36,314][__main__][INFO] - r1_unsupervised M3a_iforest: AUC-PR=0.0001 [0.0000, 0.0002]
+[2026-12-08 18:29:36,445][__main__][INFO] - r1_unsupervised M3b_ecod: AUC-PR=0.0001 [0.0000, 0.0002]
+[2026-12-08 18:29:36,566][__main__][INFO] - r1_unsupervised M3b_hbos: AUC-PR=0.0001 [0.0000, 0.0003]
+[2026-12-08 18:29:36,689][__main__][INFO] - r1_unsupervised M1_rules: AUC-PR=0.0000 [0.0000, 0.0000]
+[2026-12-08 18:29:36,813][__main__][INFO] - r1_unsupervised M1u_rules_uniform: AUC-PR=0.0000 [0.0000, 0.0000]
+[2026-12-08 18:29:36,947][__main__][INFO] - r1_unsupervised M4a_autoencoder: AUC-PR=0.0004 [0.0001, 0.0012]
+[2026-12-08 18:29:37,073][__main__][INFO] - r1_unsupervised M4b_vae: AUC-PR=0.0003 [0.0000, 0.0008]
+[2026-12-08 18:29:37,190][__main__][INFO] - r1_unsupervised M5c_euler: AUC-PR=0.0034 [0.0002, 0.0154]
+[2026-12-08 18:29:37,193][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 18:29:37,199][__main__][INFO] - r1_unsupervised: 0/78 pairwise AUC-PR differences significant at alpha=0.05 after holm_bonferroni correction.
+[2026-12-08 18:29:47,422][__main__][INFO] - Wrote headline figure to reports/runs/20261208T170201Z/harmonised/figures/campaign_recall_vs_budget.png
+[2026-12-08T18:29:50Z] done evaluate_harmonised in 4444 s
+[2026-12-08 18:36:31,422][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M0b_always_fail).
+[2026-12-08 18:36:32,268][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M0b_always_fail).
+[2026-12-08 18:36:32,895][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M0b_always_fail).
+[2026-12-08 18:36:34,419][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M2a_pair_rarity).
+[2026-12-08 18:36:35,415][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M2c_source_rarity).
+[2026-12-08 18:36:35,812][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M0a_random).
+[2026-12-08 18:36:37,714][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M2a_pair_rarity).
+[2026-12-08 18:36:39,901][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M2c_source_rarity).
+[2026-12-08 18:36:40,218][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M2a_pair_rarity).
+[2026-12-08 18:36:40,610][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M0a_random).
+[2026-12-08 18:36:43,413][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M2c_source_rarity).
+[2026-12-08 18:36:44,076][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M0a_random).
+[2026-12-08 18:37:02,022][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M2b_pca_reconstruction).
+[2026-12-08 18:37:06,590][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos).
+[2026-12-08 18:37:22,620][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos).
+[2026-12-08 18:37:28,418][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M2b_pca_reconstruction).
+[2026-12-08 18:37:34,640][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos).
+[2026-12-08 18:37:48,604][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M2b_pca_reconstruction).
+[2026-12-08 18:37:57,083][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest).
+[2026-12-08 18:38:00,283][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules).
+[2026-12-08 18:38:15,456][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M1u_rules_uniform).
+[2026-12-08 18:38:23,904][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules).
+[2026-12-08 18:38:38,998][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M1u_rules_uniform).
+[2026-12-08 18:38:42,381][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules).
+[2026-12-08 18:38:58,051][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M1u_rules_uniform).
+[2026-12-08 18:39:00,473][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M3b_ecod).
+[2026-12-08 18:39:06,873][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest).
+[2026-12-08 18:39:51,901][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest).
+[2026-12-08 18:40:03,238][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M5c_euler).
+[2026-12-08 18:40:12,331][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M5c_euler).
+[2026-12-08 18:40:19,384][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M5c_euler).
+[2026-12-08 18:41:46,563][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M3b_ecod).
+[2026-12-08 18:42:57,507][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M4a_autoencoder).
+[2026-12-08 18:43:37,366][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M4b_vae).
+[2026-12-08 18:43:56,255][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M3b_ecod).
+[2026-12-08 18:46:49,969][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M4a_autoencoder).
+[2026-12-08 18:47:56,578][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M4b_vae).
+[2026-12-08 18:49:56,197][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M4a_autoencoder).
+[2026-12-08 18:51:14,011][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M4b_vae).
+[2026-12-08 18:51:52,808][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M0b_always_fail).
+[2026-12-08 18:51:55,227][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M2a_pair_rarity).
+[2026-12-08 18:51:55,749][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M2c_source_rarity).
+[2026-12-08 18:51:57,153][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M0a_random).
+[2026-12-08 18:52:41,017][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M0b_always_fail).
+[2026-12-08 18:52:46,495][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M2a_pair_rarity).
+[2026-12-08 18:52:48,465][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M2c_source_rarity).
+[2026-12-08 18:52:51,433][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M0a_random).
+[2026-12-08 18:54:16,547][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M3b_hbos).
+[2026-12-08 18:54:36,017][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M2b_pca_reconstruction).
+[2026-12-08 18:55:25,075][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M3b_hbos).
+[2026-12-08 18:55:53,955][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M2b_pca_reconstruction).
+[2026-12-08 18:56:46,362][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M3a_iforest).
+[2026-12-08 18:57:09,533][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M1_rules).
+[2026-12-08 18:57:45,270][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M1u_rules_uniform).
+[2026-12-08 18:58:19,775][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M1_rules).
+[2026-12-08 18:58:40,262][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M3a_iforest).
+[2026-12-08 18:59:00,942][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M1u_rules_uniform).
+[2026-12-08 19:00:07,471][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M5c_euler).
+[2026-12-08 19:00:09,811][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M3b_ecod).
+[2026-12-08 19:01:18,432][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M5c_euler).
+[2026-12-08 19:03:28,794][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M3b_ecod).
+[2026-12-08 19:12:51,243][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M4a_autoencoder).
+[2026-12-08 19:14:36,177][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M4b_vae).
+[2026-12-08 19:17:39,555][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M4a_autoencoder).
+[2026-12-08 19:19:48,275][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M4b_vae).
+[2026-12-08 19:19:49,281][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:19:53,260][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:19:57,189][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:20:01,346][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:20:05,255][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:20:09,216][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:20:47,663][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:21:26,304][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:22:04,637][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:22:43,042][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:23:21,202][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:23:29,739][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:23:38,352][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:23:46,958][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:23:55,581][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:24:04,225][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:24:11,730][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:24:19,226][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:24:26,760][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:24:34,320][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:24:52,203][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:27:12,729][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:30:16,237][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:31:55,607][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:34:18,258][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:38:02,306][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:43:01,946][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:46:07,909][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:48:15,310][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 19:52:12,593][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093586 training rows.
+[2026-12-08 20:51:13,580][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M2b_pca_reconstruction@42).
+[2026-12-08 20:51:14,943][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M2b_pca_reconstruction@13).
+[2026-12-08 20:51:14,994][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M2b_pca_reconstruction@7).
+[2026-12-08 20:51:15,642][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M2b_pca_reconstruction@21).
+[2026-12-08 20:51:39,824][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M2b_pca_reconstruction@42).
+[2026-12-08 20:51:43,998][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M2b_pca_reconstruction@7).
+[2026-12-08 20:51:45,380][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M2b_pca_reconstruction@13).
+[2026-12-08 20:51:45,531][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M2b_pca_reconstruction@21).
+[2026-12-08 20:51:58,771][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M2b_pca_reconstruction@99).
+[2026-12-08 20:52:25,959][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M2b_pca_reconstruction@99).
+[2026-12-08 20:52:39,128][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M3a_iforest@42).
+[2026-12-08 20:52:40,072][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M3a_iforest@7).
+[2026-12-08 20:52:40,957][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M3a_iforest@13).
+[2026-12-08 20:53:19,961][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M3a_iforest@21).
+[2026-12-08 20:53:44,826][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M3a_iforest@42).
+[2026-12-08 20:53:46,519][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M3a_iforest@13).
+[2026-12-08 20:53:58,501][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M3a_iforest@7).
+[2026-12-08 20:54:25,274][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M3a_iforest@21).
+[2026-12-08 20:54:28,953][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M3a_iforest@99).
+[2026-12-08 20:55:30,191][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M3b_ecod@42).
+[2026-12-08 20:55:34,642][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M3a_iforest@99).
+[2026-12-08 20:55:37,786][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M3b_ecod@13).
+[2026-12-08 20:55:42,744][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M3b_ecod@7).
+[2026-12-08 20:56:57,142][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M3b_ecod@21).
+[2026-12-08 20:57:32,579][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M3b_ecod@7).
+[2026-12-08 20:57:59,513][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M3b_ecod@42).
+[2026-12-08 20:58:05,016][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M3b_ecod@13).
+[2026-12-08 20:58:14,541][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M3b_hbos@42).
+[2026-12-08 20:58:19,750][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M3b_hbos@7).
+[2026-12-08 20:58:31,797][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M3b_hbos@42).
+[2026-12-08 20:58:37,135][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M3b_hbos@7).
+[2026-12-08 20:58:44,075][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M3b_hbos@13).
+[2026-12-08 20:58:49,347][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M3b_hbos@21).
+[2026-12-08 20:59:00,450][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M3b_ecod@99).
+[2026-12-08 20:59:01,593][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M3b_hbos@13).
+[2026-12-08 20:59:06,733][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M3b_hbos@21).
+[2026-12-08 20:59:07,206][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M3b_ecod@21).
+[2026-12-08 20:59:14,052][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M3b_hbos@99).
+[2026-12-08 20:59:24,863][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M1_rules@42).
+[2026-12-08 20:59:26,137][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M1_rules@7).
+[2026-12-08 20:59:31,552][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M3b_hbos@99).
+[2026-12-08 20:59:48,799][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M1_rules@13).
+[2026-12-08 20:59:50,269][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M1_rules@42).
+[2026-12-08 20:59:51,979][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M1_rules@7).
+[2026-12-08 21:00:09,180][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M1_rules@21).
+[2026-12-08 21:00:10,660][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M1_rules@99).
+[2026-12-08 21:00:15,101][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M1_rules@13).
+[2026-12-08 21:00:36,564][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M1_rules@21).
+[2026-12-08 21:00:39,079][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M1_rules@99).
+[2026-12-08 21:01:35,543][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M3b_ecod@99).
+[2026-12-08 21:03:28,350][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M4a_autoencoder@42).
+[2026-12-08 21:03:37,278][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M4a_autoencoder@7).
+[2026-12-08 21:03:49,715][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M4a_autoencoder@13).
+[2026-12-08 21:05:06,666][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M4a_autoencoder@21).
+[2026-12-08 21:08:00,300][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M4a_autoencoder@7).
+[2026-12-08 21:08:12,364][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M4a_autoencoder@42).
+[2026-12-08 21:08:24,844][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M4a_autoencoder@13).
+[2026-12-08 21:09:55,380][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M4a_autoencoder@21).
+[2026-12-08 21:11:26,931][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M4a_autoencoder@99).
+[2026-12-08 21:11:37,330][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M4b_vae@42).
+[2026-12-08 21:12:19,203][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M4b_vae@7).
+[2026-12-08 21:13:38,605][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M4b_vae@13).
+[2026-12-08 21:17:21,545][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M4a_autoencoder@99).
+[2026-12-08 21:18:04,893][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M4b_vae@42).
+[2026-12-08 21:18:34,822][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M4b_vae@7).
+[2026-12-08 21:18:42,089][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M5c_euler@42).
+[2026-12-08 21:18:52,638][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M5c_euler@42).
+[2026-12-08 21:19:00,125][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M5c_euler@7).
+[2026-12-08 21:19:09,745][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M5c_euler@7).
+[2026-12-08 21:19:17,306][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M5c_euler@13).
+[2026-12-08 21:19:27,012][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M5c_euler@13).
+[2026-12-08 21:19:34,260][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M5c_euler@21).
+[2026-12-08 21:19:43,594][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M4b_vae@13).
+[2026-12-08 21:19:44,452][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M5c_euler@21).
+[2026-12-08 21:19:50,343][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M5c_euler@99).
+[2026-12-08 21:19:59,793][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M5c_euler@99).
+[2026-12-08 21:20:37,963][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M4b_vae@21).
+[2026-12-08 21:21:32,702][authbench.pipeline.train_eval][INFO] - Scored day 11: 14012543 events, 1 models (M4b_vae@99).
+[2026-12-08 21:25:23,193][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M4b_vae@21).
+[2026-12-08 21:26:15,965][authbench.pipeline.train_eval][INFO] - Scored day 12: 19870848 events, 1 models (M4b_vae@99).
+[2026-12-08 21:26:17,760][authbench.evaluate.stats_tests][INFO] - Bootstrap: 200 resamples x 13 models over 39 positive blocks, 0 degenerate draws redrawn.
+[2026-12-08 21:26:17,769][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 21:26:17,821][authbench.evaluate.stats_tests][INFO] - Bootstrap: 200 resamples x 13 models over 39 positive blocks, 0 degenerate draws redrawn.
+[2026-12-08 21:26:17,829][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 21:26:17,845][authbench.evaluate.stats_tests][INFO] - Bootstrap: 200 resamples x 13 models over 39 positive blocks, 0 degenerate draws redrawn.
+[2026-12-08 21:26:17,853][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 21:26:17,908][authbench.evaluate.stats_tests][INFO] - Bootstrap: 200 resamples x 13 models over 39 positive blocks, 0 degenerate draws redrawn.
+[2026-12-08 21:26:17,916][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 21:26:18,785][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 21:26:18,988][__main__][INFO] - r1_unsupervised M0a_random: AUC-PR=0.0000 [0.0000, 0.0000]
+[2026-12-08 21:26:19,185][__main__][INFO] - r1_unsupervised M0b_always_fail: AUC-PR=0.0000 [0.0000, 0.0000]
+[2026-12-08 21:26:19,327][__main__][INFO] - r1_unsupervised M2a_pair_rarity: AUC-PR=0.0009 [0.0003, 0.0023]
+[2026-12-08 21:26:19,520][__main__][INFO] - r1_unsupervised M2c_source_rarity: AUC-PR=0.0001 [0.0000, 0.0005]
+[2026-12-08 21:26:19,708][__main__][INFO] - r1_unsupervised M2b_pca_reconstruction: AUC-PR=0.0020 [0.0007, 0.0069]
+[2026-12-08 21:26:19,873][__main__][INFO] - r1_unsupervised M3a_iforest: AUC-PR=0.0001 [0.0000, 0.0002]
+[2026-12-08 21:26:20,022][__main__][INFO] - r1_unsupervised M3b_ecod: AUC-PR=0.0003 [0.0001, 0.0011]
+[2026-12-08 21:26:20,186][__main__][INFO] - r1_unsupervised M3b_hbos: AUC-PR=0.0001 [0.0000, 0.0002]
+[2026-12-08 21:26:20,400][__main__][INFO] - r1_unsupervised M1_rules: AUC-PR=0.0004 [0.0000, 0.0022]
+[2026-12-08 21:26:20,620][__main__][INFO] - r1_unsupervised M1u_rules_uniform: AUC-PR=0.0000 [0.0000, 0.0000]
+[2026-12-08 21:26:20,857][__main__][INFO] - r1_unsupervised M4a_autoencoder: AUC-PR=0.0029 [0.0016, 0.0062]
+[2026-12-08 21:26:21,035][__main__][INFO] - r1_unsupervised M4b_vae: AUC-PR=0.0014 [0.0004, 0.0057]
+[2026-12-08 21:26:21,234][__main__][INFO] - r1_unsupervised M5c_euler: AUC-PR=0.0015 [0.0008, 0.0030]
+[2026-12-08 21:26:21,239][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 21:26:21,248][__main__][INFO] - r1_unsupervised: 0/78 pairwise AUC-PR differences significant at alpha=0.05 after holm_bonferroni correction.
+[2026-12-08 21:26:29,265][__main__][INFO] - Wrote headline figure to reports/runs/20261208T170201Z/temporal/figures/campaign_recall_vs_budget.png
+[2026-12-08 21:26:29,350][__main__][INFO] - Regime r2_semi_supervised
+[2026-12-08 21:26:37,312][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:26:41,377][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:26:45,185][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:26:49,085][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:26:52,977][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:26:56,967][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:27:35,102][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M2b_pca_reconstruction#1).
+[2026-12-08 21:27:38,289][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M2b_pca_reconstruction#2).
+[2026-12-08 21:27:43,703][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M2b_pca_reconstruction#3).
+[2026-12-08 21:28:00,680][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M2b_pca_reconstruction#0).
+[2026-12-08 21:28:03,262][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M2b_pca_reconstruction#1).
+[2026-12-08 21:28:12,907][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M2b_pca_reconstruction#2).
+[2026-12-08 21:28:22,263][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M2b_pca_reconstruction#3).
+[2026-12-08 21:28:25,218][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M2b_pca_reconstruction#1).
+[2026-12-08 21:28:38,760][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M2b_pca_reconstruction#2).
+[2026-12-08 21:28:47,697][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M2b_pca_reconstruction#0).
+[2026-12-08 21:28:53,235][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M2b_pca_reconstruction#3).
+[2026-12-08 21:29:16,078][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M2b_pca_reconstruction#4).
+[2026-12-08 21:29:30,516][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M2b_pca_reconstruction#0).
+[2026-12-08 21:29:47,889][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M2b_pca_reconstruction#5).
+[2026-12-08 21:29:59,234][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M2b_pca_reconstruction#4).
+[2026-12-08 21:30:30,584][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M2b_pca_reconstruction#4).
+[2026-12-08 21:30:43,943][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M2b_pca_reconstruction#5).
+[2026-12-08 21:31:26,541][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M2b_pca_reconstruction#5).
+[2026-12-08 21:31:27,166][authbench.pipeline.tuning][INFO] - Tuned M2b_pca_reconstruction on validation: candidate 1 of 6, AUC-PR 0.0055 (default 0.0001).
+[2026-12-08 21:31:27,188][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:32:29,179][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:32:56,915][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:33:30,171][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:34:08,801][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:34:59,379][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:36:11,923][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:37:49,066][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:39:48,035][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:43:01,503][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#1).
+[2026-12-08 21:43:12,371][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#2).
+[2026-12-08 21:43:21,475][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#3).
+[2026-12-08 21:43:54,443][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#1).
+[2026-12-08 21:44:05,226][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#0).
+[2026-12-08 21:44:15,324][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#2).
+[2026-12-08 21:44:26,126][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#1).
+[2026-12-08 21:44:33,094][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#3).
+[2026-12-08 21:44:54,224][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#2).
+[2026-12-08 21:45:18,533][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#3).
+[2026-12-08 21:45:51,610][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#4).
+[2026-12-08 21:46:02,953][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#0).
+[2026-12-08 21:46:56,069][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#5).
+[2026-12-08 21:47:09,330][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#4).
+[2026-12-08 21:47:14,986][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#0).
+[2026-12-08 21:48:02,074][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#6).
+[2026-12-08 21:48:08,131][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#4).
+[2026-12-08 21:48:48,089][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#5).
+[2026-12-08 21:50:13,741][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#5).
+[2026-12-08 21:50:31,463][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#6).
+[2026-12-08 21:50:34,121][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#7).
+[2026-12-08 21:52:02,914][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest#8).
+[2026-12-08 21:52:25,139][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#6).
+[2026-12-08 21:53:35,533][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#7).
+[2026-12-08 21:55:36,918][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest#8).
+[2026-12-08 21:55:54,332][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#7).
+[2026-12-08 21:58:20,496][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest#8).
+[2026-12-08 21:58:21,108][authbench.pipeline.tuning][INFO] - Tuned M3a_iforest on validation: candidate 3 of 9, AUC-PR 0.0001 (default 0.0000).
+[2026-12-08 21:58:21,130][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:58:29,572][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:58:36,590][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:58:43,394][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:58:50,293][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:58:57,119][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:59:04,069][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:59:11,000][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:59:18,073][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:59:25,194][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:59:32,267][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:59:39,633][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 21:59:47,023][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 22:00:13,765][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#1).
+[2026-12-08 22:00:13,931][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#2).
+[2026-12-08 22:00:14,206][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#3).
+[2026-12-08 22:00:14,811][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#0).
+[2026-12-08 22:00:27,098][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#3).
+[2026-12-08 22:00:27,399][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#1).
+[2026-12-08 22:00:27,461][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#2).
+[2026-12-08 22:00:29,288][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#0).
+[2026-12-08 22:00:37,292][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#3).
+[2026-12-08 22:00:37,992][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#1).
+[2026-12-08 22:00:38,019][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#2).
+[2026-12-08 22:00:40,590][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#0).
+[2026-12-08 22:00:52,971][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#4).
+[2026-12-08 22:00:53,380][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#5).
+[2026-12-08 22:00:54,994][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#6).
+[2026-12-08 22:00:57,080][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#7).
+[2026-12-08 22:01:06,806][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#4).
+[2026-12-08 22:01:07,661][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#5).
+[2026-12-08 22:01:09,848][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#6).
+[2026-12-08 22:01:12,052][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#7).
+[2026-12-08 22:01:17,689][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#4).
+[2026-12-08 22:01:18,337][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#5).
+[2026-12-08 22:01:21,381][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#6).
+[2026-12-08 22:01:23,539][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#7).
+[2026-12-08 22:01:34,434][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#8).
+[2026-12-08 22:01:36,438][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#9).
+[2026-12-08 22:01:39,349][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#10).
+[2026-12-08 22:01:41,492][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos#11).
+[2026-12-08 22:01:49,383][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#8).
+[2026-12-08 22:01:52,569][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#9).
+[2026-12-08 22:01:55,276][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#10).
+[2026-12-08 22:01:57,644][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos#11).
+[2026-12-08 22:02:00,732][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#8).
+[2026-12-08 22:02:04,768][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#9).
+[2026-12-08 22:02:07,335][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#10).
+[2026-12-08 22:02:09,606][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos#11).
+[2026-12-08 22:02:10,477][authbench.pipeline.tuning][INFO] - Tuned M3b_hbos on validation: candidate 10 of 12, AUC-PR 0.0001 (default 0.0001).
+[2026-12-08 22:02:40,660][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#3).
+[2026-12-08 22:02:41,307][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#0).
+[2026-12-08 22:02:41,365][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#1).
+[2026-12-08 22:02:41,993][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#2).
+[2026-12-08 22:03:04,471][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#3).
+[2026-12-08 22:03:04,713][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#1).
+[2026-12-08 22:03:05,459][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#0).
+[2026-12-08 22:03:05,632][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#2).
+[2026-12-08 22:03:24,212][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#3).
+[2026-12-08 22:03:24,724][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#1).
+[2026-12-08 22:03:24,908][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#0).
+[2026-12-08 22:03:25,594][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#2).
+[2026-12-08 22:03:50,994][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#5).
+[2026-12-08 22:03:51,183][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#4).
+[2026-12-08 22:03:51,576][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#7).
+[2026-12-08 22:03:51,756][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#6).
+[2026-12-08 22:04:13,633][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#7).
+[2026-12-08 22:04:14,356][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#4).
+[2026-12-08 22:04:14,548][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#5).
+[2026-12-08 22:04:14,977][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#6).
+[2026-12-08 22:04:32,124][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#7).
+[2026-12-08 22:04:32,437][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#6).
+[2026-12-08 22:04:33,212][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#5).
+[2026-12-08 22:04:33,647][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#4).
+[2026-12-08 22:04:59,324][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#8).
+[2026-12-08 22:05:00,090][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#11).
+[2026-12-08 22:05:00,214][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#10).
+[2026-12-08 22:05:00,427][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#9).
+[2026-12-08 22:05:22,913][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#11).
+[2026-12-08 22:05:23,422][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#8).
+[2026-12-08 22:05:23,754][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#9).
+[2026-12-08 22:05:24,351][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#10).
+[2026-12-08 22:05:42,387][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#9).
+[2026-12-08 22:05:42,460][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#11).
+[2026-12-08 22:05:43,130][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#8).
+[2026-12-08 22:05:43,456][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#10).
+[2026-12-08 22:06:10,747][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#13).
+[2026-12-08 22:06:10,793][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#15).
+[2026-12-08 22:06:10,923][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#12).
+[2026-12-08 22:06:11,939][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#14).
+[2026-12-08 22:06:34,780][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#15).
+[2026-12-08 22:06:35,549][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#13).
+[2026-12-08 22:06:35,664][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#12).
+[2026-12-08 22:06:36,200][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#14).
+[2026-12-08 22:06:53,515][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#15).
+[2026-12-08 22:06:54,128][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#13).
+[2026-12-08 22:06:54,166][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#14).
+[2026-12-08 22:06:54,869][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#12).
+[2026-12-08 22:07:20,124][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#16).
+[2026-12-08 22:07:21,181][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#19).
+[2026-12-08 22:07:21,443][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#18).
+[2026-12-08 22:07:21,483][authbench.pipeline.train_eval][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules#17).
+[2026-12-08 22:07:44,460][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#19).
+[2026-12-08 22:07:44,870][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#16).
+[2026-12-08 22:07:45,085][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#17).
+[2026-12-08 22:07:45,985][authbench.pipeline.train_eval][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules#18).
+[2026-12-08 22:08:02,877][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#19).
+[2026-12-08 22:08:03,446][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#16).
+[2026-12-08 22:08:04,322][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#17).
+[2026-12-08 22:08:04,532][authbench.pipeline.train_eval][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules#18).
+[2026-12-08 22:08:05,174][authbench.pipeline.tuning][INFO] - Tuned M1_rules on validation: candidate 12 of 20, AUC-PR 0.0004 (default 0.0000).
+[2026-12-08 22:08:07,163][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 22:13:10,019][authbench.models.base][INFO] - Fitting on a seeded sample of 5000000/133093536 training rows.
+[2026-12-08 22:23:21,595][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M0b_always_fail).
+[2026-12-08 22:23:22,508][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M0b_always_fail).
+[2026-12-08 22:23:23,152][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M0b_always_fail).
+[2026-12-08 22:23:24,595][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M2a_pair_rarity).
+[2026-12-08 22:23:25,472][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M2c_source_rarity).
+[2026-12-08 22:23:25,850][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M0a_random).
+[2026-12-08 22:23:27,866][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M2a_pair_rarity).
+[2026-12-08 22:23:29,580][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M2c_source_rarity).
+[2026-12-08 22:23:30,529][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M2a_pair_rarity).
+[2026-12-08 22:23:30,777][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M0a_random).
+[2026-12-08 22:23:32,800][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M2c_source_rarity).
+[2026-12-08 22:23:34,498][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M0a_random).
+[2026-12-08 22:23:50,950][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M2b_pca_reconstruction).
+[2026-12-08 22:23:55,710][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M3b_hbos).
+[2026-12-08 22:24:11,488][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M3b_hbos).
+[2026-12-08 22:24:16,405][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M2b_pca_reconstruction).
+[2026-12-08 22:24:23,236][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M3b_hbos).
+[2026-12-08 22:24:35,825][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M2b_pca_reconstruction).
+[2026-12-08 22:24:48,276][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M3a_iforest).
+[2026-12-08 22:24:48,354][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M1_rules).
+[2026-12-08 22:24:59,973][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M1u_rules_uniform).
+[2026-12-08 22:25:12,369][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M1_rules).
+[2026-12-08 22:25:21,788][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M1u_rules_uniform).
+[2026-12-08 22:25:30,545][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M1_rules).
+[2026-12-08 22:25:39,572][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M1u_rules_uniform).
+[2026-12-08 22:25:51,017][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M3b_ecod).
+[2026-12-08 22:25:58,904][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M3a_iforest).
+[2026-12-08 22:26:43,706][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M3a_iforest).
+[2026-12-08 22:26:54,939][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M5c_euler).
+[2026-12-08 22:27:03,789][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M5c_euler).
+[2026-12-08 22:27:10,773][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M5c_euler).
+[2026-12-08 22:27:39,263][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M3b_ecod).
+[2026-12-08 22:29:11,714][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M3b_ecod).
+[2026-12-08 22:29:30,696][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M4a_autoencoder).
+[2026-12-08 22:30:04,384][__mp_main__][INFO] - Scored day 8: 19374688 events, 1 models (M4b_vae).
+[2026-12-08 22:33:11,002][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M4a_autoencoder).
+[2026-12-08 22:34:11,596][__mp_main__][INFO] - Scored day 9: 18141723 events, 1 models (M4b_vae).
+[2026-12-08 22:36:06,294][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M4a_autoencoder).
+[2026-12-08 22:37:22,497][__mp_main__][INFO] - Scored day 10: 14170694 events, 1 models (M4b_vae).
+[2026-12-08 22:38:02,357][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M0b_always_fail).
+[2026-12-08 22:38:02,495][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M2a_pair_rarity).
+[2026-12-08 22:38:06,164][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M2c_source_rarity).
+[2026-12-08 22:38:07,286][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M0a_random).
+[2026-12-08 22:38:54,459][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M0b_always_fail).
+[2026-12-08 22:38:57,347][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M2a_pair_rarity).
+[2026-12-08 22:39:01,637][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M2c_source_rarity).
+[2026-12-08 22:39:04,254][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M0a_random).
+[2026-12-08 22:40:28,679][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M3b_hbos).
+[2026-12-08 22:40:47,997][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M2b_pca_reconstruction).
+[2026-12-08 22:41:38,030][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M3b_hbos).
+[2026-12-08 22:42:05,145][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M2b_pca_reconstruction).
+[2026-12-08 22:42:56,295][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M3a_iforest).
+[2026-12-08 22:43:21,334][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M1_rules).
+[2026-12-08 22:43:52,577][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M1u_rules_uniform).
+[2026-12-08 22:44:31,598][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M1_rules).
+[2026-12-08 22:44:51,010][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M3a_iforest).
+[2026-12-08 22:45:12,385][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M1u_rules_uniform).
+[2026-12-08 22:46:04,923][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M3b_ecod).
+[2026-12-08 22:46:17,316][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M5c_euler).
+[2026-12-08 22:47:20,784][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M5c_euler).
+[2026-12-08 22:49:45,963][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M3b_ecod).
+[2026-12-08 22:58:38,486][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M4a_autoencoder).
+[2026-12-08 23:00:14,741][__mp_main__][INFO] - Scored day 11: 14012543 events, 1 models (M4b_vae).
+[2026-12-08 23:03:22,575][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M4a_autoencoder).
+[2026-12-08 23:05:22,839][__mp_main__][INFO] - Scored day 12: 19870848 events, 1 models (M4b_vae).
+[2026-12-08 23:05:23,952][authbench.evaluate.stats_tests][INFO] - Bootstrap: 200 resamples x 13 models over 39 positive blocks, 0 degenerate draws redrawn.
+[2026-12-08 23:05:23,961][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 23:05:24,013][authbench.evaluate.stats_tests][INFO] - Bootstrap: 200 resamples x 13 models over 39 positive blocks, 0 degenerate draws redrawn.
+[2026-12-08 23:05:24,021][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 23:05:24,036][authbench.evaluate.stats_tests][INFO] - Bootstrap: 200 resamples x 13 models over 39 positive blocks, 0 degenerate draws redrawn.
+[2026-12-08 23:05:24,044][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 23:05:24,099][authbench.evaluate.stats_tests][INFO] - Bootstrap: 200 resamples x 13 models over 39 positive blocks, 0 degenerate draws redrawn.
+[2026-12-08 23:05:24,107][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 23:05:24,954][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 23:05:25,146][__main__][INFO] - r2_semi_supervised M0a_random: AUC-PR=0.0000 [0.0000, 0.0000]
+[2026-12-08 23:05:25,337][__main__][INFO] - r2_semi_supervised M0b_always_fail: AUC-PR=0.0000 [0.0000, 0.0000]
+[2026-12-08 23:05:25,516][__main__][INFO] - r2_semi_supervised M2a_pair_rarity: AUC-PR=0.0009 [0.0003, 0.0023]
+[2026-12-08 23:05:25,712][__main__][INFO] - r2_semi_supervised M2c_source_rarity: AUC-PR=0.0001 [0.0000, 0.0005]
+[2026-12-08 23:05:25,911][__main__][INFO] - r2_semi_supervised M2b_pca_reconstruction: AUC-PR=0.0020 [0.0007, 0.0070]
+[2026-12-08 23:05:26,107][__main__][INFO] - r2_semi_supervised M3a_iforest: AUC-PR=0.0001 [0.0000, 0.0002]
+[2026-12-08 23:05:26,294][__main__][INFO] - r2_semi_supervised M3b_ecod: AUC-PR=0.0003 [0.0001, 0.0011]
+[2026-12-08 23:05:26,490][__main__][INFO] - r2_semi_supervised M3b_hbos: AUC-PR=0.0001 [0.0000, 0.0002]
+[2026-12-08 23:05:26,712][__main__][INFO] - r2_semi_supervised M1_rules: AUC-PR=0.0004 [0.0000, 0.0024]
+[2026-12-08 23:05:26,906][__main__][INFO] - r2_semi_supervised M1u_rules_uniform: AUC-PR=0.0000 [0.0000, 0.0000]
+[2026-12-08 23:05:27,100][__main__][INFO] - r2_semi_supervised M4a_autoencoder: AUC-PR=0.0014 [0.0007, 0.0035]
+[2026-12-08 23:05:27,297][__main__][INFO] - r2_semi_supervised M4b_vae: AUC-PR=0.0009 [0.0004, 0.0025]
+[2026-12-08 23:05:27,494][__main__][INFO] - r2_semi_supervised M5c_euler: AUC-PR=0.0009 [0.0005, 0.0019]
+[2026-12-08 23:05:27,500][authbench.evaluate.stats_tests][WARNING] - 200 resamples cannot resolve a p-value below 0.00995, but Holm-Bonferroni over 78 pairs demands 0.00064. Every comparison will come back non-significant by arithmetic alone: indistinguishable from a real null result. Raise eval.bootstrap.n_resamples to at least 3119.
+[2026-12-08 23:05:27,511][__main__][INFO] - r2_semi_supervised: 0/78 pairwise AUC-PR differences significant at alpha=0.05 after holm_bonferroni correction.
+[2026-12-08 23:05:35,338][__main__][INFO] - Wrote headline figure to reports/runs/20261208T170201Z/temporal/figures/r2_semi_supervised/campaign_recall_vs_budget.png
+[2026-12-08T23:05:37Z] done evaluate_temporal in 20090 s
+[2026-12-08T23:05:37Z] run finished in 6.06 h, about 5.19 EUR at 0.857 EUR/h
+[2026-12-08T23:05:37Z] archived to reports/runs/20261208T170201Z.tar.gz

@@ -25,12 +25,9 @@ class TimeToDetectionResult:
 def time_to_detection(
     frame: pl.DataFrame, score_col: str, k: int, model_name: str
 ) -> TimeToDetectionResult:
-    """Delay between a campaign's first event and the first alert that
-    concerns it, at alert budget `k`.
+    """Delay from each campaign's first event to its first alert at daily budget `k`.
 
-    Campaigns never detected at this budget are counted in
-    `n_never_detected` and excluded from `detected_delay_seconds` — never
-    silently dropped from the denominator.
+    Undetected campaigns count in `n_never_detected` and in the total, not in the delays.
     """
     campaign_events = frame.filter(pl.col("campaign_id").is_not_null())
     first_event_time = campaign_events.group_by("campaign_id").agg(

@@ -1,8 +1,4 @@
-"""Integration test: ingest -> clean -> label -> split -> features -> model
--> evaluate, wired together exactly like `authbench.cli.demo`, but against a
-small in-memory-generated sample so the suite stays fast. The CLI's own
-`make demo` path (full default-sized sample) is exercised separately in CI.
-"""
+"""Ingest to evaluation, wired as `authbench.cli.demo`, on a small generated sample."""
 
 from __future__ import annotations
 

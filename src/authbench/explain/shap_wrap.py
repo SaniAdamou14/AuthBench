@@ -1,11 +1,7 @@
 """Per-event feature attribution (`authbench[explain]` extra).
 
-Contribution sources differ by model family:
-tree-based models (IForest, ECOD, HBOS, PCA-adjacent) get SHAP values;
-autoencoders get per-dimension reconstruction error (the most informative
-proxy for "what looked wrong" without a differentiable attribution method);
-the rule engine's own rank-normalized weighted contributions are used
-directly — no need for a post-hoc method when the model already IS additive.
+Tree models get SHAP values, autoencoders per-dimension reconstruction error, and the additive
+rule engine its own weighted contributions.
 """
 
 from __future__ import annotations
@@ -57,7 +53,5 @@ def shap_contributions_tree(
 def reconstruction_error_contributions(
     x_row: np.ndarray, x_reconstructed_row: np.ndarray
 ) -> np.ndarray:
-    """Per-dimension squared reconstruction error — the autoencoder-family
-    proxy for feature contribution.
-    """
+    """Per-dimension squared reconstruction error: the autoencoder proxy for contribution."""
     return np.asarray((x_row - x_reconstructed_row) ** 2)

@@ -1,0 +1,233 @@
+[
+  {
+    "scheme": {
+      "benign": "independent",
+      "stratified": false
+    },
+    "n_degenerate_discarded": 0,
+    "intervals": {
+      "M0a_random": {
+        "ci_low": 1.3620186300488961e-06,
+        "ci_high": 3.182086707581022e-06,
+        "method": "bca"
+      },
+      "M0b_always_fail": {
+        "ci_low": 1.379352800497858e-06,
+        "ci_high": 3.195790855268835e-06,
+        "method": "bca"
+      },
+      "M2a_pair_rarity": {
+        "ci_low": 0.0002595135723513205,
+        "ci_high": 0.0008769547247180137,
+        "method": "bca"
+      },
+      "M2c_source_rarity": {
+        "ci_low": 1.0832989502261858e-05,
+        "ci_high": 2.8345578420057935e-05,
+        "method": "bca"
+      },
+      "M2b_pca_reconstruction": {
+        "ci_low": 7.828708107050667e-06,
+        "ci_high": 1.784447197166464e-05,
+        "method": "bca"
+      },
+      "M3a_iforest": {
+        "ci_low": 4.423994456696877e-05,
+        "ci_high": 0.00013088639430144507,
+        "method": "bca"
+      },
+      "M3b_ecod": {
+        "ci_low": 0.00010714080242449379,
+        "ci_high": 0.0003599149214799506,
+        "method": "bca"
+      },
+      "M3b_hbos": {
+        "ci_low": 4.201849192742685e-05,
+        "ci_high": 9.199922519748436e-05,
+        "method": "bca"
+      },
+      "M1_rules": {
+        "ci_low": 8.349925641282061e-07,
+        "ci_high": 1.780056881734204e-06,
+        "method": "bca"
+      },
+      "M1u_rules_uniform": {
+        "ci_low": 8.349807120921959e-07,
+        "ci_high": 1.7800438916237576e-06,
+        "method": "bca"
+      },
+      "M4a_autoencoder": {
+        "ci_low": 1.1577121395342053e-05,
+        "ci_high": 2.658838700459165e-05,
+        "method": "bca"
+      },
+      "M4b_vae": {
+        "ci_low": 5.4333804802375286e-05,
+        "ci_high": 0.00013070670248770062,
+        "method": "bca"
+      },
+      "M5c_euler": {
+        "ci_low": 0.0003779709564807947,
+        "ci_high": 0.0009249152350189678,
+        "method": "bca"
+      }
+    },
+    "n_significant": 68,
+    "n_pairs": 78,
+    "verdict_changed": []
+  },
+  {
+    "scheme": {
+      "benign": "fixed",
+      "stratified": false
+    },
+    "n_degenerate_discarded": 0,
+    "intervals": {
+      "M0a_random": {
+        "ci_low": 1.3622243054130146e-06,
+        "ci_high": 3.18293890365479e-06,
+        "method": "bca"
+      },
+      "M0b_always_fail": {
+        "ci_low": 1.37935286214242e-06,
+        "ci_high": 3.1966612558959584e-06,
+        "method": "bca"
+      },
+      "M2a_pair_rarity": {
+        "ci_low": 0.0002594686886013405,
+        "ci_high": 0.0008770912246876828,
+        "method": "bca"
+      },
+      "M2c_source_rarity": {
+        "ci_low": 1.08339232494846e-05,
+        "ci_high": 2.834716122814786e-05,
+        "method": "bca"
+      },
+      "M2b_pca_reconstruction": {
+        "ci_low": 7.825135794344789e-06,
+        "ci_high": 1.784157445355923e-05,
+        "method": "bca"
+      },
+      "M3a_iforest": {
+        "ci_low": 4.426131758457429e-05,
+        "ci_high": 0.0001310858282538558,
+        "method": "bca"
+      },
+      "M3b_ecod": {
+        "ci_low": 0.00010711822529022415,
+        "ci_high": 0.00035975320417361056,
+        "method": "bca"
+      },
+      "M3b_hbos": {
+        "ci_low": 4.202535261959726e-05,
+        "ci_high": 9.204105304499604e-05,
+        "method": "bca"
+      },
+      "M1_rules": {
+        "ci_low": 8.349973135734062e-07,
+        "ci_high": 1.7800336330623292e-06,
+        "method": "bca"
+      },
+      "M1u_rules_uniform": {
+        "ci_low": 8.349973135734062e-07,
+        "ci_high": 1.7800336330623292e-06,
+        "method": "bca"
+      },
+      "M4a_autoencoder": {
+        "ci_low": 1.1577144426332435e-05,
+        "ci_high": 2.657440674157244e-05,
+        "method": "bca"
+      },
+      "M4b_vae": {
+        "ci_low": 5.4377062704977086e-05,
+        "ci_high": 0.0001306954603099049,
+        "method": "bca"
+      },
+      "M5c_euler": {
+        "ci_low": 0.0003776522056126069,
+        "ci_high": 0.0009257324218044513,
+        "method": "bca"
+      }
+    },
+    "n_significant": 68,
+    "n_pairs": 78,
+    "verdict_changed": []
+  },
+  {
+    "scheme": {
+      "benign": "common",
+      "stratified": true
+    },
+    "n_degenerate_discarded": 0,
+    "intervals": {
+      "M0a_random": {
+        "ci_low": 1.4490953197982958e-06,
+        "ci_high": 3.111645064070993e-06,
+        "method": "bca"
+      },
+      "M0b_always_fail": {
+        "ci_low": 1.4700484601670378e-06,
+        "ci_high": 3.1437509014387507e-06,
+        "method": "bca"
+      },
+      "M2a_pair_rarity": {
+        "ci_low": 0.0002714934114993193,
+        "ci_high": 0.0008699819944043943,
+        "method": "bca"
+      },
+      "M2c_source_rarity": {
+        "ci_low": 1.1429733444290145e-05,
+        "ci_high": 2.8579037602264596e-05,
+        "method": "bca"
+      },
+      "M2b_pca_reconstruction": {
+        "ci_low": 8.506074303831998e-06,
+        "ci_high": 1.7118874301637576e-05,
+        "method": "bca"
+      },
+      "M3a_iforest": {
+        "ci_low": 4.606984461949325e-05,
+        "ci_high": 0.0001266349894803693,
+        "method": "bca"
+      },
+      "M3b_ecod": {
+        "ci_low": 0.00011191219793130462,
+        "ci_high": 0.0003642053853526343,
+        "method": "bca"
+      },
+      "M3b_hbos": {
+        "ci_low": 4.4806989131553544e-05,
+        "ci_high": 8.969962147299384e-05,
+        "method": "bca"
+      },
+      "M1_rules": {
+        "ci_low": 8.905024845254415e-07,
+        "ci_high": 1.7554326155190897e-06,
+        "method": "bca"
+      },
+      "M1u_rules_uniform": {
+        "ci_low": 8.905024845254415e-07,
+        "ci_high": 1.7554326155190897e-06,
+        "method": "bca"
+      },
+      "M4a_autoencoder": {
+        "ci_low": 1.2436448187120315e-05,
+        "ci_high": 2.586344255012697e-05,
+        "method": "bca"
+      },
+      "M4b_vae": {
+        "ci_low": 5.8316276148620046e-05,
+        "ci_high": 0.00012648203190970957,
+        "method": "bca"
+      },
+      "M5c_euler": {
+        "ci_low": 0.00039843408600353456,
+        "ci_high": 0.0009052212701760366,
+        "method": "bca"
+      }
+    },
+    "n_significant": 68,
+    "n_pairs": 78,
+    "verdict_changed": []
+  }
+]

@@ -1,0 +1,19 @@
+torch 2.14.1+cpu, default intra-op threads 6
+CPU kernel family in use: AVX2
+
+Part 1: thread count (same process, same seed, scores compared bit for bit)
+AutoencoderScorer rows=600: 1 thread twice identical=True; 2 threads identical=True (max abs diff 0.00e+00); 6 threads identical=True (max abs diff 0.00e+00); 12 threads identical=True (max abs diff 0.00e+00) [3s]
+AutoencoderScorer rows=200000: 1 thread twice identical=True; 2 threads identical=True (max abs diff 0.00e+00); 6 threads identical=True (max abs diff 0.00e+00); 12 threads identical=True (max abs diff 0.00e+00) [10s]
+VAEScorer rows=600: 1 thread twice identical=True; 2 threads identical=True (max abs diff 0.00e+00); 6 threads identical=True (max abs diff 0.00e+00); 12 threads identical=True (max abs diff 0.00e+00) [1s]
+VAEScorer rows=200000: 1 thread twice identical=True; 2 threads identical=True (max abs diff 0.00e+00); 6 threads identical=True (max abs diff 0.00e+00); 12 threads identical=True (max abs diff 0.00e+00) [14s]
+
+Part 2: CPU kernel family (fresh processes, 1 thread)
+avx512: could not run on this CPU (exit code 3221225501)
+default vs default, AutoencoderScorer rows=600: identical=True, max abs diff 0.00e+00, same ranking=True
+default vs default, AutoencoderScorer rows=200000: identical=True, max abs diff 0.00e+00, same ranking=True
+default vs default, VAEScorer rows=600: identical=True, max abs diff 0.00e+00, same ranking=True
+default vs default, VAEScorer rows=200000: identical=True, max abs diff 0.00e+00, same ranking=True
+avx2 vs default, AutoencoderScorer rows=600: identical=False, max abs diff 1.60e-07, same ranking=False
+avx2 vs default, AutoencoderScorer rows=200000: identical=False, max abs diff 1.10e-02, same ranking=False
+avx2 vs default, VAEScorer rows=600: identical=False, max abs diff 1.42e-07, same ranking=True
+avx2 vs default, VAEScorer rows=200000: identical=False, max abs diff 1.22e-01, same ranking=False

@@ -1,18 +1,6 @@
-"""A model's score must belong to the row it was computed from.
+"""Every catalog model's score belongs to the row it was computed from, in any input order.
 
-Both callers attach scores positionally — `frame.with_columns(pl.Series(col,
-model.score(frame)))` in `cli.demo` and in `train_eval.fit_and_score_all`. That
-is only correct if `score()` returns one value per input row, *in the input's
-own order*. Nothing enforced it. Several models compute their features on
-re-sorted frames and join back (`rules.RulesScorer` does it twice, for R6 and
-R7), and a join that quietly reordered its output would attribute every event's
-score to a different event — with a results table that still looked entirely
-plausible.
-
-`models.rules` guards its own two joins with `maintain_order="left"` and says
-why. This is the same guarantee, asserted from outside, for every model in the
-catalog at once: shuffle the frame, score it again, and every event must carry
-the score it had before.
+Callers attach scores by position, while several models compute on re-sorted frames joined back.
 """
 
 from __future__ import annotations
@@ -53,15 +41,7 @@ def _catalog() -> list[object]:
     ids=["train_eval", "demo"],
 )
 def test_model_names_are_unique_within_a_catalog(catalog_name: str, catalog: list[object]) -> None:
-    """Two models sharing a name would silently become one.
-
-    Scores land on a shared frame under `score_column(name)`, and both entry
-    points attach them with `with_columns` — which *replaces* an existing
-    column rather than refusing. A duplicate name would therefore drop one
-    model's scores, evaluate the survivor twice under two labels, and report a
-    comparison of a model against itself as a genuine pair. Nothing about the
-    output would look wrong.
-    """
+    """Model names are unique per catalog (`with_columns` would replace a duplicate's scores)."""
     names = [model.name for model in catalog]  # type: ignore[attr-defined]
     duplicates = {name for name in names if names.count(name) > 1}
 
@@ -70,10 +50,7 @@ def test_model_names_are_unique_within_a_catalog(catalog_name: str, catalog: lis
 
 @pytest.mark.parametrize("model", _catalog(), ids=lambda m: str(m.name))
 def test_every_catalog_model_satisfies_the_scorer_contract(model: object) -> None:
-    """`AnomalyScorer` is the one contract a model must meet to enter the
-    results table. Checked structurally rather than by inheritance,
-    because the protocol is deliberately structural.
-    """
+    """Every catalog model meets the `AnomalyScorer` protocol, checked structurally."""
     assert isinstance(getattr(model, "name", None), str) and model.name, (  # type: ignore[attr-defined]
         "a model needs a name: it is the key its scores are stored under"
     )
@@ -95,9 +72,7 @@ def test_every_score_follows_its_own_row_through_a_shuffle(model: object) -> Non
 
 
 def test_the_random_floor_scores_an_event_not_a_position() -> None:
-    """M0a hashes `event_id`, so an event keeps its score through a shuffle; it used
-    to draw by position, which made it the one model that could not be scored by day.
-    """
+    """M0a scores by `event_id`, not position: distinct uniform scores that survive a shuffle."""
     frame = _featurized()
     model = RandomScorer()
     shuffled = frame.sample(fraction=1.0, shuffle=True, seed=19)
@@ -111,7 +86,7 @@ def test_the_random_floor_scores_an_event_not_a_position() -> None:
 
 @pytest.mark.parametrize("model", _catalog(), ids=lambda m: str(m.name))
 def test_scoring_is_repeatable_for_a_fixed_frame(model: object) -> None:
-    """Same model, same frame, twice: bit-identical reruns at the smallest scale there is."""
+    """Same model, same frame, twice: bit-identical scores."""
     frame = _featurized()
     model.fit(frame.lazy())  # type: ignore[attr-defined]
 
@@ -123,15 +98,9 @@ def test_scoring_is_repeatable_for_a_fixed_frame(model: object) -> None:
 
 @pytest.mark.parametrize("model", _catalog(), ids=lambda m: str(m.name))
 def test_every_catalog_model_declares_whether_it_is_row_local(model: object) -> None:
-    """`scores_row_locally` decides whether `train_eval` may score a model in
-    chunks, and getting it wrong produces plausible numbers rather than an
-    error. `BaseAnomalyScorer` defaults it to False for exactly that reason —
-    it is a safe default, not an answer, so a shipped model must state its own.
+    """Each catalog model declares `scores_row_locally` above `BaseAnomalyScorer`'s default.
 
-    Declaring it on a shared intermediate class counts: `_PyODScorer` sets it
-    once for every PyOD-backed model and explains why in the same place, which
-    is a decision, not an inheritance accident. Only falling through to
-    `BaseAnomalyScorer` fails.
+    A shared intermediate class such as `_PyODScorer` counts; a wrong value gives plausible numbers.
     """
     owners = [
         klass.__name__

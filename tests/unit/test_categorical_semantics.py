@@ -1,25 +1,7 @@
-"""The pipeline's two unstated assumptions about Polars `Categorical`.
+"""Polars `Categorical` joins and comparisons resolve by string value, not by physical code.
 
-`parse.clean` casts every high-cardinality identifier to `Categorical`, and two
-things downstream depend on how Polars then compares them:
-
-- `label.redteam_join` joins `auth` against `redteam` on `src_user`,
-  `src_domain`, `src_computer` and `dst_computer` — columns cast in *different*
-  frames, scanned from different files, so their physical encodings are
-  unrelated;
-- `features.event.compute_f1` derives `src_dst_user_same`,
-  `src_dst_computer_same` and `domain_crossing` by comparing two categorical
-  columns against each other.
-
-Both are correct on Polars 1.43: comparison and joins resolve by string value,
-not by physical code. Neither is guaranteed by anything this project controls.
-`pyproject.toml` pins `polars>=1.9,<2.0`, and if a release inside that range
-ever compared by code instead, the red-team join would silently match the wrong
-events and F1 would silently invert three boolean features — a benchmark that
-still produced entirely plausible numbers.
-
-There is no `pl.enable_string_cache()` anywhere in the codebase, and after
-these tests that is a recorded fact rather than an oversight.
+`label.redteam_join` joins categoricals cast in separate frames and `compute_f1` compares two
+categorical columns; no string cache is used, and the pinned Polars range does not guarantee this.
 """
 
 from __future__ import annotations
@@ -28,11 +10,7 @@ import polars as pl
 
 
 def test_categoricals_from_separate_frames_join_by_value_not_by_code() -> None:
-    """`label.redteam_join`'s join key, reduced to its essentials.
-
-    The two frames are built so their physical encodings cannot coincide: the
-    same three strings appear in a different order in each.
-    """
+    """Categoricals of two frames with different encodings join by value (`redteam_join`)."""
     left = pl.DataFrame({"k": ["zeta", "alpha", "mid"], "v": [1, 2, 3]}).with_columns(
         pl.col("k").cast(pl.Categorical)
     )
@@ -50,10 +28,7 @@ def test_categoricals_from_separate_frames_join_by_value_not_by_code() -> None:
 
 
 def test_a_categorical_join_that_should_miss_does_miss() -> None:
-    """The other half: matching by value must not become matching by anything
-    looser. A key absent from the right frame stays null however the codes line
-    up.
-    """
+    """A categorical key absent from the right frame stays null after a left join."""
     left = pl.DataFrame({"k": ["alpha", "absent"], "v": [1, 2]}).with_columns(
         pl.col("k").cast(pl.Categorical)
     )
@@ -67,13 +42,7 @@ def test_a_categorical_join_that_should_miss_does_miss() -> None:
 
 
 def test_two_categorical_columns_compare_by_value_within_one_frame() -> None:
-    """`compute_f1`'s `src_dst_user_same` / `src_dst_computer_same` /
-    `domain_crossing`, reduced to their essentials.
-
-    Both columns are cast in the same `select`, but each gets its own encoding
-    from its own order of first appearance — so `bob == bob` and `dave == dave`
-    have to be true while the underlying codes differ.
-    """
+    """Two differently encoded categorical columns of one frame compare by value (`compute_f1`)."""
     frame = pl.DataFrame(
         {
             "src_user": ["alice", "bob", "carol", "dave"],
@@ -91,9 +60,7 @@ def test_two_categorical_columns_compare_by_value_within_one_frame() -> None:
 
 
 def test_categorical_inequality_is_the_negation_of_equality() -> None:
-    """`domain_crossing` is built with `!=` rather than `==`, so the negation
-    is asserted rather than assumed to follow.
-    """
+    """Categorical `!=` is the negation of `==` (`domain_crossing` uses `!=`)."""
     frame = pl.DataFrame(
         {"src_domain": ["DOM1", "DOM2", "DOM1"], "dst_domain": ["DOM1", "DOM1", "DOM3"]}
     ).select(pl.col("src_domain").cast(pl.Categorical), pl.col("dst_domain").cast(pl.Categorical))

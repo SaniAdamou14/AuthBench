@@ -1,0 +1,13 @@
+[2026-12-08T20:30:36Z] pilote automatique démarré ; attente de la fin de la répétition (tmux run)
+[2026-12-08T21:05:30Z] pilote automatique démarré ; attente de la fin de la répétition (tmux run)
+[2026-12-08T21:16:06Z] pilote automatique démarré ; attente de la fin de la répétition (tmux run)
+[2026-12-08T23:06:08Z] répétition terminée : reports/runs/20261208T170201Z
+5b92be25476a702435efab24711f219b5f188372
+[2026-12-08T23:06:08Z] répétition valide ; pic mémoire : 18:17:32 48228 MiB
+[2026-12-08T23:06:08Z] lancement du run complet (SCORING_JOBS=4, REUSE_INTERIM=1)
+[2026-12-08T23:06:28Z] run complet lancé
+[2026-12-09T13:27:36Z] run complet terminé
+-rw-r--r-- 1 root root  655944 Dec  8 23:05 reports/runs/20261208T170201Z.tar.gz
+-rw-r--r-- 1 root root 1041009 Dec  9 13:26 reports/runs/20261208T230608Z.tar.gz
+ce63ff9081ad64402ce9e468ffe93671fbb0032f1969e21ac38c735c53017552  reports/runs/20261208T170201Z.tar.gz
+a60c9cdf43e94a908b151169dd8e86ddf21ad492667ff91b43167faa1cfd2187  reports/runs/20261208T230608Z.tar.gz

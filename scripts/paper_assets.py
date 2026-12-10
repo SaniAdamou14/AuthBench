@@ -1,13 +1,10 @@
-"""Generate every number, table and figure of the paper from the committed run outputs.
+"""Generate every number, table and figure of the paper into `reports/paper/generated/`.
 
-Writes `reports/paper/generated/`: `numbers.tex` (macros), one `.tex` table per
-table, and the figures. Nothing in the paper is typed by hand; CI regenerates
-the `.tex` files and fails if they differ from the committed copies.
-
-The evaluated run is `reports/runs/20261022T102638Z` (both protocols, Euler's fidelity check
-and the authors' Euler code). The wider-window run of September 2026 is read only for the
-temporal split statistics, which its `split_summary.json` records for the same partitions,
-and for the comparison with the earlier code; the demo for the circularity control.
+CI regenerates the `.tex` files and fails on any difference. Sources: the pre-registered v3 run
+`20261208T230608Z`; the October 2026 run `20261022T102638Z` (report v2) for the comparison with v2
+and for the diagnostics that read only the raw data and the labels, which both runs share (checked
+by `_check_carried_over`); the September 2026 wider-window run only for the temporal split (same
+partitions, checked) and the earlier-code table; the demo only for the circularity control.
 """
 
 from __future__ import annotations
@@ -38,12 +35,16 @@ from authbench.evaluate.budget import (  # noqa: E402
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-RUN = ROOT / "reports" / "runs" / "20261022T102638Z"
+RUN = ROOT / "reports" / "runs" / "20261208T230608Z"
+# The October 2026 run, published in report v2: compared with v3, and the source of the
+# diagnostics below, which read only the raw data and the labels (see `_check_carried_over`).
+V2_RUN = ROOT / "reports" / "runs" / "20261022T102638Z"
+DIAGNOSTICS = V2_RUN / "diagnostics"
 WIDE = ROOT / "reports" / "lanl" / "wider_window_results"
 DEMO = ROOT / "reports" / "demo" / "tables"
 OUT = ROOT / "reports" / "paper" / "generated"
-# User-day activity recomputed from the log by scripts/user_day_activity.py, after the run.
-USER_DAYS = RUN / "diagnostics" / "user_days"
+# User-day activity recomputed from the log by scripts/user_day_activity.py, after the October run.
+USER_DAYS = DIAGNOSTICS / "user_days"
 
 PROTOCOLS = {
     "Harm": (RUN / "harmonised" / "metrics_summary.json", RUN / "harmonised" / "tables"),
@@ -67,7 +68,8 @@ LABELS = {
     "M3b_ecod": "M3c ECOD",
     "M4a_autoencoder": "M4a autoencoder",
     "M4b_vae": "M4b VAE",
-    "M5c_euler": "M5c Euler",
+    # Our reimplementation, with the deviations of section 9: not the authors' Euler.
+    "M5c_euler": "M5c Euler reimpl.",
 }
 CODES = {
     "M0a_random": "M0a",
@@ -101,6 +103,8 @@ MACRO_NAMES = {
 }
 ORDER = list(LABELS)
 FLOORS = ("M0a_random", "M0b_always_fail")
+NEURAL = ("M4a_autoencoder", "M4b_vae", "M5c_euler")
+REGIMES = {"Harm": "harmonised", "Temp": "temporal, R1", "TempTwo": "temporal, R2"}
 BUDGET_NAMES = {10: "Ten", 50: "Fifty", 100: "Hundred", 500: "FiveHundred"}
 METRICS = {
     "roc_auc": ("RocAuc", "ROC-AUC"),
@@ -142,10 +146,27 @@ EULER_CONFIGS = [
     ("ntlm_vocabulary", "AuthBench, NTLM, authors' node vocabulary"),
     ("ntlm_code", "AuthBench, NTLM, vocabulary and authors' defaults"),
 ]
-# King and Huang (2022): table V (events, anomalous edges) and table VI (GCN + GRU, link
-# prediction). External published values, not run outputs. Table VI is a mean of five
-# independent runs (I. King, personal communication, 23 October 2026; references_log.md).
+# King and Huang (2022), tables V and VI (GCN + GRU, link prediction): published, not run outputs.
+# Table VI is a mean of five runs (I. King, personal communication, 23 October 2026).
 EULER_PUBLISHED_RUNS = 5
+EULER_AUTHORS_COMMIT = "b6ab8fdf0adbc7fb1ad1e8968b2dff3ce7245b02"
+# C5: the authors' code at the paper's patience, one results.txt per learning rate (macro infix).
+EULER_C_FIVE = {
+    "LrFiveMilli": RUN / "euler_original" / "lr0.005" / "results.txt",
+    "LrTenMilli": RUN / "euler_original" / "lr0.01" / "results.txt",
+}
+# Exploratory, outside the plan: the authors' code at the sizes their first author indicated (64, 32),
+# learning rate 0.01 and the run script's patience, run on 9 November 2026 (see its README).
+EULER_SIZES = ROOT / "reports" / "runs" / "20261109_euler_sizes" / "results.txt"
+# C1: daily budgets, windows (days) and quota rules, in the plan's order.
+ROLL_WINDOWS = {1: "One", 7: "Seven"}
+ROLL_RULES = {0.0: "Fixed", 0.5: "Adaptive"}
+# C2: the three variants of the reported bootstrap scheme.
+SENSITIVITY = {
+    ("independent", False): ("Independent", "one benign generator per detector"),
+    ("fixed", False): ("Fixed", "benign counts held fixed"),
+    ("common", True): ("Stratified", "positive blocks and benign events as in the split"),
+}
 EULER_PUBLISHED = {
     "events": 45_871_390,
     "nodes": 17_685,
@@ -156,8 +177,8 @@ EULER_PUBLISHED = {
     "fpr": 0.006088,
     "precision": 0.0050,
 }
-# Larroche (2026), Table 4 (LANL universe) and Table 5 (event-level re-evaluation, mean and
-# standard deviation over ten runs, in percent; "rep." is the originally reported value).
+# Larroche (2026), Table 4 (LANL universe) and Table 5 (event level, percent, mean and SD over
+# ten runs; "rep." is the originally reported value).
 LARROCHE_EVENTS = 369_569_626
 LARROCHE_MALICIOUS = 702
 LARROCHE_TABLE5 = {
@@ -165,8 +186,7 @@ LARROCHE_TABLE5 = {
     "Argus": ("98.44 $\\pm$ 0.78", "99.83", "0.09 $\\pm$ 0.04", "32.27"),
     "Pikachu": ("78.28 $\\pm$ 0.43", "94 $\\pm$ 0.4", "0.00 $\\pm$ 0.00", "n/a"),
 }
-# Label offsets in points for the first-detection figure, per (protocol, metric), chosen so no
-# label covers a point or another label; a leader line is drawn when the label is moved far.
+# First-detection figure label offsets in points, per (protocol, metric), so no label overlaps.
 LABEL_OFFSETS: dict[tuple[str, str], dict[str, tuple[int, int]]] = {
     ("Harm", "roc_auc"): {
         "M2c_source_rarity": (-20, 4),
@@ -277,7 +297,7 @@ class Protocol:
         first = next(iter(self.budgets.values()))
         self.campaigns = int(first["n_campaigns"])
         self.accounts = int(first["n_accounts"])
-        # Every positive event, with its campaign, day and daily rank (arrival tie order), per model.
+        # Per model, every positive event with its campaign, day and daily rank (arrival tie order).
         self.ledger: dict[str, list[tuple[int, int, int]]] = defaultdict(list)
         self.event_campaign: dict[int, int] = {}
         with (tables / "positives_ledger.csv").open(encoding="utf-8") as handle:
@@ -304,12 +324,12 @@ class Protocol:
         return int(value)
 
     def null_p(self, model: str) -> float:
-        """P(random first detection <= b*), exact; the run's simulated value is checked against it."""
+        """P(random first detection <= b*), exact; checked against the run's simulated value."""
         stored = float(
             self.budgets[model]["statistics"]["first_detection"]["random_ranking_at_least_as_good"]
         )
         exact = 1 - random_first_detection_survival(self.days, self.first_detection(model))
-        # The ledger simulates the null with ledger.n_simulations (10,000) rankings.
+        # The run simulates the null with `ledger.n_simulations` (NULL_SIMULATIONS) rankings.
         if abs(stored - exact) > 4 * math.sqrt(exact * (1 - exact) / NULL_SIMULATIONS) + 1e-4:
             raise ValueError(f"{self.tag} {model}: null {stored} != exact {exact}")
         return exact
@@ -440,9 +460,8 @@ def _summary(p: Protocol, model: str, key: str) -> float:
 def _correlations(macros: Macros, harm: Protocol, temp: Protocol) -> None:
     """Spearman's rho between threshold-free metrics and every budget summary, as one family.
 
-    Per protocol, the family is every (metric, summary) pair; p-values are Monte Carlo
-    permutation p-values, Holm-adjusted within the family. Leave-one-detector-out gives the
-    range of rho when any single detector is removed.
+    Per protocol: permutation p-values Holm-adjusted over all (metric, summary) pairs, and the range
+    of rho when any one detector is left out.
     """
     metrics = {
         "roc_auc": ("RocAuc", "ROC-AUC"),
@@ -579,12 +598,10 @@ def _regime_table(macros: Macros, r1: Protocol, r2: Protocol) -> None:
 
 
 class UserDays:
-    """The user-days of a protocol's test days with red-team events, from `user_day_activity.py`.
+    """User-days of a protocol's test days with red-team events, from `user_day_activity.py`.
 
-    The harness keys a user-day by the source user without its domain, so one unit can hold
-    events of two campaigns (one user name under two domains); a campaign is detected in user-days
-    when one of its units is in the top k of its day. Every day is checked against the run:
-    events, user-days and positives per day, and the positives' event identifiers.
+    Keyed by user name without domain (as the harness), so one unit can hold two campaigns. Each
+    day's events, user-days and positives, and the positives' event ids, are checked with the run.
     """
 
     def __init__(self, p: Protocol) -> None:
@@ -643,7 +660,7 @@ class UserDays:
         return sum(len(c) > 1 for units in self.units.values() for c in units.values())
 
     def budgets(self, column: str) -> list[int]:
-        """b(c) in user-days when each day's units are ranked by `column`, ties in the harness's order."""
+        """b(c) in user-days, each day's units ranked by `column`, ties in the harness's order."""
         best: dict[int, int] = {}
         for day, units in self.units.items():
             values = self.days[day][column]
@@ -659,10 +676,8 @@ class UserDays:
     def null(self, size_aware: bool) -> tuple[dict[int, np.ndarray], np.ndarray]:
         """Campaign recall at 50 and 500 user-days, and b*, under a random ranking, per simulation.
 
-        `size_aware=False` ranks the units uniformly at random. `size_aware=True` gives every event
-        an independent uniform score and every unit the maximum of its events, as the harness
-        aggregates a detector that ignores labels: a unit of n events then scores like U^(1/n),
-        so its order is that of -log(U)/n, smaller first.
+        `size_aware=False` ranks units uniformly. `size_aware=True` scores a unit as the max of its
+        n uniform event scores (as the harness aggregates), i.e. U^(1/n): ordered by -log(U)/n.
         """
         rng = np.random.default_rng(0 if size_aware else 1)
         index = {c: i for i, c in enumerate(self.campaigns)}
@@ -768,7 +783,7 @@ def _units_table(macros: Macros, p: Protocol) -> None:
     data = units.summary
     macros.add(f"{t}PositivesFromRows", _int(data["redteam_rows_matched"]))
     macros.add(f"{t}DoublyLabelled", str(data["positives"] - data["redteam_rows_matched"]))
-    top = _load(RUN / "diagnostics" / "redteam_concentration.json")["all"]["top_sources"][0]
+    top = _load(DIAGNOSTICS / "redteam_concentration.json")["all"]["top_sources"][0]
     off_host = {
         p.event_campaign[int(x["event_id"])]
         for x in units.positives
@@ -819,6 +834,8 @@ def _fixed_table(p: Protocol) -> None:
 
 def _fit_variance(macros: Macros, harm: Protocol, temp: Protocol) -> None:
     rows = []
+    # Fits, over every seeded detector and seed, that detect a campaign within 10 alerts per day.
+    within_ten = {harm.tag: 0, temp.tag: 0}
     for p in (harm, temp):
         variance = _load(p.tables / "fit_variance.json")
         for model in ORDER:
@@ -839,9 +856,12 @@ def _fit_variance(macros: Macros, harm: Protocol, temp: Protocol) -> None:
             macros.add(f"{prefix}FitNullMedian", _p(float(np.median(nulls))))
             macros.add(f"{prefix}FitNullMax", _p(max(nulls)))
             macros.add(f"{prefix}FitWithinFifty", str(sum(b <= 50 for b in firsts)))
+            macros.add(f"{prefix}FitWithinTen", str(sum(b <= 10 for b in firsts)))
+            within_ten[p.tag] += sum(b <= 10 for b in firsts)
+            macros.add(f"{prefix}FitRecallFiveHundredMin", _pct(min(at_500)))
+            macros.add(f"{prefix}FitRecallFiveHundredMax", _pct(max(at_500)))
             if (p.tag, model) == ("Harm", "M2b_pca_reconstruction"):
-                # The text: the two fits with the lowest AUC-PR, the reported one first, give the
-                # two earliest first detections.
+                # Text claim: the two lowest-AUC-PR fits (reported first) give the two earliest b*.
                 by_auc = sorted(runs, key=lambda r: r["auc_pr"])
                 if by_auc[0]["seed"] != 42 or {
                     r["budget_for_first_detection"] for r in by_auc[:2]
@@ -863,11 +883,22 @@ def _fit_variance(macros: Macros, harm: Protocol, temp: Protocol) -> None:
                 + r" \\"
             )
         macros.add(f"{p.tag}FitSeeds", str(len(next(iter(variance.values()))["runs"])))
+        macros.add(f"{p.tag}FitsWithinTen", str(within_ten[p.tag]))
+    if within_ten[temp.tag]:
+        raise ValueError("The text says no temporal fit detects a campaign within 10 per day.")
+    # Text claim (section 7.3.1): the harmonised fits within 10 are one of the VAE and one of M5c.
+    harm_variance = _load(harm.tables / "fit_variance.json")
+    within = {
+        model: sum(r["budget_for_first_detection"] <= 10 for r in v["runs"])
+        for model, v in harm_variance.items()
+    }
+    if {m: k for m, k in within.items() if k} != {"M4b_vae": 1, "M5c_euler": 1}:
+        raise ValueError(f"The text names one VAE fit and one Euler fit within 10: {within}")
     _write("table_fit_variance.tex", rows)
 
 
 def _campaign_accounts(p: Protocol) -> dict[int, str]:
-    """campaign_id -> source user, the account the run's bootstrap resamples (`ledger.campaign_users`)."""
+    """campaign_id -> source user: the account the bootstrap resamples (`ledger.campaign_users`)."""
     name = {"Harm": "harmonised", "Temp": "temporal"}[p.tag]
     with (USER_DAYS / f"positives_{name}.csv").open(encoding="utf-8") as handle:
         accounts = {
@@ -901,8 +932,10 @@ def _recall_interval(
 
 
 def _budgets_table(macros: Macros, p: Protocol) -> None:
-    """The three smallest campaign budgets, budget quantiles and, for a partial first test day,
-    the first detection without it (harmonised: test day 1 holds only hours 41 to 47)."""
+    """Three smallest campaign budgets, quantiles and, for a partial first test day, b* without it.
+
+    The harmonised test day 1 is partial (hours 41 to 47).
+    """
     t = p.tag
     partial = (p.day_rows[0]["day"],) if t == "Harm" else ()
     later = [(r["events"], r["positives"]) for r in p.day_rows if r["day"] not in partial]
@@ -945,9 +978,8 @@ def _budgets_table(macros: Macros, p: Protocol) -> None:
 def _intrusion_table(macros: Macros, p: Protocol) -> None:
     """The first test day on which some red-team event enters the top k of its day.
 
-    With one intrusion, this is the operational question: on which day is the operation first
-    noticed at a given staffing. The null is exact: a random ranking puts no positive of day d
-    in its top k with probability C(N_d - k, p_d) / C(N_d, p_d), independently across days.
+    Exact null: a random ranking keeps day d's positives out of its top k with probability
+    C(N_d - k, p_d) / C(N_d, p_d), independently across days.
     """
     t = p.tag
     budgets = (50, 100, 500)
@@ -1010,7 +1042,7 @@ def _misc(macros: Macros, harm: Protocol, temp: Protocol) -> None:
             f"{p.tag}BusiestDaysCampaigns",
             str(len(set().union(*(c for _, c in busiest)))),
         )
-    # Larroche (2026), Table 4: the harmonised LANL universe, 369,569,626 events, 702 malicious.
+    # The harmonised universe (train + test) must equal Larroche (2026), Table 4.
     log = (RUN / "evaluate_harmonised.log").read_text(encoding="utf-8")
     train = int(re.search(r"sample of \d+/(\d+) training rows", log).group(1))  # type: ignore[union-attr]
     total = train + sum(n for n, _ in harm.days)
@@ -1026,7 +1058,10 @@ def _larroche_table(harm: Protocol) -> None:
         for name, (auc, auc_rep, ap, ap_rep) in LARROCHE_TABLE5.items()
     ]
     rows.append(r"\midrule")
-    for model in sorted(harm.non_trivial(), key=lambda m: -harm.metric(m, "auc_pr")):
+    # M5c is left out: a reimplementation with known deviations (section 9) is not set beside the
+    # authors' Euler that Larroche evaluated.
+    models = [m for m in harm.non_trivial() if m != "M5c_euler"]
+    for model in sorted(models, key=lambda m: -harm.metric(m, "auc_pr")):
         rows.append(
             f"{LABELS[model]} (this study) & {100 * harm.metric(model, 'roc_auc'):.2f} & & "
             f"{100 * harm.metric(model, 'auc_pr'):.3f} & \\\\"
@@ -1097,7 +1132,7 @@ def _split(macros: Macros, harm: Protocol) -> None:
 
 
 def _concentration(macros: Macros) -> None:
-    data = _load(RUN / "diagnostics" / "redteam_concentration.json")
+    data = _load(DIAGNOSTICS / "redteam_concentration.json")
     top = data["all"]["top_sources"][0]
     macros.add("TopHost", top["src_computer"])
     macros.add("RedTeamRows", _int(data["distinct_rows"]))
@@ -1113,7 +1148,7 @@ def _rules(macros: Macros) -> None:
     pattern = re.compile(r"^(R\d_\w+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)$")
     tables: dict[str, dict[str, float]] = {}
     for tag, protocol in (("Temp", "temporal"), ("Harm", "harmonised")):
-        text = (RUN / "diagnostics" / f"m1u_rules_{protocol}.txt").read_text(encoding="utf-8")
+        text = (DIAGNOSTICS / f"m1u_rules_{protocol}.txt").read_text(encoding="utf-8")
         tables[tag] = {
             m.group(1): float(m.group(4))
             for line in text.splitlines()
@@ -1136,24 +1171,119 @@ def _rules(macros: Macros) -> None:
     macros.add("HarmRulesBelowChance", str(below["Harm"]))
 
 
+class AuthorsRuns:
+    """One `results.txt` of the authors' Euler code: its arguments, summary lines and run lines.
+
+    The summary holds the mean and the standard error over the repetitions. Columns of a run line:
+    model, TPR, FPR, TP, FP, F1, AUC, AP, ...
+    """
+
+    def __init__(self, path: Path) -> None:
+        lines = path.read_text(encoding="utf-8").splitlines()
+        header = next(line for line in lines if line.startswith("\tTPR")).split("\t")
+        summary = {
+            line.split("\t")[0]: dict(zip(header, line.split("\t"), strict=False))
+            for line in lines
+            if line.split("\t")[0] in ("mean", "stderr")
+        }
+        self.mean, self.stderr = summary["mean"], summary["stderr"]
+        self.runs = [line.split(", ") for line in lines if line.startswith("PredictorRecurrent, ")]
+        if len(self.runs) != EULER_PUBLISHED_RUNS:
+            raise ValueError(
+                f"{path}: {len(self.runs)} runs; the text compares {EULER_PUBLISHED_RUNS} runs."
+            )
+        # The configuration the authors' code ran with: printed by run.py.
+        args = re.search(r"hidden=(\d+), zdim=(\d+),.*?lr=([\d.]+), patience=(\d+)", lines[0])
+        assert args, f"{path} does not start with run.py's Namespace line"
+        self.hidden, self.zdim, self.lr, self.patience = args.groups()
+        self.auc = np.array([float(r[6]) for r in self.runs])
+        self.ap = np.array([float(r[7]) for r in self.runs])
+        if abs(float(self.mean["AP"]) - self.ap.mean()) > 1e-12:
+            raise ValueError(f"{path}: the mean line is not the mean of the run lines.")
+        self.scored = {round(float(r[3]) / float(r[1])) for r in self.runs}
+        if len(self.scored) != 1:
+            raise ValueError(f"{path}: TP/TPR differs across the authors' runs: {self.scored}")
+        self.precision = float(
+            np.mean([float(r[3]) / (float(r[3]) + float(r[4])) for r in self.runs])
+        )
+
+    def row(self, label: str, total: re.Match[str], evaluated: int) -> str:
+        """A row of the Euler table; the spread is the standard deviation (divisor n - 1)."""
+        n = len(self.runs)
+        auc_sd = float(self.stderr["AUC"]) * math.sqrt(n)
+        ap_sd = float(self.stderr["AP"]) * math.sqrt(n)
+        cells = [
+            label,
+            "NTLM, as above",
+            f"{_int(int(total.group(2)))} ({evaluated} scored)",
+            f"{float(self.mean['AUC']):.4f} $\\pm$ {auc_sd:.4f}",
+            f"{float(self.mean['AP']):.5f} $\\pm$ {ap_sd:.5f}",
+        ]
+        return " & ".join(cells) + r" \\"
+
+
+def _c_five(macros: Macros, infix: str, runs: AuthorsRuns) -> None:
+    """C5: the published AP is reproduced when it lies within the mean plus or minus 2 sd.
+
+    The sd has divisor n - 1, as the October figure quoted by the plan (section 8, U2); the verdict
+    must not change with divisor n.
+    """
+    published = EULER_PUBLISHED["ap"]
+    mean = float(runs.ap.mean())
+    verdicts = {}
+    for ddof in (1, 0):
+        sd = float(runs.ap.std(ddof=ddof))
+        verdicts[ddof] = (mean - 2 * sd <= published <= mean + 2 * sd, sd)
+    if verdicts[0][0] != verdicts[1][0]:
+        raise ValueError(f"C5 {infix}: the verdict depends on the divisor of the sd (see U2).")
+    reproduced, sd = verdicts[1]
+    name = f"CFive{infix}"
+    macros.add(f"{name}Lr", runs.lr)
+    macros.add(f"{name}Patience", runs.patience)
+    macros.add(f"{name}Runs", str(len(runs.runs)))
+    macros.add(f"{name}ApMean", f"{mean:.4f}")
+    macros.add(f"{name}ApSd", f"{sd:.4f}")
+    macros.add(f"{name}ApLow", f"{mean - 2 * sd:.4f}")
+    macros.add(f"{name}ApHigh", f"{mean + 2 * sd:.4f}")
+    macros.add(f"{name}ApHighDivisorN", f"{mean + 2 * verdicts[0][1]:.4f}")
+    macros.add(f"{name}ApMin", f"{runs.ap.min():.4f}")
+    macros.add(f"{name}ApMax", f"{runs.ap.max():.4f}")
+    macros.add(f"{name}AucMean", f"{runs.auc.mean():.4f}")
+    macros.add(f"{name}AucSd", f"{runs.auc.std(ddof=1):.4f}")
+    macros.add(f"{name}AucAbovePublished", str(int(np.sum(runs.auc > EULER_PUBLISHED["auc"]))))
+    macros.add(f"{name}Verdict", "reproduced" if reproduced else "not reproduced")
+    # A check that does not depend on the rule's form: the published value is a mean of five runs,
+    # so compare the two means, assuming the published runs spread as ours (sd, divisor n - 1).
+    n = len(runs.runs)
+    gap_se = (published - mean) / (float(runs.ap.std(ddof=1)) * math.sqrt(2 / n))
+    macros.add(f"{name}ApGapSe", f"{gap_se:.1f}")
+
+
 def _euler(macros: Macros) -> None:
     rows = []
     for config, label in EULER_CONFIGS:
         data = _load(RUN / f"euler_fidelity_{config}.json")
         name = "EulerFid" + "".join(w.title() for w in config.split("_"))
-        macros.add(f"{name}Auc", f"{data['auc_mean']:.4f}")
-        macros.add(f"{name}AucSd", f"{data['auc_std']:.4f}")
-        macros.add(f"{name}Ap", f"{data['ap_mean']:.5f}")
-        macros.add(f"{name}ApSd", f"{data['ap_std']:.5f}")
-        macros.add(f"{name}Seeds", str(len(data["runs"])))
+        seeds = len(data["runs"])
+        auc, ap = f"{data['auc_mean']:.4f}", f"{data['ap_mean']:.5f}"
+        macros.add(f"{name}Auc", auc)
+        macros.add(f"{name}Ap", ap)
+        macros.add(f"{name}Seeds", str(seeds))
+        macros.add(f"{name}SeedList", ", ".join(str(r["seed"]) for r in data["runs"]))
+        # The v3 run checked one seed (section 8, D15): no spread is defined, so none is written.
+        if seeds > 1:
+            macros.add(f"{name}AucSd", f"{data['auc_std']:.4f}")
+            macros.add(f"{name}ApSd", f"{data['ap_std']:.5f}")
+            auc += f" $\pm$ {data['auc_std']:.4f}"
+            ap += f" $\pm$ {data['ap_std']:.5f}"
         rows.append(
             " & ".join(
                 [
                     label,
                     _int(data["events_kept"]),
                     f"{_int(data['test_edges'])} ({data['anomalous_edges']})",
-                    f"{data['auc_mean']:.4f} $\\pm$ {data['auc_std']:.4f}",
-                    f"{data['ap_mean']:.5f} $\\pm$ {data['ap_std']:.5f}",
+                    auc,
+                    ap,
                 ]
             )
             + r" \\"
@@ -1162,49 +1292,29 @@ def _euler(macros: Macros) -> None:
             macros.add("EulerTestEdges", _int(data["test_edges"]))
             macros.add("EulerAnomalousEdges", str(data["anomalous_edges"]))
             macros.add("EulerNtlmEvents", _int(data["events_kept"]))
-    # The authors' code: results.txt holds the mean and the standard error over its repetitions.
-    lines = (RUN / "euler_original" / "results.txt").read_text(encoding="utf-8").splitlines()
-    header = next(line for line in lines if line.startswith("\tTPR")).split("\t")
-    values = {
-        line.split("\t")[0]: dict(zip(header, line.split("\t"), strict=False))
-        for line in lines
-        if line.split("\t")[0] in ("mean", "stderr")
-    }
-    runs = [line.split(", ") for line in lines if line.startswith("PredictorRecurrent, ")]
-    n = len(runs)
-    if n != EULER_PUBLISHED_RUNS:
-        raise ValueError(f"The text compares {EULER_PUBLISHED_RUNS} runs with as many; found {n}.")
-    # The configuration the authors' code ran with: its defaults, printed by run.py.
-    args = re.search(r"hidden=(\d+), zdim=(\d+),.*?lr=([\d.]+)", lines[0])
-    assert args, "results.txt does not start with run.py's Namespace line"
-    macros.add("EulerAuthorsHidden", args.group(1))
-    macros.add("EulerAuthorsZdim", args.group(2))
-    macros.add("EulerAuthorsLr", args.group(3))
-    auc, ap = float(values["mean"]["AUC"]), float(values["mean"]["AP"])
-    auc_sd = float(values["stderr"]["AUC"]) * math.sqrt(n)
-    ap_sd = float(values["stderr"]["AP"]) * math.sqrt(n)
-    scored = {round(float(r[3]) / float(r[1])) for r in runs}
-    if len(scored) != 1:
-        raise ValueError(f"TP/TPR differs across the authors' runs: {scored}")
-    loaded = (RUN / "euler_original" / "authors_test_load.out").read_text(encoding="utf-8")
+    # The authors' code in the October run (patience 5), which v2 compared with the paper.
+    october = AuthorsRuns(V2_RUN / "euler_original" / "results.txt")
+    n = len(october.runs)
+    macros.add("EulerAuthorsHidden", october.hidden)
+    macros.add("EulerAuthorsZdim", october.zdim)
+    macros.add("EulerAuthorsLr", october.lr)
+    auc_mean, ap_mean = float(october.mean["AUC"]), float(october.mean["AP"])
+    auc_sd = float(october.stderr["AUC"]) * math.sqrt(n)
+    ap_sd = float(october.stderr["AP"]) * math.sqrt(n)
+    loaded = (V2_RUN / "euler_original" / "authors_test_load.out").read_text(encoding="utf-8")
     total = re.search(r"total: (\d+) snapshots, (\d+) edges, (\d+) anomalous", loaded)
     first = re.search(r"never scored.*?: (\d+)", loaded)
     assert total and first
     evaluated = int(total.group(3)) - int(first.group(1))
-    if {evaluated} != scored:
+    if {evaluated} != october.scored:
         raise ValueError("Loaded anomalous edges minus the unscored first snapshot != TP/TPR.")
-    # Columns of a run line: model, TPR, FPR, TP, FP, F1, AUC, AP, ...
-    run_auc = [float(r[6]) for r in runs]
-    run_ap = [float(r[7]) for r in runs]
-    # The published value is the mean of five runs of unreported spread: our mean of five is set
-    # against it through its 95% confidence interval, and each run through the 95% prediction
-    # interval for one further run, AP also on the log scale.
+    # Published value: a mean of five runs, spread unreported. Compared with our mean's 95% CI and
+    # the 95% prediction interval for one more run, AP also on the log scale.
     quantile = float(student_t.ppf(0.975, n - 1))
-    for name, sample, published in (
-        ("Auc", run_auc, EULER_PUBLISHED["auc"]),
-        ("Ap", run_ap, EULER_PUBLISHED["ap"]),
+    for name, values_, published in (
+        ("Auc", october.auc, EULER_PUBLISHED["auc"]),
+        ("Ap", october.ap, EULER_PUBLISHED["ap"]),
     ):
-        values_ = np.array(sample)
         if not (values_ < published).all():
             raise ValueError(f"The text says every authors' run is below the published {name}.")
         macros.add(f"EulerAuthors{name}Min", f"{values_.min():.4f}")
@@ -1225,18 +1335,15 @@ def _euler(macros: Macros) -> None:
                 raise ValueError("The text says the published AP lies above our mean's interval.")
             macros.add(f"EulerAuthors{name}{scale}MeanLow", f"{low:.4f}")
             macros.add(f"EulerAuthors{name}{scale}MeanHigh", f"{high:.4f}")
-    tpr = float(values["mean"]["TPR"])
-    fpr = float(values["mean"]["FPR"])
-    precision = float(np.mean([float(r[3]) / (float(r[3]) + float(r[4])) for r in runs]))
-    macros.add("EulerAuthorsTpr", _pct(tpr))
-    macros.add("EulerAuthorsFpr", _pct(fpr, 3))
-    macros.add("EulerAuthorsPrecision", f"{precision:.4f}")
+    macros.add("EulerAuthorsTpr", _pct(float(october.mean["TPR"])))
+    macros.add("EulerAuthorsFpr", _pct(float(october.mean["FPR"]), 3))
+    macros.add("EulerAuthorsPrecision", f"{october.precision:.4f}")
     macros.add("EulerPublishedTpr", _pct(EULER_PUBLISHED["tpr"]))
     macros.add("EulerPublishedFpr", _pct(EULER_PUBLISHED["fpr"], 3))
     macros.add("EulerPublishedPrecision", f"{EULER_PUBLISHED['precision']:.4f}")
     macros.add("EulerPublishedNodes", _int(EULER_PUBLISHED["nodes"]))
     macros.add("EulerPublishedEvents", _int(EULER_PUBLISHED["events"]))
-    notes = (RUN / "REVIEW_NOTES.md").read_text(encoding="utf-8")
+    notes = (V2_RUN / "REVIEW_NOTES.md").read_text(encoding="utf-8")
     nodes = re.search(r"([\d,]+) nodes in its node map", notes)
     kept = re.search(r'keeps lines containing "NTLM": ([\d,]+) events, ([\d,]+) without', notes)
     assert nodes and kept
@@ -1244,25 +1351,49 @@ def _euler(macros: Macros) -> None:
     macros.add("EulerAuthorsNtlmLines", kept.group(1).replace(",", "{,}"))
     macros.add("EulerAuthorsNtlmNoLoops", kept.group(2).replace(",", "{,}"))
     macros.add("EulerAuthorsRuns", str(n))
-    macros.add("EulerAuthorsAuc", f"{auc:.4f}")
+    macros.add("EulerAuthorsAuc", f"{auc_mean:.4f}")
     macros.add("EulerAuthorsAucSd", f"{auc_sd:.4f}")
-    macros.add("EulerAuthorsAp", f"{ap:.4f}")
+    macros.add("EulerAuthorsAp", f"{ap_mean:.4f}")
     macros.add("EulerAuthorsApSd", f"{ap_sd:.4f}")
     macros.add("EulerAuthorsLoadedEdges", _int(int(total.group(2))))
     macros.add("EulerAuthorsLoadedAnomalous", total.group(3))
     macros.add("EulerAuthorsFirstSnapshot", first.group(1))
     macros.add("EulerAuthorsEvaluated", str(evaluated))
     rows.append(
-        " & ".join(
-            [
-                "Authors' code, this machine",
-                "NTLM, as above",
-                f"{_int(int(total.group(2)))} ({evaluated} scored)",
-                f"{auc:.4f} $\\pm$ {auc_sd:.4f}",
-                f"{ap:.5f} $\\pm$ {ap_sd:.5f}",
-            ]
+        october.row(f"Authors' code, patience {october.patience} (v2 run)", total, evaluated)
+    )
+    # C5: the same code and data at the paper's patience; it must score the same test edges.
+    for infix, path in EULER_C_FIVE.items():
+        runs = AuthorsRuns(path)
+        if runs.scored != {evaluated}:
+            raise ValueError(f"C5 {infix}: the authors' code scored other test edges than in v2.")
+        _c_five(macros, infix, runs)
+        rows.append(
+            runs.row(f"Authors' code, patience {runs.patience}, lr {runs.lr}", total, evaluated)
         )
-        + r" \\"
+    # Exploratory: sizes 64 and 32 at the run script's patience (9 November 2026, outside the plan).
+    sizes = AuthorsRuns(EULER_SIZES)
+    if sizes.scored != {evaluated}:
+        raise ValueError("The 64/32 run of the authors' code scored other test edges than in v2.")
+    if f"at {EULER_AUTHORS_COMMIT[:7]}" not in EULER_SIZES.with_name("commit.txt").read_text(
+        encoding="utf-8"
+    ):
+        raise ValueError("The 64/32 run used another commit of the authors' Euler code.")
+    macros.add("EulerSizesHidden", sizes.hidden)
+    macros.add("EulerSizesZdim", sizes.zdim)
+    macros.add("EulerSizesLr", sizes.lr)
+    macros.add("EulerSizesPatience", sizes.patience)
+    macros.add("EulerSizesApMean", f"{sizes.ap.mean():.4f}")
+    macros.add("EulerSizesApSd", f"{sizes.ap.std(ddof=1):.4f}")
+    macros.add("EulerSizesApMax", f"{sizes.ap.max():.4f}")
+    macros.add("EulerSizesAucMean", f"{sizes.auc.mean():.4f}")
+    rows.append(
+        sizes.row(
+            f"Authors' code, sizes {sizes.hidden}/{sizes.zdim}, patience {sizes.patience}, "
+            f"lr {sizes.lr} (exploratory)",
+            total,
+            evaluated,
+        )
     )
     rows.append(
         " & ".join(
@@ -1281,13 +1412,13 @@ def _euler(macros: Macros) -> None:
     macros.add("EulerPublishedAp", f"{EULER_PUBLISHED['ap']:.4f}")
     macros.add("EulerPublishedAnomalous", str(EULER_PUBLISHED["anomalous"]))
 
-    edges = (RUN / "euler_original" / "authors_test_edges.out").read_text(encoding="utf-8")
+    edges = (V2_RUN / "euler_original" / "authors_test_edges.out").read_text(encoding="utf-8")
     theirs = re.search(
         r"authors alignment: (\d+) edges \((\d+) in the last snapshot.*?anomalous (\d+).*?labelled (\d+)",
         edges,
     )
     ours = re.search(r"AuthBench alignment: (\d+) edges, anomalous (\d+).*?labelled (\d+)", edges)
-    matches = (RUN / "euler_original" / "redteam_matches.out").read_text(encoding="utf-8")
+    matches = (V2_RUN / "euler_original" / "redteam_matches.out").read_text(encoding="utf-8")
     matched = re.search(
         r"red-team rows \(distinct\): (\d+)\s+with any matching event: (\d+)\s+with an NTLM one: (\d+)",
         matches,
@@ -1373,7 +1504,7 @@ def _demo_rules(macros: Macros) -> None:
 
 def _tie_macros(macros: Macros, p: Protocol) -> None:
     operational = p.models["M2a_pair_rarity"]["operational"]
-    # From the ledger: the run's stored upper ends predate `best_tie_campaign_recall`.
+    # Recomputed from the ledger: the run's stored upper ends predate `best_tie_campaign_recall`.
     positives = pl.read_csv(p.tables / "positives_ledger.csv").filter(
         pl.col("model") == "M2a_pair_rarity"
     )
@@ -1461,7 +1592,7 @@ def _figure_first_detection(path: Path, harm: Protocol, temp: Protocol) -> None:
 
 
 def _campaign_budgets(p: Protocol) -> dict[str, list[int]]:
-    """b(c) per campaign and model: the best daily rank of the campaign's events, arrival tie order."""
+    """b(c) per campaign and model: the best daily rank of its events, arrival tie order."""
     best: dict[str, dict[int, int]] = defaultdict(dict)
     with (p.tables / "positives_ledger.csv").open(encoding="utf-8") as handle:
         for row in csv.DictReader(handle):
@@ -1481,9 +1612,9 @@ def _campaign_budgets(p: Protocol) -> dict[str, list[int]]:
 def _random_recall_band(
     p: Protocol, grid: np.ndarray, n_simulations: int = 1_000
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Campaign recall under uniformly random rankings of each day: mean and central 95% range.
+    """Campaign recall under uniformly random daily rankings: mean and central 95% range.
 
-    The curve the paper compares with, rather than the one realisation of the random floor M0a.
+    The paper compares with this curve, not with the single draw of the random floor M0a.
     """
     positives = p.ledger["M0a_random"]
     campaigns = sorted({c for c, _, _ in positives})
@@ -1565,11 +1696,347 @@ def _figure_recall(path: Path, harm: Protocol, temp: Protocol) -> None:
     plt.close(fig)
 
 
+def _ledger_rows(tables: Path, models: tuple[str, ...]) -> list[dict[str, str]]:
+    with (tables / "positives_ledger.csv").open(encoding="utf-8") as handle:
+        return [row for row in csv.DictReader(handle) if row["model"] in models]
+
+
+def _check_carried_over() -> None:
+    """The October diagnostics read here depend only on what both runs share; check that they do.
+
+    Same raw files (SHA-256), same test days and labels (day sizes, the random floor's ledger), the
+    same rule detectors (M1 and M1u, whose rules `m1u_rules_*.txt` describes), and the same
+    commit of the authors' Euler code.
+    """
+
+    def hashes(run: Path) -> set[tuple[str, str]]:
+        lines = (run / "raw_sha256.txt").read_text(encoding="utf-8").splitlines()
+        return {(line.split()[0], line.split()[-1].rsplit("/", 1)[-1]) for line in lines if line}
+
+    if hashes(RUN) != hashes(V2_RUN):
+        raise ValueError("The raw files differ from the October run's.")
+    for metrics_path, tables in PROTOCOLS.values():
+        old = V2_RUN / tables.relative_to(RUN)
+        sizes = [
+            (t / "day_sizes.csv").read_text(encoding="utf-8").splitlines() for t in (tables, old)
+        ]
+        if sizes[0] != sizes[1]:
+            raise ValueError(f"{tables}: the test days differ from the October run's.")
+        same = ("M0a_random", "M1_rules", "M1u_rules_uniform")
+        if _ledger_rows(tables, same) != _ledger_rows(old, same):
+            raise ValueError(f"{tables}: the labels or the rule detectors differ from October.")
+        new_models = _by_model(_load(metrics_path))
+        old_models = _by_model(_load(V2_RUN / metrics_path.relative_to(RUN)))
+        if any(new_models[m]["auc_pr"] != old_models[m]["auc_pr"] for m in same):
+            raise ValueError(f"{tables}: M1 or M1u differs from the October run.")
+    commits = [
+        RUN / "machine" / "euler_original_commit.txt",
+        *(path.with_name("commit.txt") for path in EULER_C_FIVE.values()),
+    ]
+    if any(EULER_AUTHORS_COMMIT not in c.read_text(encoding="utf-8") for c in commits):
+        raise ValueError("The v3 run used another commit of the authors' Euler code.")
+    if f"commit {EULER_AUTHORS_COMMIT[:7]}" not in (V2_RUN / "REVIEW_NOTES.md").read_text(
+        encoding="utf-8"
+    ):
+        raise ValueError("The October run used another commit of the authors' Euler code.")
+
+
+def _rolling(macros: Macros, p: Protocol) -> None:
+    """C1: every detector under every causal rolling-threshold policy, on full-window days.
+
+    A detector keeps the budget when the median of alerts / k lies in [0.5, 2] and at most 10% of
+    the days exceed 2 k. The per-day top-k recall it is compared with is computed from the ledger
+    on the same campaigns and the same full-window days (section 8, U5). A window that is never
+    full (seven days on the three test days of `temporal`) has no summary: it is reported as such.
+    """
+    t = p.tag
+    data = _load(p.tables / "rolling_thresholds.json")
+    policies = [(k, w, g) for k in BUDGET_NAMES for w in ROLL_WINDOWS for g in ROLL_RULES]
+    models = [m for m in ORDER if m in data]
+    if set(models) != set(data) or set(models) != set(p.models):
+        raise ValueError(f"{t}: C1 covers other detectors than the run's.")
+    full_days: dict[int, set[int]] = {}
+    keeping: dict[tuple[int, int, float], int] = defaultdict(int)
+    kept: dict[str, dict[tuple[int, float], int]] = {m: defaultdict(int) for m in models}
+    failing = dict.fromkeys(
+        ["Cells", "MedianLow", "MedianLowFixed", "MedianLowAdaptive", "MedianHigh", "TailOnly"], 0
+    )
+    rows, summary = [], []
+    for model in models:
+        by_policy = {(r["budget"], r["window_days"], r["gamma"]): r for r in data[model]}
+        if sorted(by_policy) != sorted(policies):
+            raise ValueError(f"{t} {model}: C1 policies differ from the plan's.")
+        for i, (k, w, g) in enumerate(policies):
+            r = by_policy[(k, w, g)]
+            full = r["complete_window"]
+            days = {d for d, f in zip(r["days"], full, strict=True) if f}
+            if full_days.setdefault(w, days) != days:
+                raise ValueError(f"{t} {model}: full-window days differ across detectors.")
+            cells = [LABELS[model] if i == 0 else "", str(k), str(w), ROLL_RULES[g].lower()]
+            if not days:
+                if r["median_alerts_over_budget"] is not None or r["n_campaigns"]:
+                    raise ValueError(f"{t} {model}: a summary without any full-window day.")
+                rows.append(
+                    " & ".join(cells + [r"\multicolumn{6}{l}{no full-window day}"]) + r" \\"
+                )
+                continue
+            ratios = np.array(
+                [a / k for a, f in zip(r["alerts_per_day"], full, strict=True) if f], dtype=float
+            )
+            median, peak = float(np.median(ratios)), float(ratios.max())
+            over = float(np.mean(ratios > 2))
+            stored = (
+                r["median_alerts_over_budget"],
+                r["max_alerts_over_budget"],
+                r["share_of_days_over_twice_budget"],
+            )
+            if not np.allclose((median, peak, over), stored, rtol=0, atol=1e-12):
+                raise ValueError(f"{t} {model} {k, w, g}: C1 summaries differ from daily alerts.")
+            campaigns = set(r["campaigns"])
+            if len(campaigns) != r["n_campaigns"]:
+                raise ValueError(f"{t} {model}: C1 campaign list and count differ.")
+            causal = r["n_campaigns_detected"] / len(campaigns)
+            if abs(causal - r["campaign_recall"]) > 1e-12:
+                raise ValueError(f"{t} {model}: C1 recall differs from its campaigns.")
+            detected = {
+                c
+                for c, day, rank in p.ledger[model]
+                if c in campaigns and day in days and rank <= k
+            }
+            top_k = len(detected) / len(campaigns)
+            # On every test day and campaign this is the run's v2 estimand: the ledger must give it.
+            whole = days == set(p.days_by_number) and len(campaigns) == p.campaigns
+            if whole and abs(top_k - p.recall(model, k)) > 1e-12:
+                raise ValueError(f"{t} {model}: ledger top-{k} recall differs from the run's.")
+            keeps = 0.5 <= median <= 2 and over <= 0.10
+            if model in p.non_trivial():
+                # Why a policy fails: the median day, or only the share of days above 2 k.
+                if median < 0.5:
+                    failing["MedianLow"] += 1
+                    failing[f"MedianLow{ROLL_RULES[g]}"] += 1
+                elif median > 2:
+                    failing["MedianHigh"] += 1
+                elif not keeps:
+                    failing["TailOnly"] += 1
+                failing["Cells"] += 1
+            keeping[(k, w, g)] += keeps
+            kept[model][(w, g)] += keeps
+            cells += [
+                f"{median:.2f}",
+                f"{peak:.1f}",
+                _pct(over, 0),
+                _pct(causal),
+                _pct(top_k),
+                "yes" if keeps else "no",
+            ]
+            rows.append(" & ".join(cells) + r" \\")
+    evaluable = [x for x in policies if full_days[x[1]]]
+    for model in models:
+        total = sum(kept[model].values())
+        macros.add(f"{t}{MACRO_NAMES[model]}RollKeep", str(total))
+        cells = [
+            str(kept[model][(w, g)]) if full_days[w] else "--"
+            for w in ROLL_WINDOWS
+            for g in ROLL_RULES
+        ]
+        summary.append(" & ".join([LABELS[model], *cells, str(total)]) + r" \\")
+    for k, w, g in evaluable:
+        name = f"{t}Roll{BUDGET_NAMES[k]}{ROLL_WINDOWS[w]}{ROLL_RULES[g]}Keep"
+        macros.add(name, str(keeping[(k, w, g)]))
+    for w, days in full_days.items():
+        macros.add(f"{t}RollFullDays{ROLL_WINDOWS[w]}", str(len(days)))
+    macros.add(f"{t}RollPolicies", str(len(evaluable)))
+    macros.add(f"{t}RollDetectors", str(len(models)))
+    macros.add(f"{t}RollKeepMax", str(max(keeping[x] for x in evaluable)))
+    macros.add(f"{t}RollKeepAny", str(sum(1 for m in models if sum(kept[m].values()))))
+    for name, count in failing.items():
+        macros.add(f"{t}RollNonTrivial{name}", str(count))
+    _write(f"table_rolling_{t.lower()}.tex", rows)
+    _write(f"table_rolling_summary_{t.lower()}.tex", summary)
+
+
+def _sensitivity(macros: Macros, protocols: tuple[Protocol, ...]) -> None:
+    """C2: significant only if significant under the reported scheme and its three variants."""
+    rows, pairs = [], []
+    for p in protocols:
+        t = p.tag
+        reported = {frozenset((c["model_a"], c["model_b"])) for c in p.pairs if c["significant"]}
+        sets = {"Reported": reported}
+        discarded = 0
+        for variant in _load(p.tables / "bootstrap_sensitivity.json"):
+            name, _ = SENSITIVITY[(variant["scheme"]["benign"], variant["scheme"]["stratified"])]
+            changed = {frozenset(pair[:2]): pair[2] for pair in variant["verdict_changed"]}
+            if any(significant == (pair in reported) for pair, significant in changed.items()):
+                raise ValueError(f"{t} {name}: a changed verdict equals the reported one.")
+            sets[name] = reported ^ set(changed)
+            if (len(sets[name]), variant["n_pairs"]) != (variant["n_significant"], len(p.pairs)):
+                raise ValueError(f"{t} {name}: significant pairs do not add up.")
+            discarded += variant["n_degenerate_discarded"]
+            macros.add(f"{t}Sens{name}", str(len(sets[name])))
+        if len(sets) != 1 + len(SENSITIVITY):
+            raise ValueError(f"{t}: C2 needs the reported scheme and its three variants.")
+        every = set.intersection(*sets.values())
+        sensitive = set.union(*sets.values()) - every
+        macros.add(f"{t}SensAll", str(len(every)))
+        macros.add(f"{t}SensSchemeSensitive", str(len(sensitive)))
+        macros.add(f"{t}SensDiscarded", str(discarded))
+        rows.append(
+            " & ".join(
+                [REGIMES[t]]
+                + [str(len(sets[n])) for n in ("Reported", "Independent", "Fixed", "Stratified")]
+                + [str(len(every)), str(len(sensitive))]
+            )
+            + r" \\"
+        )
+        for pair in sorted(sensitive, key=lambda x: sorted(ORDER.index(m) for m in x)):
+            a, b = sorted(pair, key=ORDER.index)
+            under = [n.lower() for n, s in sets.items() if pair in s]
+            pairs.append(f"{REGIMES[t]} & {LABELS[a]} -- {LABELS[b]} & {', '.join(under)} \\\\")
+    _write("table_sensitivity.tex", rows)
+    _write("table_sensitive_pairs.tex", pairs)
+
+
+def _seed_robustness(macros: Macros, protocols: tuple[Protocol, ...]) -> None:
+    """C3: an ordering is seed-robust when one detector's lowest AUC-PR over its five seeds exceeds
+    the other's highest. Three scopes (section 8, U1): every pair of seeded detectors (the plan's
+    text), the pairs with a neural detector, and the pairs among the neural detectors.
+    """
+    rows = []
+    for p in protocols:
+        t = p.tag
+        variance = _load(p.tables / "fit_variance.json")
+        seeded = [m for m in ORDER if m in variance]
+        if len(seeded) != len(variance) or len(seeded) != 8 or not set(NEURAL) <= set(seeded):
+            raise ValueError(f"{t}: section 8, U1, counts eight seeded detectors with M4a to M5c.")
+        span = {m: [r["auc_pr"] for r in variance[m]["runs"]] for m in seeded}
+        ranges = {m: (min(v), max(v)) for m, v in span.items()}
+        significant = {frozenset((c["model_a"], c["model_b"])): c["significant"] for c in p.pairs}
+        everything = [(a, b) for i, a in enumerate(seeded) for b in seeded[i + 1 :]]
+        scopes = {
+            "All": everything,
+            "Neural": [x for x in everything if set(x) & set(NEURAL)],
+            "NeuralOnly": [x for x in everything if set(x) <= set(NEURAL)],
+        }
+        for scope, pairs in scopes.items():
+            dependent = [
+                (a, b)
+                for a, b in pairs
+                if not (ranges[a][0] > ranges[b][1] or ranges[b][0] > ranges[a][1])
+            ]
+            flagged = [x for x in dependent if significant[frozenset(x)]]
+            macros.add(f"{t}Seed{scope}Pairs", str(len(pairs)))
+            macros.add(f"{t}Seed{scope}Robust", str(len(pairs) - len(dependent)))
+            macros.add(f"{t}Seed{scope}Dependent", str(len(dependent)))
+            macros.add(f"{t}Seed{scope}DependentSignificant", str(len(flagged)))
+            if scope == "All":
+                for a, b in dependent:
+                    rows.append(
+                        " & ".join(
+                            [
+                                REGIMES[t],
+                                LABELS[a],
+                                f"[${_sci(ranges[a][0])}$, ${_sci(ranges[a][1])}$]",
+                                LABELS[b],
+                                f"[${_sci(ranges[b][0])}$, ${_sci(ranges[b][1])}$]",
+                                "yes" if significant[frozenset((a, b))] else "no",
+                            ]
+                        )
+                        + r" \\"
+                    )
+    _write("table_seed_dependent.tex", rows)
+
+
+def _unseen(macros: Macros, protocols: tuple[Protocol, ...]) -> None:
+    """C4: test and red-team events whose source or destination computer is unseen in training."""
+    rows = []
+    for p in protocols:
+        t = p.tag
+        u = _load(p.tables / "unseen_computers.json")
+        if (u["n_test_events"], u["n_red_team_events"]) != (
+            sum(n for n, _ in p.days),
+            sum(k for _, k in p.days),
+        ):
+            raise ValueError(f"{t}: C4 counts other test or red-team events than the run.")
+        macros.add(f"{t}TrainingNodes", _int(u["n_training_nodes"]))
+        macros.add(f"{t}UnseenTestNodes", _int(u["n_test_nodes_unseen"]))
+        macros.add(f"{t}UnseenEvents", _int(u["n_test_events_unseen_either"]))
+        macros.add(f"{t}UnseenSourceEvents", _int(u["n_test_events_unseen_source"]))
+        macros.add(f"{t}UnseenDestinationEvents", _int(u["n_test_events_unseen_destination"]))
+        macros.add(f"{t}UnseenShare", _pct(u["share_test_events_unseen_either"]))
+        macros.add(f"{t}UnseenRedTeam", str(u["n_red_team_events_unseen_either"]))
+        macros.add(f"{t}UnseenRedTeamShare", _pct(u["share_red_team_events_unseen_either"]))
+        rows.append(
+            " & ".join(
+                [
+                    REGIMES[t],
+                    _int(u["n_training_nodes"]),
+                    _int(u["n_test_nodes_unseen"]),
+                    f"{_int(u['n_test_events_unseen_either'])} of {_int(u['n_test_events'])} "
+                    f"({_pct(u['share_test_events_unseen_either'])})",
+                    f"{u['n_red_team_events_unseen_either']} of {u['n_red_team_events']} "
+                    f"({_pct(u['share_red_team_events_unseen_either'])})",
+                ]
+            )
+            + r" \\"
+        )
+    _write("table_unseen.tex", rows)
+
+
+def _same_results(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Same AUC-PR, ROC-AUC, campaign recall at every budget and first detection, to the bit."""
+    return bool(
+        a["auc_pr"] == b["auc_pr"]
+        and a["literature_comparable"]["roc_auc"] == b["literature_comparable"]["roc_auc"]
+        and a["operational"]["campaign_recall"] == b["operational"]["campaign_recall"]
+        and a["operational"]["budget_for_first_detection"]
+        == b["operational"]["budget_for_first_detection"]
+    )
+
+
+def _versus_v2(macros: Macros, protocols: tuple[Protocol, ...]) -> None:
+    """Detectors whose results differ from the October run (report v2), per regime.
+
+    Planned to change: M5c. Observed: M4a and M4b too (section 8, D11); the text says the others
+    are identical, so they are checked, not assumed.
+    """
+    rows = []
+    for p in protocols:
+        t = p.tag
+        metrics_path, tables = PROTOCOLS[t]
+        old = _by_model(_load(V2_RUN / metrics_path.relative_to(RUN)))
+        fit = tables / "fit_variance.json"
+        variance = _load(fit) if fit.exists() else {}
+
+        if set(old) != set(p.models):
+            raise ValueError(f"{t}: the v2 and v3 runs have different detectors.")
+        changed = [m for m in ORDER if m in p.models and not _same_results(p.models[m], old[m])]
+        if tuple(changed) != NEURAL:
+            raise ValueError(f"{t}: the text says only M4a, M4b and M5c changed; got {changed}.")
+        macros.add(f"{t}VersusIdentical", str(len(p.models) - len(changed)))
+        for model in changed:
+            prefix = t + MACRO_NAMES[model]
+            before, after = float(old[model]["auc_pr"]), p.metric(model, "auc_pr")
+            macros.add(f"{prefix}VTwoAucPr", _sci(before))
+            cells = [REGIMES[t], LABELS[model], f"${_sci(before)}$", f"${_sci(after)}$"]
+            if model in variance:
+                aucs = [r["auc_pr"] for r in variance[model]["runs"]]
+                inside = min(aucs) <= before <= max(aucs)
+                macros.add(f"{prefix}FitAucPrMin", _sci(min(aucs)))
+                macros.add(f"{prefix}FitAucPrMax", _sci(max(aucs)))
+                macros.add(f"{prefix}VTwoInsideSeeds", "inside" if inside else "outside")
+                cells += [f"[${_sci(min(aucs))}$, ${_sci(max(aucs))}$]", "yes" if inside else "no"]
+            else:
+                cells += ["", ""]
+            rows.append(" & ".join(cells) + r" \\")
+    _write("table_versus_v2.tex", rows)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for stale in OUT.glob("table_*.tex"):
         stale.unlink()
     macros = Macros()
+    _check_carried_over()
     harm, temp, temp_two = Protocol("Harm"), Protocol("Temp"), Protocol("TempTwo")
     _check_harmonised_m1(harm)
     for p in (harm, temp, temp_two):
@@ -1596,6 +2063,13 @@ def main() -> None:
     _staffing(macros)
     _earlier(macros, temp)
     _demo_rules(macros)
+    # The confirmatory analyses of the v3 plan (C5 is in `_euler`), and the comparison with v2.
+    for p in (harm, temp, temp_two):
+        _rolling(macros, p)
+    _sensitivity(macros, (harm, temp, temp_two))
+    _seed_robustness(macros, (harm, temp))
+    _unseen(macros, (harm, temp, temp_two))
+    _versus_v2(macros, (harm, temp, temp_two))
     macros.write(OUT / "numbers.tex")
     _figure_first_detection(OUT / "figure_first_detection.pdf", harm, temp)
     _figure_recall(OUT / "figure_campaign_recall.pdf", harm, temp)

@@ -1,30 +1,21 @@
 """Euler under its own protocol, to check the reimplementation against the published numbers.
 
-King and Huang (2022, table VI) report, for GCN + GRU in link prediction on LANL, AUC 0.9906
-and AP 0.0155 over edges: every (30-minute snapshot, source computer, destination computer)
-after training, an edge being anomalous when it carries a red-team authentication. Training
-uses every snapshot before the first red-team event. This script reproduces that protocol on
-every authentication event of the converted days (no AuthBench universe, split or feature
-store) and writes the edge-level AUC and AP beside the published ones. It needs the whole
-dataset and redteam.txt.gz: it is run on the rented machine, not in CI.
+King and Huang (2022, table VI): link prediction over (30-minute snapshot, source, destination)
+edges, trained before the first red-team event, on raw events (no AuthBench universe or split).
+Needs the whole dataset and redteam.txt.gz, so it runs on the rented machine, not in CI.
 
-Configurations, each written to `euler_fidelity_<config>.json` with one result per seed and
-their mean and standard deviation (the paper averages 5 independent runs):
+Configurations, one `euler_fidelity_<config>.json` each, per seed with mean and SD:
 
-- `ntlm`, the authors' loader: their code (lanl_experiments/loaders/split.py) keeps only the
-  lines of auth.txt that contain "NTLM" ("Some filtering for better FPR/less Kerb noise") and
-  load_lanl.py skips self-loops. The paper does not say so (section VI-A: "for all
-  authentications"), but its table V counts 45,871,390 events and 518 anomalous edges, far
-  from the 1.05 billion events of auth.txt. Measured on LANL: every red-team edge is NTLM, and
-  the filter leaves 14.4 million of the 99.4 million test edges.
-- `ntlm_vocabulary`, and every node of the timeline its own identifier, as their code does
-  (load_lanl.py: one-hot features over the whole node map), negatives sampled among them all.
-- `ntlm_code`, and their code's defaults for the learning rate and the patience (run.py:
-  0.005 and 5; the paper's text says ten epochs of patience).
-- `all`, every authentication event, self-loops included: the graph AuthBench's M5c sees.
+- `ntlm`: the authors' loader keeps only auth.txt lines containing "NTLM" and skips self-loops
+  (loaders/split.py, load_lanl.py); the paper does not say so, but its table V counts imply it.
+  Every red-team edge is NTLM. M5c's settings, its unseen node trained as in conf/model/euler.yaml.
+- `ntlm_vocabulary`: also every timeline node its own identifier, negatives sampled among all;
+  no node is unseen, so none stands in for one.
+- `ntlm_code`: also their code's learning rate and patience (run.py: 0.005 and 5; paper: 10).
+- `all`: every event, self-loops included: the graph AuthBench's M5c sees, with M5c's settings.
 
-Not reproduced: their test snapshots start at the first red-team event (t=150885) rather than
-on multiples of 30 minutes.
+Not reproduced: their test snapshots start at the first red-team event (t=150885), not on
+30-minute multiples.
 
     python scripts/euler_fidelity.py data/interim/auth data/raw/redteam.txt.gz reports/lanl \
         [ntlm ntlm_vocabulary ntlm_code all] [--seeds 42,43,44,45,46]
@@ -48,6 +39,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 from authbench.models.euler import EulerScorer, snapshot_edges
 from authbench.parse.clean import clean_redteam
 from authbench.parse.schema import RAW_REDTEAM_COLUMNS
+from authbench.pipeline.train_eval import _model_params
 
 PUBLISHED = {"auc": 0.9906, "ap": 0.0155}
 DAY = 86_400
@@ -68,15 +60,17 @@ EVENTS = {
     "ntlm": "NTLM authentications only, self-loops dropped (the authors' loader)",
     "all": "every authentication event, self-loops included (AuthBench's graph)",
 }
+# M5c's word-dropout rate, from its configuration: the checks without a vocabulary are of M5c.
+M5C_UNKNOWN_ALPHA = float(_model_params("euler")["unknown_alpha"])
 CONFIGS: dict[str, dict[str, Any]] = {
-    "ntlm": {"events": "ntlm", "vocabulary": False, "params": {}},
+    "ntlm": {"events": "ntlm", "vocabulary": False, "params": {"unknown_alpha": M5C_UNKNOWN_ALPHA}},
     "ntlm_vocabulary": {"events": "ntlm", "vocabulary": True, "params": {}},
     "ntlm_code": {
         "events": "ntlm",
         "vocabulary": True,
         "params": {"learning_rate": 0.005, "patience": 5},
     },
-    "all": {"events": "all", "vocabulary": False, "params": {}},
+    "all": {"events": "all", "vocabulary": False, "params": {"unknown_alpha": M5C_UNKNOWN_ALPHA}},
 }
 
 
@@ -111,8 +105,7 @@ def select_events(auth: pl.LazyFrame, variant: str) -> pl.LazyFrame:
 
 
 def events(auth_dir: Path, variant: str, scratch: Path) -> pl.LazyFrame:
-    """A variant's events. `ntlm` is filtered a day at a time into `scratch` first: as one lazy
-    query over the whole dataset, its search of ten text columns was OOM-killed at a 24 GB cap."""
+    """A variant's events; `ntlm` is filtered a day at a time into `scratch` (one query ran OOM)."""
     if variant == "all":
         return select_events(pl.scan_parquet(auth_dir / "**" / "*.parquet"), variant)
     for day in sorted(auth_dir.glob("day=*")):
@@ -129,8 +122,7 @@ def events(auth_dir: Path, variant: str, scratch: Path) -> pl.LazyFrame:
 def edge_level(auth: pl.LazyFrame, redteam: pl.LazyFrame, snapshot: int) -> pl.DataFrame:
     """One row per (snapshot, source, destination), labelled by the red-team events it holds.
 
-    The distinct edges come from `snapshot_edges`, a day at a time: a single `unique` over the
-    billion LANL events was OOM-killed at 50.8 GB.
+    Edges come from `snapshot_edges`, a day at a time: one `unique` over all events ran OOM.
     """
     attacks = (
         redteam.select(
@@ -152,10 +144,7 @@ def edge_level(auth: pl.LazyFrame, redteam: pl.LazyFrame, snapshot: int) -> pl.D
 
 
 def score_edges(model: EulerScorer, edges: pl.DataFrame) -> tuple[np.ndarray, np.ndarray]:
-    """Scores and labels of the edges, a day at a time (scoring is row-local, so this is exact).
-
-    All test edges at once gather two float64 arrays of 108 million rows by 16 embeddings.
-    """
+    """Edge scores and labels, a day at a time to bound memory (exact: scoring is row-local)."""
     snapshot = model.snapshot_seconds
     day = pl.col("snapshot") * snapshot // DAY
     first, last = edges.select(day.min().alias("first"), day.max().alias("last")).row(0)
@@ -209,8 +198,8 @@ def run(
             f"{len(vocabulary) if vocabulary else 'from training'}; first red-team event at "
             f"t={first_attack}"
         )
-        # Every event from the first red-team one on, as the authors' loader reads the test
-        # range: the snapshot holding it is kept, without its earlier events.
+        # Test range as the authors' loader reads it: from the first red-team event on, so its
+        # snapshot is kept without its earlier events.
         edges = edge_level(auth.filter(pl.col("time") >= first_attack), redteam, snapshot)
         n_anomalous = int(edges["is_malicious"].sum())
         log(f"{edges.height} test edges, {n_anomalous} anomalous")

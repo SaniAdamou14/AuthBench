@@ -1,19 +1,7 @@
-"""The full per-model evaluation record.
+"""The full per-model evaluation record, shared by `authbench demo` and the DVC `train_eval` stage.
 
-One place assembles every metric a model is reported on, so `authbench demo`
-and the DVC `train_eval` stage cannot drift into reporting different things.
-
-Metrics come in two registers and the distinction is deliberate:
-
-- **Operational** — recall at a daily alert budget, campaign recall, and
-  time-to-detection. These answer "at a budget an analyst could actually
-  work, does this catch the attack, and how fast?".
-- **Literature-comparable** — ROC-AUC, global precision@k, recall at a fixed
-  FPR. These exist so results can be placed next to published numbers, and
-  each carries the caveat that makes it comparable rather than meaningful:
-  at a ~1e-7 positive rate they stay flattering for models no SOC could use.
-
-`to_dict` keeps them under separate keys in the JSON for the same reason.
+`to_dict` separates operational metrics from literature-comparable ones (ROC-AUC, precision@k,
+recall at fixed FPR), which stay flattering at a ~1e-7 positive rate.
 """
 
 from __future__ import annotations
@@ -45,23 +33,13 @@ EVAL_COLUMNS = [
 
 
 def score_column(model_name: str) -> str:
-    """Where a model's scores live on the shared evaluation frame.
-
-    Every model's scores sit on one frame, under its own column, so a single
-    block-bootstrap resampling pass can serve all of them at once —
-    which is also what makes the pairwise differences paired.
-    """
+    """The column holding a model's scores on the shared evaluation frame."""
     return f"_score__{model_name}"
 
 
 @dataclass
 class TimeToDetectionSummary:
-    """`evaluate.campaign.TimeToDetectionResult`, reduced to what a table shows.
-
-    Campaigns never detected at this budget keep their own count and stay out
-    of the delay statistics — never folded into the denominator as if they
-    had been detected instantly.
-    """
+    """`TimeToDetectionResult` reduced for a table; undetected campaigns stay out of the delays."""
 
     budget: int
     n_total_campaigns: int
@@ -91,11 +69,8 @@ class TimeToDetectionSummary:
 class ScoreResolution:
     """How finely a model's score separates events, on the two sides where ties matter.
 
-    ROC-AUC credits a (positive, benign) pair on the same score one half, so a coarse
-    score is pulled toward 0.5 by arithmetic rather than by its operating point;
-    `tied_pair_fraction` is the share of pairs that credit applies to. The alert queue
-    breaks ties within a day; the two per-day fields say how much of a day one score
-    value can hold. All three are exact and computed one day at a time.
+    `tied_pair_fraction`: share of (positive, benign) pairs ROC-AUC credits one half, pulling a
+    coarse score toward 0.5; the per-day fields: how much of a day one score value holds. All exact.
     """
 
     n_events: int
@@ -140,11 +115,7 @@ class ModelEvaluation:
                 "budgets": self.curve.budgets,
                 "event_recall": self.curve.event_recall,
                 "campaign_recall": self.curve.campaign_recall,
-                # What the campaign_recall row alone cannot say. The bracket is
-                # how far a different tie-break could move each point, and
-                # `tie_exposure` is why: a recall computed from 8 slots that
-                # 2,619 equally-scored events competed for is a statement about
-                # the ordering at least as much as about the model.
+                # How far another tie-break could move each point; `tie_exposure` says why.
                 "campaign_recall_tie_bracket": [
                     [low, high]
                     for low, high in zip(
@@ -154,9 +125,7 @@ class ModelEvaluation:
                     )
                 ],
                 "tie_exposure": [exposure.__dict__ for exposure in self.curve.tie_exposure],
-                # The number that does not saturate at zero: how large a daily
-                # budget this model would need before it caught anything at
-                # all. `None` means no budget reaches a campaign.
+                # Smallest daily budget that detects a campaign; `None` when the split has none.
                 "budget_for_first_detection": self.curve.budget_for_first_detection,
                 "time_to_detection": [ttd.__dict__ for ttd in self.time_to_detection],
                 # A SOC sets a threshold, not a daily top-k: the volume it then gets varies by day.
@@ -173,9 +142,7 @@ class ModelEvaluation:
             },
         }
         if self.score_resolution is not None:
-            # Outside both registers on purpose: it is a property of the score
-            # itself, and it qualifies a metric in each of them — ROC-AUC's tie
-            # credit on one side, the alert-budget tie-break on the other.
+            # Outside both registers: a property of the score that qualifies metrics in each.
             record["score_resolution"] = self.score_resolution.__dict__
         if self.auc_pr_ci is not None:
             record["auc_pr_ci_low"] = self.auc_pr_ci.ci_low
@@ -237,12 +204,9 @@ PAIRWISE_METHODS = ("paired_bootstrap",)
 def pairwise_comparisons(
     bootstrap: PairedBootstrap, *, method: str = "paired_bootstrap", alpha: float = 0.05
 ) -> list[PairwiseComparison]:
-    """Pairwise AUC-PR comparisons across the whole model family.
+    """Pairwise AUC-PR comparisons by the paired campaign bootstrap (respects campaign dependence).
 
-    The paired campaign bootstrap is the only test: it reuses the resampling pass that
-    produced the per-model intervals and respects campaign-level dependence. The
-    per-event permutation test it replaced assumed events exchangeable, which campaign
-    structure violates, and needed every event's score in memory.
+    A per-event permutation test assumes exchangeable events, which campaign structure violates.
     """
     if method not in PAIRWISE_METHODS:
         raise ValueError(

@@ -1,12 +1,4 @@
-"""The demo and the DVC stage must fit the *same* models.
-
-`authbench demo` and `pipeline.train_eval` each build a catalog containing
-`M2b_pca_reconstruction`, `M3a_iforest` and `M3b_ecod`. If they hand those
-estimators different design matrices, the two produce different models under
-identical names, and the demo stops being a smoke test of the real pipeline.
-It had already drifted: the DVC stage carried its own 14-column list, missing
-every F2 history feature and all three F1 frequency encodings.
-"""
+"""The demo and the DVC stage fit the same models, on one design-matrix definition."""
 
 from __future__ import annotations
 
@@ -40,17 +32,16 @@ def test_every_model_in_both_catalogs_uses_it() -> None:
 
 
 def test_no_column_carries_the_infinite_sentinel() -> None:
-    """`days_since_pair_last_seen` and `hours_since_prev_event_same_user` use
-    +inf as a documented "never seen before" sentinel. A standardizer
-    turns that into NaN across the whole column, so they stay out of the matrix
-    — `pair_is_new` already carries the same information as a boolean.
+    """+inf "never seen" sentinel columns stay out of the matrix: a standardizer turns them to NaN.
+
+    `pair_is_new` carries the same information as a boolean.
     """
     assert "days_since_pair_last_seen" not in MODEL_FEATURE_COLUMNS
     assert "hours_since_prev_event_same_user" not in MODEL_FEATURE_COLUMNS
 
 
 def test_the_columns_exist_on_a_fully_featurized_frame() -> None:
-    """The list is only useful if the feature pipeline actually produces it."""
+    """The feature pipeline produces every column of the design matrix."""
     from authbench.features.event import compute_f1, fit_frequency_encoding
     from authbench.features.history import compute_f2
     from authbench.features.novelty import compute_f3

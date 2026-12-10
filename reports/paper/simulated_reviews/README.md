@@ -1,0 +1,1 @@
+Three rounds of simulated peer review of this report, produced by an AI system (Claude, Anthropic) in October 2026, with the author's responses (`round2/response.md`, `round3/response.md`). They are not reviews by human experts; see the AI use disclosure of the report. Kept for transparency: the corrections they led to are dated in `docs/` and in the run records.

@@ -246,8 +246,11 @@ stay paired exactly in the campaign component, which carries the variance at thi
 rate. Measured on identical scores (the demo split, 20,000 resamples, both schemes): point
 estimates equal to six decimals, interval bounds to four, the same significance verdict on 28
 of 28 pairs, raw p-values within 0.006. A test checks that a resample's AUC-PR equals
-scikit-learn's weighted average precision for per-event weights consistent with the bins. The
-published LANL runs used the per-event draw (`stats_tests.CampaignBlocks`, removed with it).
+scikit-learn's weighted average precision for per-event weights consistent with the bins. LANL
+runs before this change, those of the first version of the report, used the per-event draw
+(`stats_tests.CampaignBlocks`, removed with it); the run of 22 October 2026 and later ones draw
+from the bins. (Corrected 3 December 2026: this line said the published LANL runs used the
+per-event draw, but `CampaignBlocks` was removed in `b53d199`, before that run's commit `bd833eb`.)
 
 ## Every model is row-local, to the last bit
 
@@ -328,7 +331,8 @@ snapshot alignment, and the published 518 anomalous edges and the 514 the author
 evaluates follow from its snapshot alignment, a skipped first red-team line and an unscored
 first snapshot. Choices of their code that the paper does not state and this reimplementation
 does not copy: ten negative samples per edge, early stopping on validation AUC plus AP,
-dropout 0.25 with DropEdge 0.8, one optimiser step per epoch.
+dropout 0.25, DropEdge dropping 80% of each training snapshot's edges, one optimiser step per
+epoch.
 
 ## Alert units and what a budget costs
 

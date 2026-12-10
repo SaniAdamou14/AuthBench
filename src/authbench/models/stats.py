@@ -1,4 +1,4 @@
-"""M2 — single-parameter statistical baselines."""
+"""M2: single-statistic baselines."""
 
 from __future__ import annotations
 
@@ -12,11 +12,7 @@ from authbench.models.rowwise import affine, row_sum
 
 
 class PairRarityScorer(BaseAnomalyScorer):
-    """M2a — score is simply `pair_global_rarity` (-log frequency of the
-    (user, destination) pair), already computed causally by F3. A one-line
-    model with no fitting: the point is to show how far a single well-chosen
-    statistic already gets you.
-    """
+    """M2a: `pair_global_rarity` from F3 (user-destination pair rarity), no fitting."""
 
     name = "M2a_pair_rarity"
     requires_labels = False
@@ -30,11 +26,7 @@ class PairRarityScorer(BaseAnomalyScorer):
 
 
 class SourceRarityScorer(BaseAnomalyScorer):
-    """M2c: rarity of the source computer for the user, `user_src_rarity` from F3.
-
-    A continuous form of the "known source pc" rule that performed on par with a
-    graph detector on LANL (Garchery and Granitzer, 2020).
-    """
+    """M2c: `user_src_rarity`, a continuous "known source pc" rule (Garchery, Granitzer, 2020)."""
 
     name = "M2c_source_rarity"
     requires_labels = False
@@ -48,10 +40,7 @@ class SourceRarityScorer(BaseAnomalyScorer):
 
 
 class PCAReconstructionScorer(BaseAnomalyScorer):
-    """M2b — PCA reconstruction error on the numeric feature columns. The
-    linear baseline every nonlinear (autoencoder) model must beat to justify
-    its extra complexity.
-    """
+    """M2b: PCA reconstruction error, the linear baseline for the autoencoders."""
 
     name = "M2b_pca_reconstruction"
     requires_labels = False
@@ -75,16 +64,14 @@ class PCAReconstructionScorer(BaseAnomalyScorer):
         return data.select(self.feature_cols).collect().to_numpy().astype(np.float64)
 
     def fit(self, train: pl.LazyFrame) -> None:
-        # A covariance and a set of principal axes are distribution estimates;
-        # five million rows pins them far tighter than any downstream interval
-        # can resolve. Scoring still covers every event — see `sample_for_fit`.
+        # Principal axes are distribution estimates: a fit sample suffices; every event is scored.
         x = self._matrix(sample_for_fit(train, self.fit_sample_size, self.seed))
         x_scaled = self.scaler.fit_transform(x)
         self.pca.fit(x_scaled)
 
     def score(self, data: pl.LazyFrame) -> pl.Series:
         x_scaled = self.scaler.transform(self._matrix(data))
-        # transform then inverse_transform, in `rowwise` arithmetic so a row scores the same in any batch.
+        # transform then inverse_transform in `rowwise` arithmetic: batch-independent scores.
         components = self.pca.components_
         projected = affine(x_scaled - self.pca.mean_, components)
         reconstructed = affine(projected, components.T, self.pca.mean_)

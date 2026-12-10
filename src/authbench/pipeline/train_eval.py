@@ -1,23 +1,17 @@
-"""DVC `train_eval` stage: feature store -> fitted models -> evaluation tables/figures.
+"""DVC `train_eval` stage: feature store -> fitted models -> evaluation tables and figures.
 
-Trains the dependency-light catalog (M0 floors, M1 rules, M2 stats, M3
-classical) end to end and writes the comparison tables. The autoencoders
-(M4a, M4b) join the same catalog, scored under the same protocol, when
-`runtime.deep_models` is true and the `deep` extra is installed; they are off
-by default so the stage still runs on a machine without PyTorch. M4c and M5
-need the F6/F5 feature families, which the feature store does not carry yet.
-
-The test split is scored one day at a time and each day is folded into the
-sufficient statistics of `evaluate.statistics`, so memory is bounded by the
-largest day whatever the length of the split. The positives are scored first,
-on their own; every model is row-local to the last bit, and each day checks it.
+Autoencoders (M4a, M4b) join only with `runtime.deep_models` and the `deep` extra. Test is scored by
+day into sufficient statistics (memory bounded by the largest day), positives first.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
+import multiprocessing
 import os
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +23,7 @@ from omegaconf import DictConfig, OmegaConf
 from authbench.evaluate.ledger import campaign_users, write_ledger_outputs
 from authbench.evaluate.metrics import ROC_AUC_WARNING
 from authbench.evaluate.plots import CAMPAIGN_RECALL_FIGURE, plot_campaign_recall_vs_budget
+from authbench.evaluate.rolling import RollingAlerts, RollingPolicy
 from authbench.evaluate.staffing import staffing_table
 from authbench.evaluate.statistics import (
     POSITIVE_KEYS,
@@ -37,6 +32,7 @@ from authbench.evaluate.statistics import (
     alert_thresholds,
 )
 from authbench.evaluate.stats_tests import (
+    bootstrap_sensitivity,
     cluster_bootstrap,
     cluster_bootstrap_record,
     paired_campaign_bootstrap,
@@ -47,6 +43,7 @@ from authbench.evaluate.summary import (
     pairwise_comparisons,
     score_column,
 )
+from authbench.evaluate.unseen import unseen_computers
 from authbench.features import MODEL_FEATURE_COLUMNS
 from authbench.models.base import DEFAULT_FIT_SAMPLE_SIZE, AnomalyScorer
 from authbench.models.classical import ECODScorer, HBOSScorer, IsolationForestScorer
@@ -64,23 +61,15 @@ from authbench.split.temporal import verify_temporal_order
 
 logger = logging.getLogger(__name__)
 
-#: Rows scored at once by the row-local models.
-#:
-#: Peak memory for the design matrix is this times 21 float64 columns times the
-#: estimators' copy factor — about 1 GB at two million rows, and independent of
-#: how large the split is. Lower it on a smaller machine; it cannot change any
-#: score, only how many are computed at a time.
+#: Rows scored at once by the row-local models: bounds design-matrix memory, never changes a score.
 DEFAULT_SCORING_CHUNK_ROWS = 2_000_000
+#: Hydra's console format, for the logs of scoring processes, which Hydra does not configure.
+LOG_FORMAT = "[%(asctime)s][%(name)s][%(levelname)s] - %(message)s"
 
 # Descriptive keys of `conf/model/*.yaml` that are not constructor arguments.
 _MODEL_CONFIG_METADATA = frozenset({"name", "id", "family", "requires_labels"})
 
-# The design matrix is `features.MODEL_FEATURE_COLUMNS`, shared with
-# `authbench demo`. It used to be redeclared here, and the two copies had
-# drifted: this stage was fitting M2b/M3a/M3b on 14 columns while the demo
-# used 21, silently dropping every F2 history feature and all three F1
-# frequency encodings — i.e. benchmarking different models under the same
-# names in the two places that are supposed to agree.
+# The design matrix is `features.MODEL_FEATURE_COLUMNS`, shared with the demo: never redeclare it.
 
 
 def build_model_catalog(
@@ -91,19 +80,10 @@ def build_model_catalog(
     euler: bool = False,
     cache_dir: str | None = None,
 ) -> list[AnomalyScorer]:
-    """The catalog, *unfitted*. `main` is the single place that fits — an
-    earlier version fitted M1 here and then refit every model in the loop,
-    which at LANL scale meant paying for M1's per-user aggregation twice and
-    left the calibrated weights one stray `fit()` away from being discarded.
+    """The model catalog, unfitted.
 
-    `fit_sample_size` bounds the rows the vector-space models estimate their
-    distributions from. It is a published parameter rather than a hidden
-    constant, because it is a real methodological choice: `None` fits on
-    everything and is what the tests and the demo use.
-
-    `exclude` drops named models before fitting even starts, for a model known
-    to be unaffordable on the machine at hand: `score_split` catches a graceful
-    `MemoryError`, not a kernel OOM kill.
+    `fit_sample_size` bounds the vector-space models' fitting rows (`None`: all). `exclude` drops
+    models the machine cannot afford: `score_split` catches a `MemoryError`, not a kernel OOM kill.
     """
     catalog: list[AnomalyScorer] = [
         RandomScorer(),
@@ -152,12 +132,9 @@ R2 = "r2_semi_supervised"
 
 
 def regime_train(train: pl.LazyFrame, regime: str) -> pl.LazyFrame:
-    """The training rows of a regime.
+    """The training rows of a regime: R1 keeps red-team events (an unaware defender), R2 drops them.
 
-    R1 keeps the red-team events inside the training window, as a defender who does not
-    know they are compromised would; R2 removes them, as most published work does
-    silently. Features are computed with them in either case: the history an event is
-    compared against cannot be cleaned by a defender who has not found the attack.
+    Features include them in both: a defender cannot clean history of an attack not yet found.
     """
     if regime == R1:
         return train
@@ -173,12 +150,13 @@ def fit_models(
     *,
     n_configs: int = 20,
     seed: int = 42,
+    n_jobs: int = 1,
 ) -> tuple[list[AnomalyScorer], list[TuningRecord]]:
-    """Fit every model on train, each tunable one choosing among `n_configs` candidates on validation.
+    """Fit every model on train; each tunable one picks among `n_configs` candidates on validation.
 
     Without a validation partition nothing is tuned and no label is read (`pipeline.tuning`).
     """
-    return tune_and_fit(models, train, val, n_configs=n_configs, seed=seed)
+    return tune_and_fit(models, train, val, n_configs=n_configs, seed=seed, n_jobs=n_jobs)
 
 
 def _score(model: AnomalyScorer, frame: pl.DataFrame, chunk_rows: int) -> np.ndarray:
@@ -200,15 +178,16 @@ def score_split(
     alert_thresholds: dict[str, np.ndarray] | None = None,
     cluster_column: str | None = None,
     with_units: bool = False,
+    n_jobs: int = 1,
+    rolling: list[RollingPolicy] | None = None,
+    warmup: pl.LazyFrame | None = None,
 ) -> tuple[dict[str, ModelStatistics], dict[str, str]]:
-    """Score `test` one day at a time into each model's statistics; return them and the skipped models.
+    """Score `test` by day into each model's statistics; return them and the skipped models.
 
-    The positives are scored first, alone, which gives every threshold the benign events
-    of each day are counted against; each day then checks that it reproduces those
-    scores bit for bit. A model that runs out of memory is excluded with its reason,
-    and the report says so: a benchmark that silently drops a competitor is worse
-    than one that loses a run. `names` labels the models when several share a class,
-    as tuning candidates do.
+    Positives are scored first, alone, and each day must reproduce their scores bit for bit. A model
+    out of memory is excluded with its reason. `names` labels models that share a class. With
+    `n_jobs` > 1 each model is scored in its own process; a model's statistics never read another's.
+    `rolling` policies also run day by day, after the `warmup` days that precede the split.
     """
     labels = names or [m.name for m in models]
     not_row_local = [
@@ -218,6 +197,46 @@ def score_split(
     ]
     if not_row_local:
         raise ValueError(f"{not_row_local} are not row-local and cannot be scored by day.")
+    options = {
+        "budgets": budgets,
+        "top_k": top_k,
+        "chunk_rows": chunk_rows,
+        "alert_thresholds": alert_thresholds,
+        "cluster_column": cluster_column,
+        "with_units": with_units,
+        "rolling": rolling or [],
+        "warmup": warmup,
+    }
+    if n_jobs > 1 and len(models) > 1:
+        statistics: dict[str, ModelStatistics] = {}
+        skipped: dict[str, str] = {}
+        # Spawn, not fork: forking a process that runs Polars threads can deadlock.
+        context = multiprocessing.get_context("spawn")
+        with ProcessPoolExecutor(min(n_jobs, len(models)), mp_context=context) as pool:
+            jobs = [
+                pool.submit(_score_models, [model], test, [label], options)
+                for model, label in zip(models, labels, strict=True)
+            ]
+            for job in jobs:
+                part, part_skipped = job.result()
+                statistics.update(part)
+                skipped.update(part_skipped)
+        statistics = {label: statistics[label] for label in labels if label in statistics}
+    else:
+        statistics, skipped = _score_models(models, test, labels, options)
+    if not statistics:
+        raise RuntimeError("Every model failed to score; there is nothing to report.")
+    return statistics, skipped
+
+
+def _score_models(
+    models: list[AnomalyScorer], test: pl.LazyFrame, labels: list[str], options: dict[str, Any]
+) -> tuple[dict[str, ModelStatistics], dict[str, str]]:
+    """`score_split` in this process; an empty result if every model failed."""
+    budgets, top_k = options["budgets"], options["top_k"]
+    chunk_rows, cluster_column = options["chunk_rows"], options["cluster_column"]
+    if not logging.getLogger().handlers:
+        logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
     skipped: dict[str, str] = {}
     positives = test.filter(pl.col("is_malicious")).collect()
     positive_scores = positives.select(
@@ -238,11 +257,32 @@ def score_split(
         {label: score_column(label) for label in active},
         budgets=budgets,
         top_k=top_k,
-        alert_thresholds=alert_thresholds,
+        alert_thresholds=options["alert_thresholds"],
         cluster_column=cluster_column,
-        with_units=with_units,
+        with_units=options["with_units"],
     )
     days = test.select(pl.col("day").unique().sort()).collect().to_series().to_list()
+    trackers = {
+        label: RollingAlerts(options["rolling"], positives.select("event_id", "campaign_id"))
+        for label in active
+        if options["rolling"]
+    }
+    if trackers and options["warmup"] is not None and days:
+        warmup = options["warmup"].filter(pl.col("day") < days[0])
+        # Whole days before the split only: a day cut by the split boundary is left out.
+        for day in warmup.select(pl.col("day").unique().sort()).collect().to_series().to_list():
+            frame = warmup.filter(pl.col("day") == day).collect()
+            for label, model in list(active.items()):
+                try:
+                    warm = _score(model, frame, chunk_rows)
+                except MemoryError as exc:
+                    skipped[label] = f"{type(exc).__name__}: {exc}"
+                    logger.error("%s failed on warm-up day %s and is EXCLUDED: %s", label, day, exc)
+                    accumulator.drop(label)
+                    del active[label], trackers[label]
+                    continue
+                trackers[label].add_day(day, frame, warm, counted=False)
+            del frame
     for day in days:
         frame = test.filter(pl.col("day") == day).collect()
         scores: dict[str, np.ndarray] = {}
@@ -255,23 +295,38 @@ def score_split(
                 accumulator.drop(label)
                 del active[label]
         accumulator.add_day(frame.select(EVAL_COLUMNS), scores)
-        logger.info("Scored day %s: %d events, %d models.", day, frame.height, len(active))
+        for label in active.keys() & trackers.keys():
+            trackers[label].add_day(day, frame, scores[label], counted=True)
+        logger.info(
+            "Scored day %s: %d events, %d models (%s).",
+            day,
+            frame.height,
+            len(active),
+            ", ".join(active),
+        )
         del frame
-    if not active:
-        raise RuntimeError("Every model failed to score; there is nothing to report.")
-    return accumulator.finish(), skipped
+    statistics = accumulator.finish() if active else {}
+    return {
+        label: (
+            dataclasses.replace(stats, rolling_alerts=trackers[label].finish())
+            if label in trackers
+            else stats
+        )
+        for label, stats in statistics.items()
+    }, skipped
 
 
 def calibrate_alert_thresholds(
-    models: list[AnomalyScorer], calibration: pl.LazyFrame, budgets: list[int]
+    models: list[AnomalyScorer],
+    calibration: pl.LazyFrame,
+    budgets: list[int],
+    n_jobs: int = 1,
 ) -> dict[str, np.ndarray]:
-    """Per model, the thresholds giving each budget's alerts a day on `calibration`.
-
-    Volume, not labels: the thresholds read no label, so the training partition serves when
-    there is no validation one.
-    """
+    """Per model, thresholds giving each budget's daily alerts on `calibration` (label-free)."""
     n_days = int(calibration.select(pl.col("day").n_unique()).collect().item())
-    stats, _ = score_split(models, calibration, budgets=[1], top_k=max(budgets) * n_days)
+    stats, _ = score_split(
+        models, calibration, budgets=[1], top_k=max(budgets) * n_days, n_jobs=n_jobs
+    )
     return {name: alert_thresholds(s, budgets) for name, s in stats.items()}
 
 
@@ -286,14 +341,10 @@ def main(cfg: DictConfig) -> None:
         )
 
     processed_dir = Path(cfg.paths.processed_dir) / "features"
-    version = feature_store_version(cfg.features)
+    version = feature_store_version(cfg)
     version_dir = processed_dir / version
 
-    # Scanned, not read. `pl.read_parquet` on a real split materializes every
-    # column of every row before a single model has been fitted; the lazy
-    # frames below let each stage pull only what it needs — a sampled fit, a
-    # day of scoring — and are the other half of why this stage now fits in
-    # memory.
+    # Scanned, not read: each step pulls only what it needs (a sampled fit, a day of scoring).
     train, val, test = (
         pl.scan_parquet(version_dir / name / "*.parquet") if (version_dir / name).exists() else None
         for name in ("train", "val", "test")
@@ -302,8 +353,7 @@ def main(cfg: DictConfig) -> None:
         raise FileNotFoundError(
             f"No train or test day files under {version_dir}; run build_features."
         )
-    # On the written partitions, not their configured ranges: every timestamp of a partition
-    # precedes every timestamp of the next.
+    # On the written partitions: every timestamp of one precedes every timestamp of the next.
     verify_temporal_order(train, val, test)
 
     tracker = open_tracker(str(cfg.mlflow.tracking_uri), str(cfg.mlflow.experiment_name))
@@ -328,7 +378,7 @@ def main(cfg: DictConfig) -> None:
     )
     regimes = [str(r) for r in cfg.split.get("regimes", [R1])]
     for index, regime in enumerate(regimes):
-        # The first regime is the reported one and keeps the paths DVC tracks; the others sit beside it.
+        # The first regime is reported and keeps DVC's paths; the others are written beside it.
         suffix = Path() if index == 0 else Path(regime)
         logger.info("Regime %s", regime)
         evaluate_regime(
@@ -338,7 +388,7 @@ def main(cfg: DictConfig) -> None:
             val,
             test,
             users,
-            # Temporal models observe every event up to the one they score, whatever they trained on.
+            # Temporal models observe all events up to the scored one, whatever they trained on.
             timeline=[f for f in (train, val, test) if f is not None],
             tables_dir=Path(cfg.paths.tables_dir) / suffix,
             figures_dir=Path(cfg.paths.figures_dir) / suffix,
@@ -379,6 +429,10 @@ def evaluate_regime(
     figures_dir.mkdir(parents=True, exist_ok=True)
     metrics_path.parent.mkdir(parents=True, exist_ok=True)
     budgets = list(cfg.eval.budgets)
+    # Read before any fit or score: which test events Euler sees through its unseen node.
+    (tables_dir / "unseen_computers.json").write_text(
+        json.dumps(unseen_computers(train, test), indent=2)
+    )
     models = build_model_catalog(
         fit_sample_size=int(cfg.runtime.fit_sample_size) or None,
         exclude=exclude_models,
@@ -394,13 +448,24 @@ def evaluate_regime(
         val,
         n_configs=int(tuning_cfg.get("n_configs", 20)),
         seed=int(tuning_cfg.get("seed", 42)),
+        n_jobs=int(cfg.runtime.get("scoring_jobs", 1)),
     )
     (tables_dir / "tuning.json").write_text(json.dumps([r.to_dict() for r in tuning], indent=2))
     for model in models:
         prepare = getattr(model, "prepare", None)
         if prepare is not None:
             prepare(timeline or [train, test])
-    thresholds = calibrate_alert_thresholds(models, val if val is not None else train, budgets)
+    n_jobs = int(cfg.runtime.get("scoring_jobs", 1))
+    rolling_cfg = cfg.eval.get("rolling", {})
+    policies = [
+        RollingPolicy(int(k), int(w), float(g))
+        for k in budgets
+        for w in rolling_cfg.get("windows_days", [])
+        for g in rolling_cfg.get("gammas", [0.0])
+    ]
+    thresholds = calibrate_alert_thresholds(
+        models, val if val is not None else train, budgets, n_jobs=n_jobs
+    )
     statistics, skipped = score_split(
         models,
         test,
@@ -409,9 +474,25 @@ def evaluate_regime(
         alert_thresholds=thresholds,
         cluster_column="src_user",
         with_units=True,
+        n_jobs=n_jobs,
+        rolling=policies,
+        # The partition just before test, unfiltered: an operator's recent history.
+        warmup=timeline[-2] if timeline and len(timeline) >= 2 else None,
     )
+    if policies:
+        (tables_dir / "rolling_thresholds.json").write_text(
+            json.dumps({name: s.rolling_alerts for name, s in statistics.items()}, indent=2)
+        )
     if fit_variance_seeds:
-        variance = fit_variance(models, train, test, seeds=fit_variance_seeds, budgets=budgets)
+        variance = fit_variance(
+            models,
+            train,
+            test,
+            seeds=fit_variance_seeds,
+            budgets=budgets,
+            n_jobs=n_jobs,
+            timeline=timeline,
+        )
         (tables_dir / "fit_variance.json").write_text(json.dumps(variance, indent=2))
     model_names = list(statistics)
     if skipped:
@@ -428,6 +509,20 @@ def evaluate_regime(
         seed=int(cfg.eval.bootstrap.seed),
         block_of=block_of,
     )
+    variants = OmegaConf.to_container(cfg.eval.bootstrap.get("sensitivity", []), resolve=True)
+    if variants:
+        assert isinstance(variants, list)
+        sensitivity = bootstrap_sensitivity(
+            statistics,
+            bootstrap,
+            [dict(v) for v in variants],
+            alpha=float(cfg.eval.pairwise_test.alpha),
+            n_resamples=int(cfg.eval.bootstrap.n_resamples),
+            confidence=float(cfg.eval.bootstrap.confidence),
+            seed=int(cfg.eval.bootstrap.seed),
+            block_of=block_of,
+        )
+        (tables_dir / "bootstrap_sensitivity.json").write_text(json.dumps(sensitivity, indent=2))
 
     by_user = cluster_bootstrap(
         statistics,
@@ -449,7 +544,7 @@ def evaluate_regime(
             budgets=budgets,
             fpr_targets=list(cfg.eval.fpr_targets),
             report_roc_auc=bool(cfg.eval.roc_auc.report),
-            # The caveat is logged once, from the config's own text; per model it would bury it.
+            # The caveat is logged once, from the config's text, not per model.
             warn_roc_auc=False,
             auc_pr_ci=bootstrap.ci(name),
         )
@@ -488,8 +583,7 @@ def evaluate_regime(
             evaluation.auc_pr_ci.ci_high,
         )
 
-    # Beside reports/tables/, not inside it: DVC will not accept a metric
-    # nested in a tracked output directory.
+    # Beside reports/tables/, not inside: DVC rejects a metric nested in a tracked output directory.
     metrics_path.write_text(json.dumps(summary_rows, indent=2))
 
     comparisons = pairwise_comparisons(
@@ -497,8 +591,7 @@ def evaluate_regime(
         method=str(cfg.eval.pairwise_test.method),
         alpha=float(cfg.eval.pairwise_test.alpha),
     )
-    # Published, not just logged: a reader must be able to see which
-    # competitors are missing from the comparison and why.
+    # Published, not only logged: readers must see which competitors are missing and why.
     excluded = {
         name: "excluded before fitting (AUTHBENCH_EXCLUDE_MODELS)"
         for name in sorted(exclude_models)

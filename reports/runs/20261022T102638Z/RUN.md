@@ -40,7 +40,11 @@ Both evaluations started at `bd833eb`. While they ran, the Euler fidelity fixes 
 catalog (`temporal` about 11:02 UTC, `harmonised` about 11:08 UTC, `evaluate_*.log`), before
 `90ab443` was committed (11:39:45 UTC). Python does not reload an imported module and the
 pipeline starts no subprocess, so every number in `temporal/` and `harmonised/` comes from
-`bd833eb`. The two "dirty" paths in `machine.txt` are the demo figure rewritten by the smoke run
+`bd833eb`. The MLflow stores (`temporal/mlruns.db`, `harmonised/mlruns.db`, not tracked by git) tag
+all 39 runs with `mlflow.source.git.commit` = `6c12582`: MLflow reads that tag from the checkout
+when a run starts, and these runs started after the pull (temporal 15:35:17 to 18:58:37 UTC,
+harmonised 21:57:12 to 21:57:14 UTC), so the tag dates the checkout, not the code imported
+hours earlier. (Note added 3 December 2026.) The two "dirty" paths in `machine.txt` are the demo figure rewritten by the smoke run
 and the untracked `reports/runs/`.
 
 ## temporal protocol
@@ -316,8 +320,9 @@ data-use form e-mail is redacted from `machine/console_logs/download.log`.
 
 ## Review round 2 (added 23 October 2026)
 
-Four independent reviewers read the report built on this run
-([`../../paper/review_round2/`](../../paper/review_round2/)). Corrections to how the files of
+Four simulated reviews, produced by an AI system (Claude) and not by human experts, read the
+report built on this run ([`../../paper/simulated_reviews/round2/`](../../paper/simulated_reviews/round2/)).
+Corrections to how the files of
 this directory should be read, all recomputed from them by `scripts/paper_assets.py`:
 
 - **Random-ranking probabilities.** `random_ranking_at_least_as_good` in

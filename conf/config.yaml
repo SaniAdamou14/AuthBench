@@ -18,21 +18,15 @@ paths:
   tables_dir: reports/tables
 
 mlflow:
-  # SQLite, not `file:./mlruns`. MLflow 3.15 refuses the filesystem backend
-  # ("in maintenance mode") and raises rather than warning, which took down the
-  # whole train_eval stage at startup. Tracking is optional either way — see
-  # `pipeline.tracking.open_tracker`, which degrades to a no-op on any failure.
+  # SQLite: MLflow 3.15 refuses the file backend. Tracking failures degrade to a no-op.
   tracking_uri: sqlite:///mlruns.db
   experiment_name: authbench
 
 runtime:
-  max_rss_gb: 8.0
-  n_workers: 8
-  # Rows the vector-space models (M2b, M3a, M3b) estimate their distributions
-  # from. A published parameter, not a hidden constant: it is the difference
-  # between a stage that needs hundreds of GB of RAM and one that does not, and
-  # it is a real methodological choice a reader is entitled to check. Every
-  # event is still *scored*; only the fit is bounded. 0 means "no limit".
+  # Processes scoring the test split, one model each; results are identical for any value.
+  scoring_jobs: 1
+  # Rows the vector-space models (M2b, M3a, M3b) are fitted on; every event is still scored.
+  # 0 means no limit.
   fit_sample_size: 5_000_000
   # M4a/M4b in the train_eval catalog. Needs the `deep` extra; off so the stage runs without PyTorch.
   deep_models: false

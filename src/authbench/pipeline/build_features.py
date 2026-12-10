@@ -1,16 +1,7 @@
-"""DVC `label_split_features` stage: day-partitioned Parquet -> labelled, split, feature-store Parquet.
+"""DVC `label_split_features` stage: day Parquet to a labelled, split, versioned feature store.
 
-Days are read, labelled and featurised one at a time (`features.incremental`),
-so memory is bounded by a day and its predecessor whatever the length of the
-run. Each partition is written as one Parquet file per day under
-`<feature store>/<split>/`, and the store's version is a hash of the feature
-configuration.
-
-Partitions are half-open time ranges, given in days or in hours. History is
-either `window` (each partition is featurised from its own first day minus
-`history_warmup_days`, the published configuration) or `cumulative` (one pass
-from day 0, so every partition reads all earlier events, the protocol of
-Larroche (2026) and of reviewer 3).
+Days are featurised one at a time, so memory is bounded by a day and its predecessor. History is
+`window` (`history_warmup_days` before each partition) or `cumulative` (from day 0, Larroche, 2026).
 """
 
 from __future__ import annotations
@@ -55,17 +46,25 @@ UNIVERSES = ("all", "remote_logon", "remote_logon_user")
 SPLITS = ("train", "val", "test")
 
 
-def feature_store_version(features_cfg: DictConfig) -> str:
-    """A hash of the feature configuration, so changing any feature
-    parameter invalidates the cache and is traceable in every MLflow run.
-    """
-    canonical = json.dumps(OmegaConf.to_container(features_cfg, resolve=True), sort_keys=True)
+def feature_store_key(cfg: DictConfig) -> dict[str, object]:
+    """Everything that changes the store's content: features, split, dataset and campaign gap."""
+    return {
+        "features": OmegaConf.to_container(cfg.features, resolve=True),
+        "split": OmegaConf.to_container(cfg.split, resolve=True),
+        "dataset": {
+            "name": cfg.dataset.name,
+            "campaign_gap_hours": cfg.dataset.campaign_gap_hours,
+        },
+    }
+
+
+def feature_store_version(cfg: DictConfig) -> str:
+    """Hash of `feature_store_key`: two configurations share a store only if it is the same."""
+    canonical = json.dumps(feature_store_key(cfg), sort_keys=True)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
 
 
-#: The feature settings `featurize_day` implements, which is all the feature store ever writes.
-#: Each is a fixed property of the code, not a knob: a configuration that asks for another value
-#: would change the store's hash and nothing else, so it is refused instead.
+#: The only feature settings `featurize_day` implements; any other value is refused, not ignored.
 SUPPORTED_FEATURES: dict[str, object] = {
     "f1_event.enabled": True,
     "f1_event.categorical_encoding": "frequency",
@@ -132,7 +131,7 @@ def universe_filter(universe: str) -> pl.Expr:
 
 
 def split_ranges(split_cfg: DictConfig) -> dict[str, tuple[int, int]]:
-    """Half-open [start, end) seconds per partition, from `<name>_hours` or inclusive `<name>_days`."""
+    """Half-open [start, end) seconds per partition, from `<name>_hours` or inclusive `_days`."""
     ranges = {}
     for name in SPLITS:
         if f"{name}_hours" in split_cfg:
@@ -175,11 +174,11 @@ def build_store(
     history: str = "window",
     warmup_days: int = 0,
 ) -> dict[str, object]:
-    """Featurise each partition day by day into `<out_dir>/<split>/day=NNN.parquet`; return split summaries."""
+    """Featurise each partition by day into `<out_dir>/<split>/day=NNN.parquet`; summarise."""
     if history not in ("window", "cumulative"):
         raise ValueError(f"history must be 'window' or 'cumulative', not {history!r}.")
     for name in SPLITS:
-        # Day files left by an earlier split configuration would otherwise be scanned with the new ones.
+        # Remove day files of an earlier split configuration, or they are scanned with the new ones.
         shutil.rmtree(out_dir / name, ignore_errors=True)
 
     def write(features: pl.DataFrame, day: int) -> None:
@@ -264,7 +263,7 @@ def main(cfg: DictConfig) -> None:
     train_raw = pl.concat([f for f in train_days if f is not None]).filter(
         pl.col("time").is_between(train_start, train_end, closed="left")
     )
-    # Fitted on the training range alone: a night window or a category frequency from later days is a leak.
+    # Fitted on the training range alone: fits from later days would leak.
     inputs = StoreInputs(
         read_day=read_day,
         redteam=typed_redteam,
@@ -273,11 +272,11 @@ def main(cfg: DictConfig) -> None:
         frequency_encoding=fit_frequency_encoding(train_raw),
     )
 
-    version = feature_store_version(cfg.features)
+    version = feature_store_version(cfg)
     version_dir = Path(cfg.paths.processed_dir) / "features" / version
     version_dir.mkdir(parents=True, exist_ok=True)
     (version_dir / "feature_config.json").write_text(
-        json.dumps(OmegaConf.to_container(cfg.features, resolve=True), indent=2)
+        json.dumps(feature_store_key(cfg), indent=2, sort_keys=True)
     )
     summaries = build_store(
         inputs,

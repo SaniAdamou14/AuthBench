@@ -1,15 +1,6 @@
-"""The one shared causal-window primitive.
+"""Shared causal-window primitives: every windowed feature in F2/F3/F5 goes through this module.
 
-Every windowed feature in F2/F3/F5 goes through this module. No feature
-module is allowed to write its own ad hoc rolling aggregation — that
-restriction is enforced by code review and by `tests/unit/test_causality.py`,
-which builds a synthetic event whose feature value would change if the
-future were visible, for every feature that claims to be causal.
-
-`closed="left"` on Polars' `rolling_*_by` means the window is
-`[t - window, t)`: it includes everything from `window` seconds ago up to,
-but never including, the current event's own timestamp. That is what makes
-these primitives causal by construction rather than by convention.
+Windows are `[t - window, t)` (`closed="left"`): the current event's own timestamp is never seen.
 """
 
 from __future__ import annotations
@@ -18,10 +9,7 @@ import polars as pl
 
 
 def sort_for_causal(df: pl.LazyFrame, entity_col: str, time_col: str) -> pl.LazyFrame:
-    """Polars' `rolling_*_by` requires ordering by `time_col` within each
-    `entity_col` group. Every causal primitive below assumes its input has
-    already been sorted this way.
-    """
+    """Sort by entity then time, the order every causal primitive below assumes."""
     return df.sort([entity_col, time_col, "event_id"])
 
 
@@ -65,24 +53,10 @@ def causal_prior_events(
     window_seconds: int,
     namespace: str = "",
 ) -> pl.LazyFrame:
-    """Self-join giving one row per (current event, strictly-prior event of the
-    same entity within the window) pair.
+    """Self-join: one row per (event, strictly-prior event of the same entity in the window) pair.
 
-    This is the primitive behind features that a running sum can't express —
-    distinct-destination counts, entropy of a destination distribution, and
-    similar set/distribution statistics (F2 diversity, F3 novelty).
-
-    `namespace` must be unique per call site when several `causal_prior_events`
-    calls feed into the same overall lazy query (e.g. one per entity/window
-    pair in F2): Polars' query planner resolves the whole graph together, and
-    reusing identical temporary column names across sibling subqueries has
-    been observed to trip its duplicate-projection check even though each
-    subquery is independently well-formed.
-
-    Cost scales with events-per-entity-per-window, which is fine at demo/LANL
-    scale for reasonably-sized windows; a full 1B-row production run should
-    substitute a DuckDB windowed query with approximate (HyperLogLog) distinct
-    counts for the 7-day window instead of this exact self-join.
+    `namespace` must be unique per call site within one lazy query, or Polars' planner can reject
+    the duplicate temporary column names. Cost grows with events per entity per window.
     """
     t_current, t_prior = f"_{namespace}_t_current", f"_{namespace}_t_prior"
     current_id, prior_id = f"_{namespace}_current_id", f"_{namespace}_prior_id"
@@ -111,29 +85,10 @@ def causal_distinct_count(
     window_seconds: int,
     out_col: str,
 ) -> pl.LazyFrame:
-    """Distinct `partner_col` values seen by `entity_col` over the strictly
-    prior `window_seconds` — exactly, in O(n log n), without a self-join.
+    """Exact distinct `partner_col` count per `entity_col` over the prior window, without self-join.
 
-    `causal_prior_events` answers this by materializing one row per (event,
-    prior event of the same entity in the window) pair. Measured on LANL day 0
-    with a one-hour window on `src_user`: 34.6 **billion** pairs for 15.7
-    million events, because a single busy machine account can log 33,489 times
-    in one hour and contributes the square of that on its own. Extrapolated to
-    an eight-day training split it is some 277 billion pairs, several terabytes
-    of intermediate data — the stage does not run, at any memory budget.
-
-    The reformulation. An event `e` is counted in the window ending at query
-    time `T` exactly when it is the *first* occurrence of its partner inside
-    that window, which is true for a contiguous range of `T` and no other:
-
-        t_e in [T - W, T)  and  prev_same_pair(e) < T - W
-          <=>  T in ( max(t_e, prev_e + W),  t_e + W ]
-
-    Every distinct partner present in the window has exactly one such event, so
-    the distinct count *is* the number of these intervals covering `T`. Counting
-    intervals that cover a point is a sweep: +1 where each opens, -1 where it
-    closes, sorted, cumulatively summed. Exact — not an approximation, not a
-    sketch — and it never builds a pair.
+    Event `e` counts at query time T iff it is its partner's first occurrence in the window, i.e.
+    T in (max(t_e, prev_e + W), t_e + W]; the count is an interval sweep (+1 open, -1 close).
     """
     base = events.select([id_col, entity_col, partner_col, time_col])
 
@@ -143,9 +98,7 @@ def causal_distinct_count(
     bounds = with_prev.select(
         [
             entity_col,
-            # Opens at the later of "the event happened" and "the previous
-            # sighting of this partner fell out of the window". A first-ever
-            # pair has no previous sighting, so it opens when the event happens.
+            # Opens at the later of the event and the previous sighting leaving the window.
             pl.max_horizontal(
                 pl.col(time_col),
                 pl.col("_prev_pair_time") + window_seconds,
@@ -156,10 +109,7 @@ def causal_distinct_count(
         ]
     )
 
-    # `_kind` orders ties: queries (0) are read *before* any delta at the same
-    # timestamp, which is what makes the counts strict (`< T`, never `<= T`)
-    # and therefore keeps the window half-open exactly as `closed="left"` does
-    # for the rolling primitives above.
+    # Queries (`_kind` 0) are read before same-time deltas, keeping the window half-open.
     opens = bounds.select(
         [pl.col(entity_col), pl.col("_open").alias("_t"), pl.lit(1, dtype=pl.Int32).alias("_delta")]
     )
@@ -197,11 +147,7 @@ def causal_distinct_count(
 def causal_first_occurrence(
     events: pl.LazyFrame, *, group_cols: list[str], time_col: str, id_col: str
 ) -> pl.LazyFrame:
-    """Return `id_col` plus `is_new` (first-ever occurrence of this `group_cols`
-    combination) and `occurrence_index` (count of strictly-prior occurrences,
-    0 for the first). The primitive behind F3's pair novelty and any rule that
-    needs "has this user ever done X before?" (e.g. M1's R6).
-    """
+    """Per event: first occurrence of `group_cols`, prior occurrence count, seconds since last."""
     key = pl.concat_str([pl.col(c).cast(pl.Utf8) for c in group_cols], separator="::").alias(
         "_group_key"
     )
