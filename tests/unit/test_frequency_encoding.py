@@ -1,13 +1,6 @@
-"""F1's frequency encoding must be *fitted*, on the training split, once.
+"""F1's frequency encoding is fitted once, on the training split, and reused for every split.
 
-Regression guard for a leak that inflated a headline number without breaking
-anything visible: `compute_f1` used to derive each category's frequency from
-whatever frame it was handed. Since the pipeline featurizes train, val and
-test separately, that meant (a) an event's encoding depended on events that
-came after it inside its own split, and (b) `auth_type=Kerberos` was a
-different number in train than in test, so every model consuming the F1
-matrix was scored on a feature whose meaning had shifted underneath it. On
-the demo sample this alone moved M2b's AUC-PR by an order of magnitude.
+A per-frame encoding would leak later events and give one category different values per split.
 """
 
 from __future__ import annotations
@@ -46,8 +39,7 @@ def _frame(auth_types: list[str | None]) -> pl.LazyFrame:
 
 
 def test_same_category_gets_the_same_frequency_in_every_split() -> None:
-    # Kerberos is 3/4 of train but only 1/4 of test. Under the old per-frame
-    # encoding these produced 0.75 and 0.25 for the identical category.
+    # Kerberos is 3/4 of train and 1/4 of test: a per-frame encoding would differ.
     train = _frame(["Kerberos", "Kerberos", "Kerberos", "NTLM"])
     test = _frame(["Kerberos", "NTLM", "NTLM", "NTLM"])
 
@@ -67,10 +59,7 @@ def test_a_category_absent_from_training_encodes_as_zero() -> None:
 
 
 def test_null_is_encoded_as_its_own_training_rate_never_as_nan() -> None:
-    """~55% of LANL's `auth_type` is null. Nullity is a category here, and the
-    encoded column feeds a model matrix directly — a null would land in
-    scikit-learn as a NaN rather than as a value.
-    """
+    """Null is a category encoded at its training rate, never NaN (the column feeds a model)."""
     encoding = fit_frequency_encoding(_frame(["Kerberos", None, None, None]))
     encoded = compute_f1(_frame([None, "Kerberos"]), encoding).collect()
 

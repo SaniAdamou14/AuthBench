@@ -1,0 +1,27 @@
+{
+  "protocol": "King and Huang (2022): link prediction, edges per 30-minute snapshot, training before the first red-team event",
+  "config": "ntlm_vocabulary",
+  "events": "NTLM authentications only, self-loops dropped (the authors' loader)",
+  "vocabulary": "every node of the timeline",
+  "params": {},
+  "events_kept": 44748939,
+  "first_red_team_event": 150885,
+  "test_edges": 14400984,
+  "anomalous_edges": 525,
+  "auc_mean": 0.8860014445505158,
+  "auc_std": null,
+  "ap_mean": 0.0001519183954564579,
+  "ap_std": null,
+  "runs": [
+    {
+      "seed": 42,
+      "auc": 0.8860014445505158,
+      "ap": 0.0001519183954564579,
+      "training_epochs": 33
+    }
+  ],
+  "published": {
+    "auc": 0.9906,
+    "ap": 0.0155
+  }
+}

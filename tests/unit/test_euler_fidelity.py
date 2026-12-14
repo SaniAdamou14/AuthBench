@@ -1,4 +1,4 @@
-"""The fidelity check, built and scored a day at a time, equals one computation over every edge."""
+"""The fidelity check, built and scored day by day, equals one computation over every edge."""
 
 from __future__ import annotations
 
@@ -30,9 +30,10 @@ def _script() -> ModuleType:
 
 
 def _network(tmp_path: Path) -> tuple[Path, Path, pl.DataFrame]:
-    """Three days of a small network, NTLM and Kerberos, self-loops included; the red team
-    strikes over NTLM twice on day 1 (once inside the snapshot of its first event) and once on
-    day 2."""
+    """Three days of a small network, NTLM and Kerberos, self-loops included.
+
+    The red team strikes over NTLM twice in one day-1 snapshot and once on day 2.
+    """
     rng = np.random.default_rng(0)
     n = 6_000
     time = np.sort(rng.integers(0, 3 * 86_400, n))
@@ -101,7 +102,8 @@ def test_the_day_by_day_check_equals_one_computation_over_every_edge(
     assert result["anomalous_edges"] == 3
     assert result["events_kept"] == events.height
     for seed, run in zip((1, 2), result["runs"], strict=True):
-        model = EulerScorer(**QUICK, seed=seed, vocabulary=vocabulary)
+        params = {**script.CONFIGS[config]["params"], **QUICK}
+        model = EulerScorer(**params, seed=seed, vocabulary=vocabulary)
         model.fit(events.filter(pl.col("time") < FIRST_ATTACK).lazy())
         model.prepare([events.lazy()])
         scores = model.score(
@@ -143,3 +145,19 @@ def test_the_ntlm_variant_keeps_ntlm_events_between_two_computers() -> None:
     assert script.select_events(auth, "all").collect().height == 4
     with pytest.raises(ValueError, match="Unknown variant"):
         script.select_events(auth, "kerberos")
+
+
+def test_the_m5c_configurations_train_the_unseen_node_as_m5c_does(tmp_path: Path) -> None:
+    """`ntlm` and `all` check M5c as configured; with a vocabulary no node is unseen."""
+    from authbench.pipeline.train_eval import _model_params
+
+    script = _script()
+    alpha = _model_params("euler")["unknown_alpha"]
+    assert alpha > 0
+    for config in ("ntlm", "all"):
+        assert script.CONFIGS[config]["params"]["unknown_alpha"] == alpha, config
+    for config in ("ntlm_vocabulary", "ntlm_code"):
+        assert "unknown_alpha" not in script.CONFIGS[config]["params"], config
+    auth_dir, redteam, _ = _network(tmp_path)
+    result = script.run(auth_dir, redteam, tmp_path / "out", "ntlm", (1,), epochs=2)
+    assert result["params"]["unknown_alpha"] == alpha

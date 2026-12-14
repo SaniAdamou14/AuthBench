@@ -1,15 +1,8 @@
 """F5: authentication-graph features (`authbench[graph]` extra).
 
-The bipartite user-machine graph is rebuilt per day from a strictly trailing
-window of `window_days` days, never once over the whole period: an embedding
-fitted on all days leaks every future edge into every past node and makes
-RQ3 unanswerable. Day granularity is a cost trade-off;
-no event contributes to its own day's graph.
-
-Because the graph is bipartite, measures built on triangles or on common
-neighbours are identically zero. Clustering is therefore the bipartite
-coefficient of Latapy, Magnien and Del Vecchio (2008), and no common-neighbour
-link score (Adamic-Adar, Jaccard) is computed between a user and a machine.
+The user-machine graph is rebuilt per day from the strictly trailing `window_days` (one global
+graph would leak future edges); no event contributes to its own day's graph. The graph is
+bipartite, so clustering is Latapy, Magnien and Del Vecchio (2008) and no common-neighbour score.
 """
 
 from __future__ import annotations
@@ -65,7 +58,7 @@ def _require_networkx() -> None:
 
 
 def build_daily_graph(events: pl.DataFrame) -> nx.Graph:
-    """Bipartite graph over `events`, nodes prefixed `u:` and `m:`, edges weighted by authentication count."""
+    """Bipartite graph with nodes `u:<user>` and `m:<machine>`, edges weighted by event count."""
     _require_networkx()
     graph = nx.Graph()
     pairs = events.group_by(["src_user", "dst_computer"]).agg(pl.len().alias("weight"))
@@ -77,9 +70,9 @@ def build_daily_graph(events: pl.DataFrame) -> nx.Graph:
 def compute_daily_graph_features(
     graph: nx.Graph, day: int, config: GraphFeatureConfig
 ) -> DailyGraphFeatures:
-    """Degree, weighted PageRank, bipartite clustering, Louvain community and node2vec embedding per node."""
+    """Per node: degree, weighted PageRank, bipartite clustering, Louvain community, node2vec."""
     _require_networkx()
-    # An empty trailing window (the first day of a split) has nothing to embed; node2vec would raise.
+    # An empty trailing window (first day of a split) has nothing to embed; node2vec would raise.
     if not graph.number_of_edges():
         return DailyGraphFeatures(day, {}, {}, {}, {}, {})
 
@@ -120,10 +113,10 @@ def _embedding(table: dict[str, list[float]], default: list[float]) -> Callable[
 def attach_graph_features(
     events: pl.LazyFrame, all_events: pl.LazyFrame, config: GraphFeatureConfig
 ) -> pl.LazyFrame:
-    """Join, for each day D of `events`, the features of the graph built from `all_events` on days [D - window_days, D - 1].
+    """For each day D of `events`, join graph features of `all_events` on [D - window_days, D - 1].
 
-    The caller must not point `all_events` beyond the current split's horizon.
-    Unseen nodes take the values of an isolated node: degree, PageRank, clustering 0, community -1, zero embedding.
+    `all_events` must not extend beyond the current split's horizon. Unseen nodes get isolated-node
+    values: degree, PageRank and clustering 0, community -1, zero embedding.
     """
     _require_networkx()
     days = sorted(events.select("day").unique().collect()["day"].to_list())

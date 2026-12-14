@@ -1,9 +1,7 @@
 """F6: the N most recent strictly-prior events of the same user, as fixed-length token sequences.
 
-Every sequence is left-padded with `PAD_ID`, and no reserved token shares a
-code with a real outcome: identifiers come from a train-fitted vocabulary
-(`features.vocabulary`), success and failure are 1 and 2, and the first event
-of a user has its own inter-arrival bucket.
+Sequences are left-padded with `PAD_ID`; no reserved token shares a code with a real value
+(train-fitted vocabulary, success 1 and failure 2, a separate first-event bucket).
 """
 
 from __future__ import annotations
@@ -30,7 +28,7 @@ SEQUENCE_COLUMNS = (
 
 
 def _delta_bucket(delta_seconds: pl.Expr) -> pl.Expr:
-    """Log-scale inter-arrival bucket in `[2, N_DELTA_BUCKETS + 1]`, `FIRST_EVENT_BUCKET` when there is no prior event."""
+    """Log-scale inter-arrival bucket in `[2, N_DELTA_BUCKETS + 1]`, or `FIRST_EVENT_BUCKET`."""
     scaled = (delta_seconds + 1.0).log().clip(0, 20) / 20 * (N_DELTA_BUCKETS - 1)
     return (
         pl.when(delta_seconds.is_null())

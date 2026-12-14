@@ -1,26 +1,16 @@
 """User-day activity on the test days with red-team activity, for label-free unit baselines.
 
-The harness ranks user-days (the source user, without its domain, as `evaluate.statistics.UNITS`
-keys them) by the highest score of their events. A ranking that reads no detector, by how many
-computers a user reached that day, is the baseline such a unit needs, and the number of events of
-each user-day is what a random-ranking null of max-aggregated scores depends on. Neither is in
-the run outputs, so this script recomputes them from the authentication log.
+User-days are keyed as `evaluate.statistics.UNITS` does (source user without domain); activity
+rankings and the size-aware random null need their event counts, which run outputs lack.
 
-For each protocol it writes, under `--out`:
+Writes under `--out`, per protocol: `user_days_<protocol>.csv.gz` (per day and user: events,
+distinct destinations and sources, failures, first event), `positives_<protocol>.csv` (each
+labelled positive's identity) and `user_day_activity.json` (per-day counts that
+`paper_assets.py` checks).
 
-- `user_days_<protocol>.csv.gz`: one row per (day, src_user) of the test universe, with its
-  events, distinct destination and source computers, failures, and first event (time, event_id);
-- `positives_<protocol>.csv`: every labelled positive of the test universe with its identity
-  (event_id, day, time, user, domain, source and destination computers);
-- `user_day_activity.json`: provenance and the per-day counts that `scripts/paper_assets.py`
-  checks against the run's `day_sizes.csv` and positives ledger.
-
-Rows are parsed and typed by the pipeline's own `_parse_block` and `clean_auth`, with the same
-`event_id` (the row's index in auth.txt) and the same universe filter as the run. Days on disk are
-read from `--interim` (the day partitions of `to_parquet`); later days are streamed from `--stream`
-(a URL of auth.txt.gz), decompressed in memory and never written, up to the last day needed. The
-last day on disk before them is streamed too and must match its partition. Only days with a
-red-team event matter for campaign recall: harmonised days 1-29, temporal days 11-13.
+Rows are parsed by the pipeline's own `_parse_block` and `clean_auth` (same `event_id`, same
+universe filter). Days missing from `--interim` are streamed from `--stream`, in memory only; the
+last day on disk before them is streamed too and must match its partition.
 
     python scripts/user_day_activity.py --interim data/interim/auth \\
         --redteam redteam.txt.gz --out reports/runs/<run>/diagnostics/user_days \\
@@ -189,8 +179,7 @@ def fetch_range(url: str, start: int, end: int, retries: int = 50) -> bytes:
 def decompressed_stream(url: str, chunk: int = 8 << 20, workers: int = 6) -> Iterator[bytes]:
     """auth.txt.gz decompressed on the fly, its byte ranges fetched in parallel, decoded in order.
 
-    One connection to the mirror carries about 0.2 MB/s; several in parallel carry more. At most
-    `2 * workers` chunks are held ahead of the decoder.
+    Parallel because one connection to the mirror is slow; at most `2 * workers` chunks are held.
     """
     size = int(requests.head(url, timeout=120).headers["Content-Length"])
     inflate = zlib.decompressobj(16 + zlib.MAX_WBITS)

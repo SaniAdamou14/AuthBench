@@ -1,12 +1,7 @@
-"""F1 — event-level features: zero cost, available immediately, no history needed.
+"""F1: event-level features, no history needed.
 
-The only F1 features that are not pure row-local transforms are the three
-frequency encodings. A frequency is a property of a *distribution*, so it has
-to be fitted somewhere — and fitting it on the frame being encoded is a
-leak: it lets each event's encoding depend on events that come after it, and
-it gives the same category a different numeric value in train and in test.
-`fit_frequency_encoding` therefore learns the tables on the training split
-only, and `compute_f1` applies those fixed tables to every split.
+Frequency encodings are fitted on the training split only (fitting on the encoded frame leaks the
+future) and applied unchanged to every split.
 """
 
 from __future__ import annotations
@@ -28,14 +23,10 @@ F1_COLUMNS: list[str] = [
     "auth_orientation_freq",
 ]
 
-# Frequency encoding — not one-hot: `auth_type`/`logon_type`/`auth_orientation`
-# are high-cardinality categoricals where one-hot would explode dimensionality.
+# Frequency encoding, not one-hot: these categoricals are high-cardinality.
 FREQUENCY_ENCODED_COLUMNS: list[str] = ["auth_type", "logon_type", "auth_orientation"]
 
-# A category absent from the training split has, by definition, a training
-# frequency of zero. Encoding it as 0.0 is both the correct answer and the
-# operationally meaningful one — "never seen while the model was learning" is
-# the extreme of the same axis the encoding measures.
+# A category absent from training has a training frequency of zero by definition.
 UNSEEN_CATEGORY_FREQUENCY = 0.0
 
 
@@ -43,9 +34,8 @@ UNSEEN_CATEGORY_FREQUENCY = 0.0
 class FrequencyEncoding:
     """Fitted category -> relative-frequency tables, one per encoded column.
 
-    `null_rates` is kept separately because null is a real, informative
-    category in LANL (~55% of `auth_type`) but cannot be a dict key in a
-    Polars `replace_strict` mapping.
+    `null_rates` is separate because null is an informative category but cannot be a
+    `replace_strict` key.
     """
 
     tables: dict[str, dict[str, float]]
@@ -73,12 +63,7 @@ class FrequencyEncoding:
 def fit_frequency_encoding(
     train: pl.LazyFrame, columns: list[str] | None = None
 ) -> FrequencyEncoding:
-    """Learn each column's category frequencies from the training split only.
-
-    Call once, on `get_train_split(...)`'s output, and pass the result to
-    every `compute_f1` call — train, val and test alike. Fitting per split
-    would make the same `auth_type` mean a different number in each of them.
-    """
+    """Learn each column's category frequencies from the training split, once, for every split."""
     columns = columns or FREQUENCY_ENCODED_COLUMNS
 
     n_rows = train.select(pl.len()).collect().item()
@@ -107,14 +92,7 @@ def fit_frequency_encoding(
 
 
 def compute_f1(events: pl.LazyFrame, encoding: FrequencyEncoding) -> pl.LazyFrame:
-    """Add the F1 event-level feature columns to a typed auth-event frame.
-
-    `encoding` must come from `fit_frequency_encoding` on the *training*
-    split. It is a required argument rather than an optional one on purpose:
-    the previous signature made the leaky behaviour the default, and a
-    leak-free protocol that depends on the caller remembering a keyword is
-    not a protocol.
-    """
+    """Add the F1 columns; `encoding` must be fitted on the training split (no leakage)."""
     return events.with_columns(
         [
             pl.col("success").alias("is_success"),

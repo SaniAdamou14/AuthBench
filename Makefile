@@ -9,19 +9,13 @@ UV ?= uv
 endif
 PY := $(UV) run --python $(VENV)
 
-# `--locked` everywhere below is load-bearing: it fails instead of silently
-# re-resolving if uv.lock and pyproject.toml disagree, which is what keeps
-# `reports/demo/` reproducible across machines and time instead of only on
-# the machine that happened to generate it. See the comment in
-# .github/workflows/ci.yml for the failure this was protecting against.
+# `--locked`: fail if uv.lock and pyproject.toml disagree, so reports/demo/ stays reproducible.
 
-# What CI installs: `make demo` and the full test suite, deep and graph models
-# included (CPU-only torch). NOT enough for `dvc repro`, which needs DVC itself
-# from the `tracking` extra: see install-lanl.
+# What CI installs (demo and tests, CPU-only torch); `dvc repro` also needs install-lanl.
 install:
 	$(UV) sync --extra classical --extra deep --extra graph --extra dev --locked --python 3.11
 
-# What the real-dataset run needs: the catalog including the autoencoders, plus DVC and MLflow.
+# Real-dataset run: the autoencoders, DVC and MLflow.
 install-lanl:
 	$(UV) sync --extra classical --extra deep --extra tracking --extra dev --locked --python 3.11
 
@@ -41,9 +35,7 @@ test:
 demo:
 	$(PY) authbench demo
 
-# Disk, memory and dependency budget for a full LANL run, before anything is
-# downloaded. Prints what each stage will need and exits non-zero if this
-# machine cannot hold it.
+# Disk, memory and dependency check for a full LANL run; non-zero exit if this machine cannot hold it.
 preflight:
 	$(PY) authbench preflight
 

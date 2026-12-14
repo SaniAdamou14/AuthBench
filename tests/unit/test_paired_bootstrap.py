@@ -1,10 +1,6 @@
-"""One resampling pass, shared by every model.
+"""`paired_campaign_bootstrap` draws one resampling pass shared by every model.
 
-The point of `paired_campaign_bootstrap` is that all models see the *same*
-resample. That is what makes the pairwise differences paired — the
-campaign-composition noise that dominates variance at this positive rate
-cancels between two models instead of being counted twice — and it is what
-keeps the per-model CIs and the comparisons on one sampling distribution.
+Shared resamples make differences paired, so campaign-composition noise cancels between models.
 """
 
 from __future__ import annotations
@@ -78,9 +74,7 @@ def test_campaigns_of_one_account_form_one_block() -> None:
 
 
 def test_every_model_is_evaluated_on_the_same_resamples() -> None:
-    """Two models with identical scores must produce an identical resample
-    distribution. If each model drew its own resamples they would differ.
-    """
+    """Two models with identical scores get an identical resampled distribution."""
     bootstrap = _bootstrap()
     assert np.array_equal(bootstrap.resampled["good"], bootstrap.resampled["twin_of_good"])
 
@@ -127,29 +121,20 @@ def test_results_are_reproducible_for_a_fixed_seed() -> None:
 
 
 def test_p_values_stay_in_range_and_are_never_exactly_zero() -> None:
-    """The +1 continuity correction: a finite number of resamples cannot
-    justify claiming p = 0.
-    """
+    """p-values lie in (0, 1]: the +1 correction never claims p = 0 from finite resamples."""
     for comparison in _bootstrap().comparisons("auc_pr"):
         assert 0.0 < comparison.p_value_raw <= 1.0
 
 
 def test_resamples_with_no_positives_are_discarded_not_counted_as_ties() -> None:
-    """Regression guard for a p-value floor that had nothing to do with the models.
+    """Resamples without positives are discarded, not counted as ties that floor every p-value.
 
-    A ranking metric over zero positives is undefined, but scikit-learn
-    returns 0.0 rather than raising, so on a positive-free resample every
-    model ties. Those artificial ties fall in both tails of the two-sided
-    test. With two campaigns among ~290 blocks, ~14% of resamples are
-    degenerate, which alone floors every p-value near 0.27; with the single
-    campaign the demo's test split carries, near 0.74. No comparison could
-    ever clear alpha=0.05, whatever the models did.
+    scikit-learn returns AP 0.0 over zero positives, so such a resample ties every model.
     """
     bootstrap = _bootstrap()
 
     assert bootstrap.n_degenerate_discarded > 0, "the fixture should exercise the discard path"
-    # Every retained resample must be one where the metric is defined, so a
-    # genuinely different model can reach significance.
+    # Retained resamples all define the metric, so a real gap can reach significance.
     gap = next(
         c for c in bootstrap.comparisons("auc_pr") if {c.model_a, c.model_b} == {"good", "bad"}
     )
@@ -165,13 +150,7 @@ def test_a_frame_with_no_positives_at_all_is_an_error_not_an_interval() -> None:
 
 
 def test_too_few_resamples_to_ever_clear_holm_is_flagged(caplog: pytest.LogCaptureFixture) -> None:
-    """A second floor, independent of the data: a percentile bootstrap cannot
-    report a p-value below 2/(R+1), and Holm's strictest threshold is
-    alpha/n_pairs. If the first exceeds the second, every comparison comes
-    back non-significant by arithmetic — which reads exactly like a real
-    "no difference" result. The demo hit this at R=300 over 21 pairs, and
-    `conf/eval/default.yaml` hit it at R=1000 over the catalog's 28.
-    """
+    """A warning is logged when 2/(R+1) exceeds Holm's strictest threshold alpha/n_pairs."""
     with caplog.at_level("WARNING"):
         _bootstrap(n_resamples=60).comparisons("auc_pr")
 
@@ -186,10 +165,7 @@ def test_minimum_resamples_for_family_matches_the_holm_threshold() -> None:
 
 
 def test_the_reported_interval_points_the_same_way_as_the_sentence() -> None:
-    """The sentence reports |Δ| in `better - worse` order. When that swaps the
-    pair, the interval has to be reflected through zero too, or a positive
-    difference is printed next to a negative interval.
-    """
+    """The interval follows the sentence's `better - worse` order, reflected when the pair swaps."""
     comparison = PairwiseComparison(
         model_a="weak",
         model_b="strong",
@@ -227,7 +203,7 @@ def test_models_scored_on_different_splits_are_refused() -> None:
 
 @pytest.mark.parametrize("seed", [0, 1, 2])
 def test_a_resample_from_benign_bins_is_scikit_learns_weighted_average_precision(seed: int) -> None:
-    """The reduction is exact: any per-event weights with the drawn counts in each bin give the same AP."""
+    """Exact reduction: any per-event weights matching each bin's drawn count give the same AP."""
     rng = np.random.default_rng(seed)
     frame = _scored(seed=seed).with_columns(
         (pl.col(score_column("bad")) * 4).round(0).alias(score_column("bad"))
@@ -259,3 +235,72 @@ def test_a_resample_from_benign_bins_is_scikit_learns_weighted_average_precision
         tp = positive_weight_by_group(stats, multiplicity)
         expected = average_precision_score(malicious, scores, sample_weight=weights)
         assert weighted_average_precision(tp, at_or_above)[0] == pytest.approx(expected, rel=1e-12)
+
+
+def test_the_default_scheme_is_the_v2_scheme_spelled_out() -> None:
+    stats = _statistics(_scored())
+    implicit = paired_campaign_bootstrap(stats, n_resamples=300, seed=7)
+    explicit = paired_campaign_bootstrap(
+        stats, n_resamples=300, seed=7, benign="common", stratified=False
+    )
+    for name in MODELS:
+        np.testing.assert_array_equal(implicit.resampled[name], explicit.resampled[name])
+
+
+def test_independent_benign_draws_separate_twins_that_common_draws_keep_equal() -> None:
+    """Twins share every draw under `common`; with `independent` only the campaign draws."""
+    # `good` is perfect, so benign draws never move it: imperfect twins are needed.
+    frame = _scored().with_columns(pl.col(score_column("bad")).alias(score_column("twin_of_bad")))
+    stats = _statistics(frame, ["bad", "twin_of_bad"])
+    common = paired_campaign_bootstrap(stats, n_resamples=300, seed=7)
+    independent = paired_campaign_bootstrap(stats, n_resamples=300, seed=7, benign="independent")
+    np.testing.assert_array_equal(common.resampled["bad"], common.resampled["twin_of_bad"])
+    assert not np.array_equal(independent.resampled["bad"], independent.resampled["twin_of_bad"])
+
+
+def test_fixed_benign_and_one_stratified_block_leave_every_resample_at_the_estimate() -> None:
+    frame = _scored().with_columns(
+        pl.when(pl.col("campaign_id").is_not_null()).then(1).alias("campaign_id")
+    )
+    stats = _statistics(frame)
+    result = paired_campaign_bootstrap(
+        stats, n_resamples=50, seed=7, benign="fixed", stratified=True
+    )
+    for name in MODELS:
+        np.testing.assert_allclose(result.resampled[name], result.point_estimates[name])
+    assert result.n_degenerate_discarded == 0
+
+
+def test_a_stratified_resample_always_holds_every_block_count() -> None:
+    """Stratified: as many positive blocks and benign events in each resample as in the split."""
+    stats = _statistics(_scored())
+    result = paired_campaign_bootstrap(stats, n_resamples=200, seed=7, stratified=True)
+    assert result.n_degenerate_discarded == 0
+    assert result.scheme == {"benign": "common", "stratified": True}
+
+
+def test_an_unknown_benign_scheme_is_refused() -> None:
+    with pytest.raises(ValueError, match="benign"):
+        paired_campaign_bootstrap(_statistics(_scored()), n_resamples=10, benign="shared")
+
+
+def test_the_sensitivity_record_lists_each_variant_and_any_changed_verdict() -> None:
+    from authbench.evaluate.stats_tests import bootstrap_sensitivity
+
+    stats = _statistics(_scored())
+    options = {"n_resamples": 300, "seed": 7}
+    reference = paired_campaign_bootstrap(stats, **options)
+    variants = [{"benign": "independent"}, {"benign": "fixed"}, {"stratified": True}]
+    records = bootstrap_sensitivity(stats, reference, variants, alpha=0.05, **options)
+    assert [r["scheme"] for r in records] == [
+        {"benign": "independent", "stratified": False},
+        {"benign": "fixed", "stratified": False},
+        {"benign": "common", "stratified": True},
+    ]
+    for record in records:
+        assert record["n_pairs"] == 3
+        assert set(record["intervals"]) == set(MODELS)
+        assert all(len(change) == 3 for change in record["verdict_changed"])
+    # The reference scheme as a variant changes no verdict.
+    same = bootstrap_sensitivity(stats, reference, [{}], alpha=0.05, **options)
+    assert same[0]["verdict_changed"] == []

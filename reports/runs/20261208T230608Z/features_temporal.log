@@ -1,0 +1,20 @@
+[2026-12-08 23:06:15,702][__main__][INFO] - Redteam: 34 exact duplicates removed
+[2026-12-08 23:07:17,553][__main__][INFO] - Featurised day 0: 15740768 events.
+[2026-12-08 23:08:34,384][__main__][INFO] - Featurised day 1: 17562411 events.
+[2026-12-08 23:09:43,818][__main__][INFO] - Featurised day 2: 15585892 events.
+[2026-12-08 23:10:35,561][__main__][INFO] - Featurised day 3: 13473124 events.
+[2026-12-08 23:11:32,691][__main__][INFO] - Featurised day 4: 13398148 events.
+[2026-12-08 23:12:57,906][__main__][INFO] - Featurised day 5: 18557382 events.
+[2026-12-08 23:14:24,245][__main__][INFO] - Featurised day 6: 19381578 events.
+[2026-12-08 23:15:39,462][__main__][INFO] - Featurised day 7: 19394283 events.
+[2026-12-08 23:16:38,398][__main__][INFO] - Featurised day 6: 19381578 events.
+[2026-12-08 23:18:07,425][__main__][INFO] - Featurised day 7: 19394283 events.
+[2026-12-08 23:19:34,420][__main__][INFO] - Featurised day 8: 19374688 events.
+[2026-12-08 23:20:59,067][__main__][INFO] - Featurised day 9: 18141723 events.
+[2026-12-08 23:21:54,236][__main__][INFO] - Featurised day 10: 14170694 events.
+[2026-12-08 23:22:48,166][__main__][INFO] - Featurised day 9: 18141723 events.
+[2026-12-08 23:23:50,062][__main__][INFO] - Featurised day 10: 14170694 events.
+[2026-12-08 23:24:52,469][__main__][INFO] - Featurised day 11: 14012543 events.
+[2026-12-08 23:26:16,935][__main__][INFO] - Featurised day 12: 19870848 events.
+[2026-12-08 23:27:49,662][__main__][INFO] - Featurised day 13: 20807377 events.
+[2026-12-08 23:27:50,851][__main__][INFO] - Feature store version: 65991e7fe1294b34

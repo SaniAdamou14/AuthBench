@@ -1,7 +1,4 @@
-"""Mechanical guarantee that no `models/` or `features/` module can
-import the test-partition loader. This is an architecture test, not a
-convention — it must fail loudly if the import ever appears.
-"""
+"""No module under `models/` or `features/` references the test-partition loader."""
 
 from __future__ import annotations
 

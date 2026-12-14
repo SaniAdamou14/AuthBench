@@ -1,11 +1,7 @@
-"""The entry points that produced the paper's numbers, run end to end on the demo sample.
+"""The LANL entry points (`build_features.main`, `train_eval.main`) run end to end on the demo.
 
-`authbench demo` re-implements the pipeline for speed; the LANL run used `build_features.main`
-and `train_eval.main` instead, through Hydra. This test composes the real configuration with
-both protocols, converts the demo log as `to_parquet` converts LANL's, runs both stages, and
-checks that their outputs agree with each other: every labelled test event is in the positives
-ledger of every model, the day sizes cover the test partition, and each model's reported first
-detection is the smallest rank in its ledger.
+Both protocols, real Hydra configuration. Every labelled test event is in each model's ledger, day
+sizes cover the test partition, and each first detection is its ledger's smallest rank.
 """
 
 from __future__ import annotations
@@ -61,6 +57,8 @@ def _run(base: Path, split: str) -> Path:
     if split == "harmonised":
         # Its test runs to LANL's last hour; the demo log holds days 0 to 11.
         overrides.append("split.test_hours=[41,288]")
+        # The LANL run scores in several processes: exercised here through Hydra.
+        overrides.append("runtime.scoring_jobs=2")
     with initialize_config_dir(config_dir=str(CONF_DIR), version_base=None):
         cfg = compose(config_name="config", overrides=overrides)
     build_features.main(cfg)
@@ -77,8 +75,25 @@ def test_build_features_then_train_eval_agree(converted: Path, split: str) -> No
         "day_sizes.csv",
         "budget_summary.json",
         "fit_variance.json",
+        "bootstrap_sensitivity.json",
+        "rolling_thresholds.json",
+        "unseen_computers.json",
     ):
         assert (tables / name).exists(), name
+    sensitivity = json.loads((tables / "bootstrap_sensitivity.json").read_text())
+    assert [r["scheme"]["benign"] for r in sensitivity] == ["independent", "fixed", "common"]
+    unseen = json.loads((tables / "unseen_computers.json").read_text())
+    assert (
+        unseen["n_test_events"]
+        == pl.read_parquet(
+            next((out / "processed" / "features").iterdir()) / "test" / "*.parquet"
+        ).height
+    )
+    rolling = json.loads((tables / "rolling_thresholds.json").read_text())
+    for records in rolling.values():
+        # Four budgets, two windows, fixed and adaptive.
+        assert len(records) == 16
+        assert all(sum(r["alerts_per_day"]) >= 0 for r in records)
 
     (store,) = (out / "processed" / "features").iterdir()
     test = pl.read_parquet(store / "test" / "*.parquet")

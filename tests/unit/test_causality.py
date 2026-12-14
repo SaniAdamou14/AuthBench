@@ -1,7 +1,4 @@
-"""For every claimed-causal feature (F2, F3, F4), build a synthetic
-event whose feature value would change if a future event were visible, and
-assert the computed value matches the causal (past-only) expectation.
-"""
+"""Causal features (F2, F3, F4) take their past-only value even when a future event is visible."""
 
 from __future__ import annotations
 
@@ -29,8 +26,7 @@ def _frame(rows: list[dict]) -> pl.LazyFrame:
 
 
 def test_f2_history_count_excludes_current_and_future_events() -> None:
-    # Same user, 3 events one hour apart: at the 2nd event exactly one prior
-    # event exists within the 1h window; a 3rd (future) event must not change it.
+    # Same user: at the 2nd event one prior event is in the 1h window; a future 3rd changes nothing.
     rows = [
         {
             "event_id": 0,
@@ -118,10 +114,8 @@ def test_f3_pair_is_new_unaffected_by_future_repeat_of_the_pair() -> None:
     first_event_row = with_future.filter(pl.col("event_id") == 0)
     second_event_row = with_future.filter(pl.col("event_id") == 1)
 
-    # The first occurrence is still "new" even though the pair repeats later...
+    # The first occurrence stays new though the pair repeats later, and the repeat is not new.
     assert first_event_row["pair_is_new"][0] is True
-    # ...and the second occurrence is correctly "not new", proving the flag is
-    # tracking real history, not just always True.
     assert second_event_row["pair_is_new"][0] is False
 
 

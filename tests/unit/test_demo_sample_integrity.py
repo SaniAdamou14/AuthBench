@@ -1,12 +1,6 @@
-"""The demo sample must carry positives in *every* partition.
+"""The demo sample carries positives, and enough campaigns, in every partition.
 
-Regression guard for a bug that was invisible from the outside: the generator
-placed its campaigns on a train day and a test day only, leaving the
-validation window empty. M1's weight calibration maximizes AUC-PR on
-validation, `average_precision_score` returns 0.0 for every candidate when
-there are no positives, so the random search kept its first arbitrary draw —
-and the benchmark's central heuristic competitor was reported at a score it
-had never actually been tuned for. Nothing crashed; the number was just wrong.
+With none in validation, M1's weight search scores every candidate 0 and keeps an arbitrary draw.
 """
 
 from __future__ import annotations
@@ -44,9 +38,7 @@ def _redteam_frame() -> pl.DataFrame:
 
 
 def _campaigns_in(partition: str) -> int:
-    """Campaigns are grouped per `user@domain` (`label.redteam_join`), and the
-    generator gives each campaign its own user, so distinct users in a
-    partition is its campaign count."""
+    """A partition's campaign count: its distinct `user@domain` (one user per demo campaign)."""
     config = TemporalSplitConfig.from_hydra(OmegaConf.load(DEMO_SPLIT_CONF))
     start, end = getattr(config, f"{partition}_days")
     window = _redteam_frame().filter(pl.col("day").is_between(start, end))
@@ -61,25 +53,16 @@ def test_every_demo_partition_contains_redteam_activity(partition: str) -> None:
 
     assert days_in_partition, (
         f"The demo sample has no red-team events in the {partition} partition "
-        f"(days {start}-{end}). Regenerate it with scripts/generate_demo_data.py — "
+        f"(days {start}-{end}). Regenerate it with scripts/generate_demo_data.py; "
         "an empty validation window silently reduces M1's weight calibration to a "
         "single arbitrary random draw."
     )
 
 
 def test_the_test_split_carries_enough_campaigns_to_estimate_significance() -> None:
-    """The second way this sample can cripple the benchmark without crashing.
+    """The test split holds at least `MIN_CAMPAIGNS_FOR_SIGNIFICANCE` campaigns.
 
-    Campaigns, not events, are the independent unit of the block
-    bootstrap: they *are* its sample size. With one campaign in the test split
-    no resample can vary the campaign composition, so no pairwise difference
-    can change sign, every p-value lands on the resolution floor `2/(R+1)`, and
-    the entire comparison table reads "outperforms" off a single attack. The
-    sample used to have exactly one, and the demo reported 21/21 significant.
-
-    `MIN_CAMPAIGNS_FOR_SIGNIFICANCE` now withholds the verdict below two, which
-    turns the silent wrong answer into a visible refusal — but a sample that
-    triggers it can never demonstrate what the demo exists to demonstrate.
+    Campaigns are the bootstrap's unit: with one, every p-value sits on the floor `2/(R+1)`.
     """
     n_campaigns = _campaigns_in("test")
 
@@ -91,15 +74,12 @@ def test_the_test_split_carries_enough_campaigns_to_estimate_significance() -> N
 
 
 def test_validation_carries_more_than_one_campaign_for_m1_calibration() -> None:
-    """M1's weight search maximizes AUC-PR on validation. One campaign there
-    makes that objective nearly degenerate: almost every weight vector scores
-    the same handful of events identically, so the search returns something
-    arbitrary that still looks calibrated."""
+    """Validation holds at least two campaigns, else M1's weight search is near degenerate."""
     assert _campaigns_in("val") >= 2
 
 
 def test_tuning_rejects_a_validation_set_with_no_positives() -> None:
-    """The guard that makes the failure above loud rather than plausible."""
+    """Tuning M1 on a validation set without positives raises and leaves the weights uniform."""
     n = 64
     rng = np.random.default_rng(0)
     features = pl.LazyFrame(

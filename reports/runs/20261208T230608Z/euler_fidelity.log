@@ -1,0 +1,131 @@
+[2026-12-08T23:07:00Z] config ntlm: 44748939 events, vocabulary from training; first red-team event at t=150885 (peak RSS 2.0 GB)
+[2026-12-08T23:07:05Z] 14400984 test edges, 525 anomalous (peak RSS 3.3 GB)
+[2026-12-08T23:11:23Z] seed 42: {'seed': 42, 'auc': 0.9551257679322847, 'ap': 0.0019526452198897815, 'training_epochs': 49} (peak RSS 5.2 GB)
+[2026-12-08T23:11:23Z] wrote reports/runs/20261208T230608Z/euler_fidelity_ntlm.json (peak RSS 5.2 GB)
+{
+  "protocol": "King and Huang (2022): link prediction, edges per 30-minute snapshot, training before the first red-team event",
+  "config": "ntlm",
+  "events": "NTLM authentications only, self-loops dropped (the authors' loader)",
+  "vocabulary": "training nodes, then one shared unseen node",
+  "params": {
+    "unknown_alpha": 0.25
+  },
+  "events_kept": 44748939,
+  "first_red_team_event": 150885,
+  "test_edges": 14400984,
+  "anomalous_edges": 525,
+  "auc_mean": 0.9551257679322847,
+  "auc_std": null,
+  "ap_mean": 0.0019526452198897815,
+  "ap_std": null,
+  "runs": [
+    {
+      "seed": 42,
+      "auc": 0.9551257679322847,
+      "ap": 0.0019526452198897815,
+      "training_epochs": 49
+    }
+  ],
+  "published": {
+    "auc": 0.9906,
+    "ap": 0.0155
+  }
+}
+[2026-12-08T23:12:10Z] config ntlm_vocabulary: 44748939 events, vocabulary 15554; first red-team event at t=150885 (peak RSS 5.2 GB)
+[2026-12-08T23:12:15Z] 14400984 test edges, 525 anomalous (peak RSS 5.2 GB)
+[2026-12-08T23:16:56Z] seed 42: {'seed': 42, 'auc': 0.8860014445505158, 'ap': 0.0001519183954564579, 'training_epochs': 33} (peak RSS 7.0 GB)
+[2026-12-08T23:16:56Z] wrote reports/runs/20261208T230608Z/euler_fidelity_ntlm_vocabulary.json (peak RSS 7.0 GB)
+{
+  "protocol": "King and Huang (2022): link prediction, edges per 30-minute snapshot, training before the first red-team event",
+  "config": "ntlm_vocabulary",
+  "events": "NTLM authentications only, self-loops dropped (the authors' loader)",
+  "vocabulary": "every node of the timeline",
+  "params": {},
+  "events_kept": 44748939,
+  "first_red_team_event": 150885,
+  "test_edges": 14400984,
+  "anomalous_edges": 525,
+  "auc_mean": 0.8860014445505158,
+  "auc_std": null,
+  "ap_mean": 0.0001519183954564579,
+  "ap_std": null,
+  "runs": [
+    {
+      "seed": 42,
+      "auc": 0.8860014445505158,
+      "ap": 0.0001519183954564579,
+      "training_epochs": 33
+    }
+  ],
+  "published": {
+    "auc": 0.9906,
+    "ap": 0.0155
+  }
+}
+[2026-12-08T23:17:40Z] config ntlm_code: 44748939 events, vocabulary 15554; first red-team event at t=150885 (peak RSS 7.0 GB)
+[2026-12-08T23:17:46Z] 14400984 test edges, 525 anomalous (peak RSS 7.0 GB)
+[2026-12-08T23:23:32Z] seed 42: {'seed': 42, 'auc': 0.9381279175429986, 'ap': 0.00028452829443525323, 'training_epochs': 48} (peak RSS 7.0 GB)
+[2026-12-08T23:23:32Z] wrote reports/runs/20261208T230608Z/euler_fidelity_ntlm_code.json (peak RSS 7.0 GB)
+{
+  "protocol": "King and Huang (2022): link prediction, edges per 30-minute snapshot, training before the first red-team event",
+  "config": "ntlm_code",
+  "events": "NTLM authentications only, self-loops dropped (the authors' loader)",
+  "vocabulary": "every node of the timeline",
+  "params": {
+    "learning_rate": 0.005,
+    "patience": 5
+  },
+  "events_kept": 44748939,
+  "first_red_team_event": 150885,
+  "test_edges": 14400984,
+  "anomalous_edges": 525,
+  "auc_mean": 0.9381279175429986,
+  "auc_std": null,
+  "ap_mean": 0.00028452829443525323,
+  "ap_std": null,
+  "runs": [
+    {
+      "seed": 42,
+      "auc": 0.9381279175429986,
+      "ap": 0.00028452829443525323,
+      "training_epochs": 48
+    }
+  ],
+  "published": {
+    "auc": 0.9906,
+    "ap": 0.0155
+  }
+}
+[2026-12-08T23:23:32Z] config all: 1051430459 events, vocabulary from training; first red-team event at t=150885 (peak RSS 7.0 GB)
+[2026-12-08T23:24:39Z] 99430341 test edges, 525 anomalous (peak RSS 16.0 GB)
+[2026-12-08T23:35:52Z] seed 42: {'seed': 42, 'auc': 0.9613023845502285, 'ap': 0.00030442061974306667, 'training_epochs': 70} (peak RSS 20.5 GB)
+[2026-12-08T23:35:52Z] wrote reports/runs/20261208T230608Z/euler_fidelity_all.json (peak RSS 20.5 GB)
+{
+  "protocol": "King and Huang (2022): link prediction, edges per 30-minute snapshot, training before the first red-team event",
+  "config": "all",
+  "events": "every authentication event, self-loops included (AuthBench's graph)",
+  "vocabulary": "training nodes, then one shared unseen node",
+  "params": {
+    "unknown_alpha": 0.25
+  },
+  "events_kept": 1051430459,
+  "first_red_team_event": 150885,
+  "test_edges": 99430341,
+  "anomalous_edges": 525,
+  "auc_mean": 0.9613023845502285,
+  "auc_std": null,
+  "ap_mean": 0.00030442061974306667,
+  "ap_std": null,
+  "runs": [
+    {
+      "seed": 42,
+      "auc": 0.9613023845502285,
+      "ap": 0.00030442061974306667,
+      "training_epochs": 70
+    }
+  ],
+  "published": {
+    "auc": 0.9906,
+    "ap": 0.0155
+  }
+}

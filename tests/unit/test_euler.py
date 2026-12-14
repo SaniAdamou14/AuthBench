@@ -6,7 +6,7 @@ import numpy as np
 import polars as pl
 import pytest
 
-pytest.importorskip("torch")
+torch = pytest.importorskip("torch")
 
 from authbench.models.euler import EulerScorer  # noqa: E402
 
@@ -122,3 +122,59 @@ def test_a_vocabulary_gives_a_node_first_seen_after_training_its_own_identifier(
     assert "C77" not in shared._nodes
     assert own._nodes["C77"] < len(own._nodes)
     assert np.isfinite(own.score(later.lazy()).to_numpy()).all()
+
+
+def test_a_prepared_model_pickles_its_embedding_store_as_a_path() -> None:
+    """Scoring processes receive the model pickled: the store must travel as its file, not a copy."""
+    import pickle
+    from pathlib import Path
+
+    model, _, test = _fitted()
+    assert model._embeddings is not None
+    copy = pickle.loads(pickle.dumps(model))
+    assert isinstance(copy._embeddings, np.memmap)
+    assert Path(copy._embeddings.filename) == Path(model._embeddings.filename)
+    np.testing.assert_array_equal(
+        copy.score(test.lazy()).to_numpy(), model.score(test.lazy()).to_numpy()
+    )
+
+
+def _unseen_row(model: EulerScorer) -> torch.Tensor:
+    assert model._module is not None
+    return model._module.ids.weight[len(model._nodes)].detach().clone()
+
+
+def _initial_unseen_row(model: EulerScorer) -> torch.Tensor:
+    """The unseen row as `_fit` initialises it: the module is the first draw after the seed."""
+    from authbench.models.euler import _Euler
+
+    torch.manual_seed(model.seed)
+    module = _Euler(len(model._nodes), model.hidden, model.embedding, model.dropout)
+    return module.ids.weight[len(model._nodes)].detach().clone()
+
+
+def test_without_replacement_the_unseen_row_never_trains_and_with_it_it_does() -> None:
+    """Word dropout (Kiperwasser and Goldberg, 2016): rare nodes stand in for unseen ones."""
+    train = _routine(range(0, 30))
+    plain = EulerScorer(epochs=3, patience=3, window=10, seed=3)
+    # A huge alpha replaces nearly every node: the mechanism, not the rate (tested below).
+    replaced = EulerScorer(epochs=3, patience=3, window=10, seed=3, unknown_alpha=1e6)
+    for model in (plain, replaced):
+        model.fit(train.lazy())
+    assert torch.equal(_unseen_row(plain), _initial_unseen_row(plain))
+    assert not torch.equal(_unseen_row(replaced), _initial_unseen_row(replaced))
+
+
+def test_the_replacement_rate_falls_with_a_node_frequency() -> None:
+    from authbench.models.euler import replacement_rate
+
+    rate = replacement_rate(torch.tensor([0, 1, 3, 1000]), alpha=0.25)
+    torch.testing.assert_close(
+        rate, torch.tensor([1.0, 0.2, 0.25 / 3.25, 0.25 / 1000.25], dtype=torch.float64)
+    )
+    assert torch.equal(replacement_rate(torch.tensor([1, 5]), alpha=0.0), torch.zeros(2))
+
+
+def test_the_shared_unseen_node_is_typed_as_a_computer() -> None:
+    model, _, _ = _fitted()
+    assert int(model._node_type()[-1]) == 0

@@ -78,8 +78,7 @@ def test_label_auth_events_exact_quadruplet_match() -> None:
         zip(labeled["event_id"].to_list(), labeled["is_malicious"].to_list(), strict=True)
     )
 
-    # Only the exact quadruplet match (event 0, dst_computer=B) is malicious;
-    # event 1 differs only by dst_computer and must NOT inflate the positive count.
+    # Only the exact quadruplet match (event 0) is malicious; event 1 differs by dst_computer.
     assert malicious[0] is True
     assert malicious[1] is False
 

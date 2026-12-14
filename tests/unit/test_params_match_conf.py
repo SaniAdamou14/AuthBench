@@ -1,13 +1,4 @@
-"""`params.yaml` mirrors `conf/`, and drift between them is a build failure.
-
-DVC reads `params.yaml`; the pipeline stages read `conf/` through Hydra. A
-value that disagrees between the two does not change a single number in the
-run — it changes what `dvc params diff` claims the run was. That is worse
-than a wrong value, because it is a wrong value that looks authoritative, and
-it had already happened once: `bootstrap_resamples` sat at 1000 in
-`params.yaml` long after `conf/eval/default.yaml` moved to 2000, the exact
-figure the README explains cannot produce a significant result.
-"""
+"""`params.yaml` (DVC) mirrors `conf/` (the stages), so `dvc params diff` reports the real run."""
 
 from __future__ import annotations
 
@@ -56,21 +47,13 @@ def test_feature_knobs_match() -> None:
     assert params.features.f5_graph_enabled == conf.f5_graph.enabled  # type: ignore[union-attr]
     assert params.features.f6_sequence_enabled == conf.f6_sequence.enabled  # type: ignore[union-attr]
     assert params.features.f6_context_length == conf.f6_sequence.context_length  # type: ignore[union-attr]
-    # Added alongside the wider-window LANL split: a value here that disagreed
-    # with conf/ would be the exact drift this test file exists to catch, and
-    # this key controls how many extra days each split scans before its own —
-    # a silent mismatch changes how much history a run actually got without
-    # changing what `dvc params diff` claims it asked for.
+    # The number of earlier days each split scans for history.
     assert params.features.history_warmup_days == conf.history_warmup_days  # type: ignore[union-attr]
     assert params.features.universe == conf.universe  # type: ignore[union-attr]
 
 
 def test_the_split_lies_inside_the_converted_day_window() -> None:
-    """`to_parquet_days` decides which days exist on disk; the split decides
-    which days the pipeline asks for. A split reaching outside the window does
-    not produce an empty partition, it produces a *missing* one — and
-    `verify_temporal_order` then reports a leakage error for a reason that has
-    nothing to do with leakage."""
+    """Every split partition lies inside `to_parquet_days`, else it is missing, not empty."""
     params = _load("params.yaml")
     window = str(params.to_parquet_days).strip()  # type: ignore[union-attr]
     if not window:
@@ -100,12 +83,9 @@ def test_dataset_knobs_match() -> None:
 
 
 def test_the_configured_resamples_can_resolve_a_significant_result() -> None:
-    """The arithmetic the README describes, asserted rather than described.
+    """The configured resamples can resolve Holm's strictest threshold for the catalog's pairs.
 
-    With the 8-model catalog Holm's strictest threshold is alpha/28, and a
-    percentile bootstrap cannot report below 2/(R+1). If the config ever goes
-    back below that bound, every comparison comes back non-significant by
-    arithmetic and reads exactly like a real null result.
+    A percentile bootstrap cannot report p below 2/(R+1); below that, every pair is non-significant.
     """
     from authbench.evaluate.stats_tests import minimum_resamples_for_family
     from authbench.pipeline.train_eval import build_model_catalog
@@ -121,16 +101,7 @@ def test_the_configured_resamples_can_resolve_a_significant_result() -> None:
 
 
 def test_the_demo_resamples_can_resolve_a_significant_result_too() -> None:
-    """The same arithmetic, on the side of it nothing was watching.
-
-    `authbench demo` pins its own `DEMO_BOOTSTRAP_RESAMPLES` instead of reading
-    `conf/eval/default.yaml`, so the guard above never covered it. Its 7-model
-    catalog needs 839 resamples and it has 1000 — but adding a single model
-    (HBOS, say, which the full catalog already carries) takes it to 28 pairs
-    and 1119, and every demo comparison would silently come back
-    non-significant while reading like a real null result. That is the exact
-    failure `conf/` is guarded against; the demo now is too.
-    """
+    """The demo's own `DEMO_BOOTSTRAP_RESAMPLES` also resolves Holm's threshold for its pairs."""
     from authbench.cli import DEMO_BOOTSTRAP_RESAMPLES, demo_model_catalog
     from authbench.evaluate.stats_tests import minimum_resamples_for_family
 

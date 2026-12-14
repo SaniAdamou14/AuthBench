@@ -1,5 +1,4 @@
-# Descriptive only: not read by `train_eval`, whose catalogue and tuning grids are in
-# `pipeline/train_eval.py` and `pipeline/tuning.py`. Only ae, vae and euler are read.
+# Descriptive only: train_eval reads its catalogue from pipeline/ (only ae, vae, euler are read here).
 
 name: pca
 id: M2b

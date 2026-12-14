@@ -1,6 +1,4 @@
-"""M0 — comparison floors. Every other model must beat these, or it
-contributes nothing to the benchmark's conclusions.
-"""
+"""M0: comparison floors that every other model must beat."""
 
 from __future__ import annotations
 
@@ -22,11 +20,7 @@ def _splitmix64_uniform(keys: np.ndarray, seed: int) -> np.ndarray:
 
 
 class RandomScorer(BaseAnomalyScorer):
-    """M0a — uniform random score. The absolute floor.
-
-    The score is a hash of `event_id` and the seed rather than a draw from a generator
-    run over the frame, so an event scores the same in any batch, in any order.
-    """
+    """M0a: uniform random score, a hash of `event_id` and seed so it is the same in any batch."""
 
     name = "M0a_random"
     requires_labels = False
@@ -44,10 +38,7 @@ class RandomScorer(BaseAnomalyScorer):
 
 
 class AlwaysFailScorer(BaseAnomalyScorer):
-    """M0b — alert on every authentication failure. The realistic naive floor:
-    any model that cannot beat "alert on every failed login" has learned
-    nothing beyond what a one-line rule already captures.
-    """
+    """M0b: alert on every authentication failure, the realistic naive floor."""
 
     name = "M0b_always_fail"
     requires_labels = False

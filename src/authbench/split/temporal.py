@@ -1,11 +1,7 @@
 """Strict temporal train/val/test split with a mechanical anti-leakage guard.
 
-The split boundaries live in `conf/split/temporal.yaml`, never hard-coded.
-`get_test_split` selects the test partition from a labeled frame; an automated
-architecture test (`tests/unit/test_no_test_leakage.py`) fails the
-build if any module under `authbench.models` or `authbench.features` imports
-it — training code must never see the test set, by construction, not by
-discipline alone.
+Bounds live in `conf/split/`; `tests/unit/test_no_test_leakage.py` fails if `authbench.models` or
+`authbench.features` imports `get_test_split`.
 """
 
 from __future__ import annotations
@@ -45,11 +41,7 @@ def get_val_split(data: pl.LazyFrame, config: TemporalSplitConfig) -> pl.LazyFra
 
 
 def get_test_split(data: pl.LazyFrame, config: TemporalSplitConfig) -> pl.LazyFrame:
-    """The ONLY sanctioned entry point to the test partition.
-
-    Forbidden inside `authbench.models.*` and `authbench.features.*` — see
-    the module docstring and the architecture test that enforces it.
-    """
+    """The only sanctioned entry point to the test partition; forbidden in models and features."""
     lo, hi = config.test_days
     return data.filter(pl.col("day").is_between(lo, hi))
 
@@ -57,28 +49,16 @@ def get_test_split(data: pl.LazyFrame, config: TemporalSplitConfig) -> pl.LazyFr
 def verify_temporal_order(
     train: pl.LazyFrame, val: pl.LazyFrame | None, test: pl.LazyFrame
 ) -> None:
-    """`max(train.time) < min(val.time)` and `max(val.time) < min(test.time)`.
+    """Raise `LeakageError` unless `max(train) < min(val)` and `max(val) < min(test)` in `time`.
 
-    `val=None` is a protocol without a validation partition (the harmonised one), where the
-    condition is `max(train.time) < min(test.time)`.
-
-    Those two, and deliberately not the four-term chain this docstring used to
-    claim (`train.max < val.min < val.max < test.min`). The middle link,
-    `val.min < val.max`, is not a leakage condition — it is false only for a
-    partition whose events all share one timestamp, which says nothing about
-    what any split can see of any other. Stating it as if it were enforced
-    invited a reader to believe a degenerate partition would be caught here.
-    It would not, and the two conditions above are together sufficient:
-    transitivity gives `max(train.time) < min(test.time)` for free.
-
-    Raises `LeakageError` rather than returning a bool — a leakage check that
-    can be silently ignored is worse than none.
+    With `val=None` (the harmonised protocol) the condition is `max(train) < min(test)`.
+    `val.min < val.max` is not checked: it is not a leakage condition.
     """
     if val is None:
         train_max = train.select(pl.col("time").max()).collect().item()
         test_min = test.select(pl.col("time").min()).collect().item()
         if train_max is None or test_min is None:
-            raise LeakageError("Train or test is empty — cannot verify temporal order.")
+            raise LeakageError("Train or test is empty: cannot verify temporal order.")
         if not (train_max < test_min):
             raise LeakageError(
                 f"Train/test leakage: train max time {train_max} >= test min time {test_min}."
@@ -90,7 +70,7 @@ def verify_temporal_order(
     test_min = test.select(pl.col("time").min()).collect().item()
 
     if train_max is None or val_min is None or val_max is None or test_min is None:
-        raise LeakageError("One of train/val/test is empty — cannot verify temporal order.")
+        raise LeakageError("One of train/val/test is empty: cannot verify temporal order.")
 
     if not (train_max < val_min):
         raise LeakageError(
@@ -107,9 +87,9 @@ def random_ablation_split(
     val_fraction: float,
     seed: int,
 ) -> tuple[pl.LazyFrame, pl.LazyFrame, pl.LazyFrame]:
-    """Random (leaky) split — ablation only (RQ2). Never used for
-    headline results. Callers must surface `conf/split/random_ablation.yaml`'s
-    warning message whenever this is invoked.
+    """Random (leaky) split for the RQ2 ablation only, never for headline results.
+
+    Callers must surface the warning message of `conf/split/random_ablation.yaml`.
     """
     n = data.select(pl.len()).collect().item()
     shuffled = data.with_columns(pl.arange(0, n).alias("_row")).with_columns(

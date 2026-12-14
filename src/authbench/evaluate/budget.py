@@ -1,28 +1,7 @@
-"""Recall under a realistic per-day alert budget — the project's central metric.
+"""Recall under a daily alert budget: the alerts are the top-k events of each day, not of the period.
 
-Alerts are the top-k scored events **per day**, never the top-k over the
-whole test period — a SOC analyst has a daily capacity, not a period-long
-one, and taking a global top-k would let a model "spend" its whole budget on
-one easy day and ignore the rest.
-
-**Ties are part of the metric, not an implementation detail.** A budget of 10
-asks which ten events an analyst sees, and a model whose score takes few
-distinct values does not answer that question on its own: measured on the demo
-test split, M0b always-fail puts 2,619 events on the same score competing for
-8 of day 11's slots. Something has to order them, and for most of this
-module's history that something was *the row order of the frame* — which, after
-`features.temporal.compute_f4`, is sorted by `(src_user, time)`. The published
-floor row was therefore "the failures of the alphabetically earliest users",
-which is not a property of any model.
-
-Two things follow, and this module implements both:
-
-- the order is now **explicit and label-free** (`ALERT_ORDER_TIE_BREAK`):
-  equal scores are taken in arrival order, which is what a queue does and what
-  an analyst working a shift actually does;
-- the exposure is **reported** (`tie_exposure`, `campaign_recall_bracket`), so
-  a reader can see how far a different tie-break could move the number instead
-  of having to trust that it could not.
+Equal scores are ordered by arrival (`ALERT_ORDER_TIE_BREAK`, label-free), and how much a different
+order could move a number is reported (`tie_exposure`, `campaign_recall_bracket`).
 """
 
 from __future__ import annotations
@@ -35,19 +14,10 @@ import polars as pl
 
 DEFAULT_BUDGETS: list[int] = [10, 50, 100, 500]
 
-#: What orders two events a model scored identically.
-#:
-#: Arrival order, then `event_id` purely to make the order total — timestamps
-#: repeat in a dataset with second resolution and millions of events a day, and
-#: a metric that depends on which of two same-second events a sort happens to
-#: emit first is not reproducible. Neither key looks at a label.
+#: Order of equal scores: arrival time, then `event_id` to make it total (timestamps repeat).
 ALERT_ORDER_TIE_BREAK: list[str] = ["time", "event_id"]
 
-#: How a tie is resolved when measuring what the tie could cost or buy.
-#:
-#: `queue` is the reported operating point. `against_model` is a measurement
-#: device and does read `is_malicious`: it exists to bracket the number, never
-#: to produce it.
+#: `queue` is the reported order; `against_model` reads labels and only bounds the number.
 TieBreak = Literal["queue", "against_model"]
 
 _RANK = "_rank_in_day"
@@ -57,8 +27,7 @@ _ORDER = "_alert_order"
 def _sort_keys(tie_break: TieBreak) -> tuple[list[str], list[bool]]:
     if tie_break == "queue":
         return ([*ALERT_ORDER_TIE_BREAK], [False, False])
-    # Benign first inside a tie group: the fewest malicious events any
-    # tie-break can admit.
+    # Benign first inside a tie group.
     return (["is_malicious", *ALERT_ORDER_TIE_BREAK], [False, False, False])
 
 
@@ -67,8 +36,7 @@ def _ranked(frame: pl.DataFrame, score_col: str, tie_break: TieBreak = "queue") 
     tie_keys, tie_descending = _sort_keys(tie_break)
     ordered = frame.sort([score_col, *tie_keys], descending=[True, *tie_descending])
 
-    # Ranked off a unique global position rather than off the score, so the
-    # rank means "place in the queue" and cannot itself be ambiguous.
+    # Ranked on a unique position, not on the score, so a rank is never shared.
     return ordered.with_row_index(_ORDER).with_columns(
         pl.col(_ORDER).rank(method="ordinal").over("day").alias(_RANK)
     )
@@ -77,19 +45,14 @@ def _ranked(frame: pl.DataFrame, score_col: str, tie_break: TieBreak = "queue") 
 def alerts_at_budget(
     frame: pl.DataFrame, score_col: str, k: int, *, tie_break: TieBreak = "queue"
 ) -> pl.DataFrame:
-    """The top-`k` scored events of each day — the alert set a budget-`k` SOC
-    analyst would actually see.
-
-    Events the model scores equally are taken in arrival order; see the module
-    docstring for why that is a stated choice rather than a default.
-    """
+    """The top-`k` events of each day under the given tie order."""
     return _ranked(frame, score_col, tie_break).filter(pl.col(_RANK) <= k)
 
 
 def event_recall_at_budget(
     frame: pl.DataFrame, score_col: str, k: int, *, tie_break: TieBreak = "queue"
 ) -> float:
-    """Fraction of malicious *events* (not campaigns) captured by the daily top-k alerts."""
+    """Fraction of malicious events in the daily top-k."""
     total_positives = frame.filter(pl.col("is_malicious")).height
     if total_positives == 0:
         return 0.0
@@ -101,10 +64,7 @@ def event_recall_at_budget(
 def campaign_recall_at_budget(
     frame: pl.DataFrame, score_col: str, k: int, *, tie_break: TieBreak = "queue"
 ) -> float:
-    """Fraction of campaigns with at least one event captured by the daily
-    top-k alerts — the metric that reflects a defender's actual objective:
-    detecting the attack, not every one of its events.
-    """
+    """Fraction of campaigns with at least one event in the daily top-k."""
     total_campaigns = frame.filter(pl.col("campaign_id").is_not_null())["campaign_id"].n_unique()
     if total_campaigns == 0:
         return 0.0
@@ -118,11 +78,9 @@ def campaign_recall_at_budget(
 def best_tie_campaign_recall(positives: pl.DataFrame, k: int) -> float:
     """The highest campaign recall any tie order gives at daily budget `k`.
 
-    `positives` holds `campaign_id`, `day`, `rank_best` and `rank_worst`. A
-    campaign is detected under every order when a positive has `rank_worst <= k`.
-    Each day has at most one tie group across the budget, with
-    `k - rank_best + 1` places; giving them to the other campaigns is a bipartite
-    matching, solved exactly by augmenting paths.
+    `positives` holds `campaign_id`, `day`, `rank_best`, `rank_worst`. Each day has at most one tie
+    group crossing the budget, with `k - rank_best + 1` places; assigning them to the campaigns not
+    already detected is a bipartite matching, solved exactly by augmenting paths.
     """
     n_campaigns = positives["campaign_id"].n_unique()
     if not n_campaigns:
@@ -156,17 +114,11 @@ def best_tie_campaign_recall(positives: pl.DataFrame, k: int) -> float:
 
 
 def campaign_recall_bracket(frame: pl.DataFrame, score_col: str, k: int) -> tuple[float, float]:
-    """Campaign recall with every tie broken against the model, and for it.
+    """Campaign recall with ties broken against the model (low) and for it (high).
 
-    The low end puts benign events first inside every tie group. It is the
-    lowest recall any order gives when those benign events fill the places left;
-    otherwise it is one achievable order.
-
-    The high end is the highest recall any order gives
-    (`best_tie_campaign_recall`).
-
-    A wide bracket means the number is mostly a property of the ordering. A
-    model with a continuous score has no ties, so its bracket has zero width.
+    The high end is the exact maximum over tie orders. The low end puts benign events first in each
+    tie group: it is the minimum only when those benign events fill the contested places, and
+    otherwise one achievable order, not necessarily the lowest.
     """
     ranks = frame.select(
         "campaign_id",
@@ -182,11 +134,7 @@ def campaign_recall_bracket(frame: pl.DataFrame, score_col: str, k: int) -> tupl
 
 @dataclass(frozen=True)
 class TieExposure:
-    """How much of a budget-`k` alert set was decided by a tie rather than a score.
-
-    Summed over days, counting only days where the tie is actually contended —
-    a tie group that fits entirely inside the remaining slots decides nothing.
-    """
+    """Places of a budget-`k` alert set decided by a tie, summed over the days where the tie is contested."""
 
     budget: int
     #: Alert slots left once every strictly-higher-scored event is in.
@@ -202,12 +150,7 @@ class TieExposure:
 
 
 def tie_exposure(frame: pl.DataFrame, score_col: str, k: int) -> TieExposure:
-    """Measure the tie at the budget-`k` threshold, per day and summed.
-
-    Published next to the recall it qualifies, because "0% at budget 500" reads
-    very differently once you know 2,635 events were competing for the last 446
-    of those 500 places.
-    """
+    """The tie at the budget-`k` threshold, summed over days."""
     if k <= 0:
         return TieExposure(budget=k)
 
@@ -216,8 +159,7 @@ def tie_exposure(frame: pl.DataFrame, score_col: str, k: int) -> TieExposure:
 
     for (_day,), day_frame in ranked.group_by("day", maintain_order=True):
         if day_frame.height <= k:
-            # The whole day fits in the budget; nothing is left out, so nothing
-            # is decided by an ordering.
+            # The whole day fits in the budget: no order decides anything.
             continue
         threshold = day_frame.filter(pl.col(_RANK) == k)[score_col].item()
         n_above = day_frame.filter(pl.col(score_col) > threshold).height
@@ -238,22 +180,7 @@ def tie_exposure(frame: pl.DataFrame, score_col: str, k: int) -> TieExposure:
 
 
 def campaign_detection_budgets(frame: pl.DataFrame, score_col: str) -> pl.DataFrame:
-    """The smallest daily alert budget at which each campaign is detected.
-
-    One row per campaign: `campaign_id`, `budget_for_detection`.
-
-    This is the column that makes a table of zeros readable. "0% at 10, 50, 100
-    and 500" says every model failed and says nothing about how far any of them
-    was from succeeding — a model whose best campaign sits at rank 600 and one
-    whose best sits at rank 9,000,000 print identically. A campaign is detected
-    at budget `k` exactly when one of its events reaches rank `k` or better in
-    its own day, so the answer per campaign is the minimum rank over its
-    events: one pass, no sweep over candidate budgets, and exact.
-
-    Ranks come from the reported `queue` ordering, so the number is the budget
-    at which detection happens *at the reported operating point* — a model with
-    a heavily tied score should be read together with `tie_exposure`.
-    """
+    """Per campaign, the smallest daily budget that detects it: the minimum queue rank of its events in their day."""
     ranked = _ranked(frame, score_col, "queue")
     return (
         ranked.filter(pl.col("campaign_id").is_not_null())
@@ -264,14 +191,7 @@ def campaign_detection_budgets(frame: pl.DataFrame, score_col: str) -> pl.DataFr
 
 
 def budget_for_first_detection(frame: pl.DataFrame, score_col: str) -> int | None:
-    """The smallest daily alert budget at which this model detects *anything*.
-
-    Unlike campaign recall at a fixed budget, this never saturates: it is the
-    number that separates a model which missed by ten alerts from one which
-    missed by six orders of magnitude. It is also always finite when there is
-    anything to detect — a rank cannot exceed the size of its own day — so
-    `None` means "no campaign in this split", never "never detected".
-    """
+    """The smallest daily budget that detects any campaign; `None` only when the split has no campaign."""
     budgets = campaign_detection_budgets(frame, score_col)
     if not budgets.height:
         return None
@@ -284,30 +204,19 @@ class BudgetCurve:
     budgets: list[int]
     event_recall: list[float]
     campaign_recall: list[float]
-    #: Campaign recall under the worst and best tie-break, per budget. Equal to
-    #: `campaign_recall` wherever the score has no ties at the threshold.
+    #: Bracket of `campaign_recall` over tie orders, per budget (see `campaign_recall_bracket`).
     campaign_recall_min: list[float] = field(default_factory=list)
     campaign_recall_max: list[float] = field(default_factory=list)
     #: One `TieExposure` per budget, in the same order.
     tie_exposure: list[TieExposure] = field(default_factory=list)
-    #: Smallest budget at which any campaign is detected. Always a real budget
-    #: when the split holds a campaign at all — a rank is bounded by the size
-    #: of its own day, so there is no "never"; `None` means no campaign to
-    #: detect, not a failure to detect one.
+    #: See `budget_for_first_detection`.
     budget_for_first_detection: int | None = None
 
 
 def compute_budget_curve(
     frame: pl.DataFrame, score_col: str, model_name: str, budgets: list[int] | None = None
 ) -> BudgetCurve:
-    """Event- and campaign-recall at every budget in `budgets` — this is what
-    the report's principal figure (campaign recall vs. budget, one curve per
-    model) is built from.
-
-    Also carries what the curve alone cannot say: how much of each point the
-    tie-break decided, and the budget at which this model first detects
-    anything.
-    """
+    """Recalls, tie brackets and tie exposure at every budget, and the first-detection budget."""
     budgets = budgets or DEFAULT_BUDGETS
     brackets = [campaign_recall_bracket(frame, score_col, k) for k in budgets]
     return BudgetCurve(
@@ -325,7 +234,7 @@ def compute_budget_curve(
 def random_first_detection_survival(days: list[tuple[int, int]], budget: int) -> float:
     """P(b* > budget) for a uniformly random ranking, given (events, positives) per day.
 
-    Within a day the positives occupy a uniformly random subset of ranks, so the best of them
+    Within a day the p positives take a uniformly random subset of the N ranks, so the best one
     exceeds `budget` with probability C(N - budget, p) / C(N, p); days are independent.
     """
     log_survival = 0.0

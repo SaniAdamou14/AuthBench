@@ -1,7 +1,5 @@
-# M1 — heuristic rule engine. The real competitor, not a strawman.
-#
-# Descriptive only: `train_eval` builds M1 from `models.rules.RulesScorer` and tunes its
-# weights in `pipeline.tuning`; nothing here is read. It is kept to match the code.
+# M1: heuristic rule engine. Descriptive only: train_eval builds it from models.rules.RulesScorer
+# and tunes its weights in pipeline.tuning.
 name: rules
 id: M1
 family: rules

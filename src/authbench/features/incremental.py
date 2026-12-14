@@ -1,18 +1,8 @@
 """Day-by-day featurisation with carried state, equal to featurising the whole window at once.
 
-Memory is bounded by one day and its predecessor instead of the whole window,
-which is what lets a 58-day run fit on a modest machine. Three kinds of feature
-need three treatments:
-
-- row-local (F1, the hour encoding): computed on the day alone;
-- windows of at most 24 hours (F2, the 24-hour novelty counts): computed on the
-  previous day followed by the current one, keeping the current one;
-- cumulative from the window start (F3 relations, the F4 profile): computed from
-  counts and sums carried across days. The carried circular sums enter the
-  sequential cumulative sum as its first term, so they add in the same order as
-  in the whole-window computation and the results are equal bit for bit.
-
-`tests/unit/test_incremental.py` asserts that equality against `featurize`.
+Memory is one day plus its predecessor: row-local features use the day, windows up to 24h use both
+days, cumulative ones (F3, F4) use carried state. Carried sums enter each cumulative sum first, so
+results equal `featurize` bit for bit (`tests/unit/test_incremental.py`).
 """
 
 from __future__ import annotations
@@ -149,7 +139,7 @@ def _novelty(day: pl.DataFrame, state: FeatureState) -> tuple[pl.DataFrame, Feat
 def _new_pair_counts(
     day: pl.DataFrame, novelty: pl.DataFrame, previous: pl.DataFrame | None
 ) -> pl.DataFrame:
-    """The 24-hour rolling counts of new pairs per user and per host, over the previous day and this one."""
+    """24-hour rolling counts of new pairs per user and per host, over the previous and this day."""
     current = day.select("event_id", "time", "day", "src_user", "dst_computer").join(
         novelty.select("event_id", "pair_is_new"), on="event_id"
     )
@@ -281,7 +271,7 @@ def featurize_window(
     night_window: NightWindow,
     frequency_encoding: FrequencyEncoding,
 ) -> pl.DataFrame:
-    """Featurise consecutive days in order from an empty state, concatenated: the reference for tests."""
+    """Featurise consecutive days in order from an empty state and concatenate them."""
     state, parts = FeatureState(), []
     for day in days:
         features, state = featurize_day(day, state, night_window, frequency_encoding)

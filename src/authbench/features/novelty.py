@@ -1,16 +1,7 @@
 """F3: novelty and rarity of the user-destination, user-source and source-destination relations.
 
-`*_is_new` marks the first occurrence of a relation within the window a
-partition reads. `*_rarity` is -log((k + 1) / (n + 1)), with k the earlier
-occurrences of the relation and n the events that condition it (all events
-for the user-destination pair, the user's events for the user-source pair, the
-source's events for the source-destination edge) counted up to the start of the
-event's day. Fixing the denominator for the day means two equally novel events
-of one day score equally: their order is left to the stated tie-break instead of
-to the time at which they happened.
-
-The source side carries the signal most exploited on LANL: in the evaluated
-test partition, 97.5% of the red-team events share one source computer.
+`*_rarity` is -log((k + 1) / (n + 1)): k earlier occurrences of the relation, n conditioning events
+counted up to the start of the event's day, so equally novel events of one day score equally.
 """
 
 from __future__ import annotations
@@ -54,7 +45,7 @@ def _occurrences(events: pl.LazyFrame, columns: tuple[str, ...], prefix: str) ->
 
 
 def _before_day(events: pl.LazyFrame, columns: tuple[str, ...], alias: str) -> pl.LazyFrame:
-    """Events of the conditioning entity on days before each event's day (all events if no columns)."""
+    """Events of the conditioning entity on days before each event's day (all events if none)."""
     keyed = events.select(
         "event_id", "day", (_key(*columns) if columns else pl.lit("")).alias("_key")
     )
@@ -75,10 +66,10 @@ def _rarity(k: str, n: str) -> pl.Expr:
 def compute_f3(events: pl.LazyFrame) -> pl.LazyFrame:
     """Add `NOVELTY_COLUMNS`, `user_new_host_count_24h` and `host_new_user_count_24h`.
 
-    Every quantity depends only on events strictly before the current one in
-    (time, event_id) order, or on days strictly before the current day.
+    Every value uses only events strictly before the current one in (time, event_id) order, or days
+    strictly before the current day.
     """
-    # Seven branches read `events`; without the cache each re-executes the whole upstream plan.
+    # Several branches read `events`; without the cache each re-executes the upstream plan.
     events = events.cache()
     relations = {
         "pair": ("src_user", "dst_computer"),

@@ -1,4 +1,4 @@
-"""M3 — classical ML anomaly detectors via PyOD (`authbench[classical]` extra)."""
+"""M3: classical anomaly detectors via PyOD (`authbench[classical]` extra)."""
 
 from __future__ import annotations
 
@@ -11,9 +11,7 @@ from authbench.models.base import BaseAnomalyScorer, sample_for_fit
 class _PyODScorer(BaseAnomalyScorer):
     """Shared plumbing for PyOD-backed models: a feature matrix in, a score out."""
 
-    # Every PyOD estimator here scores each row against a fitted model and
-    # nothing else, so a partition scored piecewise is bit-identical to the
-    # whole — which is what makes the day-chunked path in `train_eval` safe.
+    # Each row is scored against the fitted model alone, so piecewise scoring equals whole scoring.
     scores_row_locally = True
 
     def __init__(self, feature_cols: list[str], fit_sample_size: int | None = None) -> None:
@@ -36,7 +34,7 @@ class _PyODScorer(BaseAnomalyScorer):
 
 
 class IsolationForestScorer(_PyODScorer):
-    """M3a — Isolation Forest. The literature's reference classical baseline."""
+    """M3a: Isolation Forest, the reference classical baseline."""
 
     name = "M3a_iforest"
     requires_labels = False
@@ -59,15 +57,10 @@ class IsolationForestScorer(_PyODScorer):
 
 
 class ECODScorer(BaseAnomalyScorer):
-    """M3b — ECOD (Li et al., 2022), with its empirical distributions fitted on training data.
+    """M3b: ECOD (Li et al., 2022) with empirical CDFs and skewness signs fitted on training only.
 
-    PyOD's `ECOD.decision_function` recomputes the empirical CDFs from the training
-    sample concatenated with the matrix it scores, so an event's score depended on the
-    other events scored with it (10.64 alone, 10.81 among four hundred others) and on
-    the test distribution. Here the CDFs and the skewness signs come from the training
-    sample alone, and an event is scored as PyOD would score it if it were the only
-    event scored: the tail counts include the event itself, (count + 1) / (n + 1).
-    The score is then a function of the row and the fit, in any batch.
+    PyOD refits the CDFs on train plus the scored batch; here each event is scored as PyOD would
+    score it alone, tail counts (count + 1) / (n + 1), so the score is independent of the batch.
     """
 
     name = "M3b_ecod"
@@ -93,7 +86,7 @@ class ECODScorer(BaseAnomalyScorer):
         x = self._matrix(sample_for_fit(train, self.fit_sample_size, self.seed))
         n = x.shape[0]
         self._sorted = np.sort(x, axis=0)
-        # -log((c + 1) / (n + 1)) for every tail count c, looked up rather than recomputed per batch.
+        # -log((c + 1) / (n + 1)) for every tail count c, precomputed for lookup.
         self._tail_log = -np.log(np.arange(1, n + 2, dtype=np.float64) / (n + 1))
         self._skew_sign = np.sign(np.nan_to_num(skew(x, axis=0)))
 
@@ -107,19 +100,14 @@ class ECODScorer(BaseAnomalyScorer):
             column = self._sorted[:, j]
             left = self._tail_log[np.searchsorted(column, x[:, j], side="right")]
             right = self._tail_log[n - np.searchsorted(column, x[:, j], side="left")]
-            # PyOD's skewness-corrected tail: left for a negative skew, right for a positive one, both at zero.
+            # PyOD's skew-corrected tail: left if skew < 0, right if > 0, both if 0.
             skewed = left * -np.sign(sign - 1) + right * np.sign(sign + 1)
             total += np.maximum(np.maximum(left, right), skewed)
         return pl.Series(self.name, total)
 
 
 class HBOSScorer(_PyODScorer):
-    """M3b (alternate) — HBOS, the histogram-based sibling of ECOD.
-
-    The histograms are built at `fit` time and only looked up at scoring, so a matrix
-    split in two scores identically to the whole (`tests/unit/test_row_locality.py`).
-    `n_bins` and `tol` are its two hyperparameters (`pipeline.tuning`).
-    """
+    """M3b (alternate): HBOS; histograms built at fit, only looked up at scoring (row-local)."""
 
     name = "M3b_hbos"
     requires_labels = False
@@ -143,10 +131,7 @@ class HBOSScorer(_PyODScorer):
 
 
 class LOFScorer(_PyODScorer):
-    """M3c — Local Outlier Factor on a fixed subsample. LOF does not scale to
-    LANL volumes, so the subsample size is a first-class, published parameter
-    — its effect on variance is one of the required sensitivity analyses.
-    """
+    """M3c: Local Outlier Factor fitted on a fixed subsample (LOF does not scale to LANL)."""
 
     name = "M3c_lof"
     requires_labels = False

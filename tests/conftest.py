@@ -1,9 +1,7 @@
 """No test depends on the free space of the machine running it.
 
-`ingest.download.require_free_space` guards every download and conversion with
-2 GB of headroom, so on a nearly full disk tests that convert a few kilobytes
-failed for a reason unrelated to the code. Tests of the guard itself replace
-`shutil.disk_usage` again, which takes precedence over this default.
+`ingest.download.require_free_space` guards downloads and conversions with headroom; tests of the
+guard patch `shutil.disk_usage` again, which overrides this default.
 """
 
 from __future__ import annotations

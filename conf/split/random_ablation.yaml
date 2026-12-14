@@ -1,5 +1,4 @@
-# Ablation-only split (RQ2). Never used for headline results —
-# emits a visible warning on every run.
+# Ablation-only split, never used for reported results; warns on every run.
 name: random_ablation
 mode: random
 warn_on_use: true

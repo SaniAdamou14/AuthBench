@@ -1,16 +1,7 @@
-"""M1 — the heuristic rule engine.
+"""M1: heuristic rule engine; each rule is mapped to [0, 1] by its ECDF on the last training day.
 
-This is deliberately not a strawman: it is the real competitor to the deep
-models, and the project loses its point if M1 is under-optimized. Each rule
-produces a raw signal, is mapped to [0, 1] by its empirical CDF fitted on the
-last training day (so no rule dominates by its numeric scale and no score
-depends on another scored event), and the eight scores are combined by a
-weighted sum. M1's weights are chosen on the validation period by
-`pipeline.tuning`, from the same number of candidates as every other tuned
-model's hyperparameters; M1u keeps uniform weights and reads no label.
-
-Every rule carries a MITRE ATT&CK mapping as metadata — the bridge between
-the ML and security framings of the project.
+The eight scores are summed with weights tuned on validation (`pipeline.tuning`, same candidate
+budget as other models); M1u keeps uniform weights. Each rule carries a MITRE ATT&CK mapping.
 """
 
 from __future__ import annotations
@@ -25,10 +16,7 @@ from authbench.models.base import BaseAnomalyScorer
 
 
 class NoPositivesInValidationError(ValueError):
-    """Raised when tuning is asked to optimize AUC-PR against a validation
-    period containing no malicious events — a degenerate objective that would
-    otherwise return the first candidate while looking successful.
-    """
+    """Tuning on a validation period with no malicious event, where AUC-PR is degenerate."""
 
 
 @dataclass(frozen=True)
@@ -86,15 +74,12 @@ def _rule_r5(features: pl.LazyFrame) -> pl.Expr:
 
 
 class RulesScorer(BaseAnomalyScorer):
-    """M1. Requires the F1-F4 feature columns to already be present on the
-    frames passed to `fit`/`score`.
-    """
+    """M1; the frames passed to `fit` and `score` must already hold the F1-F4 columns."""
 
     name = "M1_rules"
     # Unsupervised fit, but the weights are chosen on validation labels (`pipeline.tuning`).
     requires_labels = True
-    # R6 and R7 come precomputed from F3/F4 and the rule scale is fitted on training data,
-    # so an event's score depends on that event's row alone.
+    # R6, R7 come precomputed from F3/F4 and the scales from training, so scoring is row-local.
     scores_row_locally = True
 
     def __init__(
@@ -115,9 +100,7 @@ class RulesScorer(BaseAnomalyScorer):
         self.weights: dict[str, float] = {r.id: 1.0 / len(RULES) for r in RULES}
 
     def fit(self, train: pl.LazyFrame) -> None:
-        """Learns each user's R2 threshold (99.9th percentile of their own
-        1h distinct-host-count history) from the training period only.
-        """
+        """Learn each user's R2 threshold and each rule's ECDF reference from training only."""
         per_user = (
             train.group_by("src_user")
             .agg(pl.col("src_user_1h_n_distinct_dst").quantile(self.percentile_threshold / 100.0))
@@ -179,30 +162,17 @@ class RulesScorer(BaseAnomalyScorer):
 
 
 class UniformRulesScorer(RulesScorer):
-    """M1u: the same eight rules with uniform weights, never tuned and reading no label.
-
-    The reference that separates what the rules detect from what choosing their weights on
-    validation labels adds: M1 is the only model the published runs tuned on labels.
-    """
+    """M1u: the eight rules with uniform weights, reading no label (isolates what tuning adds)."""
 
     name = "M1u_rules_uniform"
     requires_labels = False
 
 
 def rule_discrimination(model: RulesScorer, features: pl.DataFrame) -> pl.DataFrame:
-    """Per-rule mean score on benign vs malicious events, next to the weight M1
-    actually gave that rule.
+    """Per-rule mean raw score on benign vs malicious events, next to the weight M1 gave the rule.
 
-    Individual rule performance is reported *before* aggregation, because
-    that is what a security audience reads first. It is also the only honest
-    way to read M1's headline number: a rule separating the classes by orders
-    of magnitude is either a good rule or a rule that was handed the answer,
-    and the aggregate score cannot tell those apart.
-
-    On the committed demo run it says the latter — R7 (lateral chain) separates
-    113-fold and carries 0.52 of the weight, because the sample generator emits
-    campaigns as A→B→C chains and R7 tests for A→B→C chains: the same predicate
-    on both sides of the experiment. See `reports/demo/RUN.md`.
+    A very high separation can mean the rule matches how the data were generated (see
+    `reports/demo/RUN.md`), which the aggregate score cannot show.
     """
     raw = model._raw_rule_scores(features.lazy()).collect()
     labelled = raw.join(features.select(["event_id", "is_malicious"]), on="event_id")
@@ -212,9 +182,7 @@ def rule_discrimination(model: RulesScorer, features: pl.DataFrame) -> pl.DataFr
     def _mean(frame: pl.DataFrame, column: str) -> float:
         if not frame.height:
             return 0.0
-        # Aggregated through a `select`, not `Series.mean()`: the latter is
-        # typed as a union covering every dtype Polars can hold a mean of,
-        # which no cast on a Float64 column can narrow.
+        # `select` rather than `Series.mean()`, whose union return type cannot be narrowed.
         mean = frame.select(pl.col(column).cast(pl.Float64).mean()).item()
         return float(mean) if mean is not None else 0.0
 
@@ -225,9 +193,7 @@ def rule_discrimination(model: RulesScorer, features: pl.DataFrame) -> pl.DataFr
             "description": rule.description,
             "mean_score_benign": _mean(benign_rows, rule.id),
             "mean_score_malicious": _mean(malicious_rows, rule.id),
-            # A rule that never fires on benign events has no finite ratio;
-            # an explicit null beats an infinity that renders as an error in
-            # every spreadsheet this table will be opened in.
+            # Null, not infinity, when the rule never fires on benign events.
             "separation_ratio": (
                 _mean(malicious_rows, rule.id) / _mean(benign_rows, rule.id)
                 if _mean(benign_rows, rule.id)
@@ -237,7 +203,7 @@ def rule_discrimination(model: RulesScorer, features: pl.DataFrame) -> pl.DataFr
         }
         for rule in RULES
     ]
-    # Rounded so the committed table does not depend on the platform's last floating-point digit.
+    # Rounded so the committed table does not depend on the platform's last float digit.
     return (
         pl.DataFrame(rows)
         .with_columns(pl.col(pl.Float64).round(12))

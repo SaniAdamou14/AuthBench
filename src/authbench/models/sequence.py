@@ -1,10 +1,7 @@
 """M4c: LSTM next-destination model over the F6 sequences.
 
-The score is the surprise of the event's actual destination given the user's
-prior context, `-log p(dst_code | sequence_dst)`. Codes come from the
-train-fitted vocabulary, so a destination never seen in training maps to
-`OOV_ID`, a class no training target ever reinforces, instead of being
-aliased to a known machine.
+Score: `-log p(dst_code | sequence_dst)`. A destination unseen in training maps to `OOV_ID`, a class
+no training target reinforces, not to a known machine.
 """
 
 from __future__ import annotations

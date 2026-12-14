@@ -1,10 +1,6 @@
-"""F2 — historical per-entity features over 1h / 24h / 7d expanding windows.
+"""F2: per-entity history (source user, source and destination machine) over trailing windows.
 
-Computed for three entities: the source user, the source machine, and the
-destination machine. Every window is strictly antecedent to the current
-event via `features.causal` — the event itself never contributes to its own
-aggregation, which is the single most common source of leakage in this
-literature.
+Every window is strictly prior to the event (`features.causal`): no event counts in its own value.
 """
 
 from __future__ import annotations
@@ -23,27 +19,10 @@ from authbench.features.causal import (
 DEFAULT_WINDOWS_HOURS: list[int] = [1, 24, 168]
 DEFAULT_ENTITIES: list[str] = ["src_user", "src_computer", "dst_computer"]
 
-# The (entity, window) pairs whose diversity columns anything downstream reads.
-#
-# Exactly one: M1's rule R2 compares `src_user_1h_n_distinct_dst` against the
-# user's own 99.9th percentile. The other eight pairs were each running a
-# `causal_prior_events` self-join — one row per (event, prior event of the same
-# entity in the window) — and producing three columns that no model, rule or
-# report has ever consumed. On the demo sample that is invisible; over a 7-day
-# window on LANL, where a busy machine sees millions of events, it is the
-# difference between a stage that completes and one that does not.
+# The only (entity, window) pair whose diversity column is read downstream (M1's rule R2).
 DEFAULT_DIVERSITY_PAIRS: list[tuple[str, int]] = [("src_user", 1)]
 
-# The entities and windows anything downstream actually reads.
-#
-# `FEATURE_STORE_COLUMNS` consumes four F2 columns in total: the source user's
-# 1h and 24h event counts and failure ratios, that user's 1h distinct-host
-# count (M1's R2), and the destination machine's 1h failure count (M1's R3).
-# Computing the default 3 entities x 3 windows produces 54 columns to serve
-# those four, and the 168-hour window is the most expensive of the nine: a
-# rolling aggregation over a week of a user's history, per event, discarded
-# immediately. Restricting the grid is not a loss of information — nothing
-# read the rest.
+# The entities and windows whose F2 columns `FEATURE_STORE_COLUMNS` reads; nothing reads the rest.
 DEFAULT_F2_ENTITIES: list[str] = ["src_user", "dst_computer"]
 DEFAULT_F2_WINDOWS_HOURS: list[int] = [1, 24]
 
@@ -64,14 +43,8 @@ def compute_f2_for_entity_window(
 ) -> pl.LazyFrame:
     """Return `event_id` plus the F2 columns for one (entity, window) pair.
 
-    `with_diversity=False` drops the three set/distribution columns
-    (`_n_distinct_dst`, `_dst_entropy`, `_n_distinct_auth_type`) and, with
-    them, the `causal_prior_events` self-join that produces them. The counts
-    and ratios are rolling aggregations and cost O(n log n); the self-join
-    costs O(events per entity per window) *per event*, which at LANL's
-    ~1,500 events per user per day is the difference between a stage that
-    finishes and one that does not. Callers that do not consume the diversity
-    columns should not pay for them.
+    `with_diversity` adds the distinct-partner count; `with_distribution_stats` adds entropy and
+    distinct auth types, which need the costly pairwise self-join.
     """
     window_seconds = window_hours * 3600
     suffix = _window_suffix(window_hours)
@@ -110,10 +83,7 @@ def compute_f2_for_entity_window(
     if not with_diversity:
         return counts
 
-    # The distinct-partner count comes from the interval sweep, not the
-    # self-join: same number, O(n log n) instead of O(events per entity per
-    # window) per event. `tests/unit/test_distinct_count.py` holds the two
-    # against each other.
+    # Interval sweep, not self-join: same count in O(n log n) (`tests/unit/test_distinct_count.py`).
     distinct = causal_distinct_count(
         events,
         entity_col=entity_col,
@@ -129,9 +99,7 @@ def compute_f2_for_entity_window(
     if not with_distribution_stats:
         return result
 
-    # Entropy and distinct-auth-type still need the pairwise expansion; nothing
-    # downstream consumes them, so they are off by default and this branch
-    # exists for analysis on samples small enough to afford it.
+    # Entropy and distinct auth types need the pairwise self-join: off by default, small samples.
     stats = _compute_distribution_stats(
         events, entity_col=entity_col, window_seconds=window_seconds, prefix=prefix
     )
@@ -144,26 +112,14 @@ def compute_f2_for_entity_window(
 
 
 def _diversity_partner_column(entity_col: str) -> str:
-    """The natural "what did this entity reach?" counterpart column.
-
-    For a user or a source machine, that's the destination reached. For a
-    destination machine itself, counting "distinct destinations" would be
-    degenerate (it's always the entity itself) — the meaningful counterpart
-    is the diversity of *users* reaching it instead.
-    """
+    """The counterpart whose diversity is counted: the destination, or the user of a destination."""
     return "src_user" if entity_col == "dst_computer" else "dst_computer"
 
 
 def _compute_distribution_stats(
     events: pl.LazyFrame, *, entity_col: str, window_seconds: int, prefix: str
 ) -> pl.LazyFrame:
-    """Entropy of the partner distribution and distinct auth types seen, over
-    strictly-prior events.
-
-    These genuinely need one row per (event, prior event) pair — an entropy is
-    not a count. Nothing downstream reads them, so they are opt-in: at LANL
-    scale this expansion is 34.6 billion rows for a single day.
-    """
+    """Partner entropy and distinct auth types over strictly prior events (self-join)."""
     partner_col = _diversity_partner_column(entity_col)
     joined = causal_prior_events(
         events,
@@ -202,15 +158,9 @@ def compute_f2(
     windows_hours: list[int] | None = None,
     diversity_for: list[tuple[str, int]] | None = None,
 ) -> pl.LazyFrame:
-    """Compute the full F2 feature set (all entities x all windows) and join
-    everything back onto the original events by `event_id`.
+    """F2 for every entity x window, joined onto `events` by `event_id`.
 
-    `diversity_for` lists the (entity, window_hours) pairs whose set-valued
-    columns are actually wanted. `None` means all of them, which is what the
-    causality tests exercise and what a small sample can afford. The full
-    pipeline passes `DEFAULT_DIVERSITY_PAIRS` instead, because exactly one of
-    the nine pairs is consumed downstream and the other eight were each paying
-    for a self-join whose output nothing read.
+    `diversity_for`: the (entity, window_hours) pairs that get the distinct count; `None` means all.
     """
     entities = entities or DEFAULT_ENTITIES
     windows_hours = windows_hours or DEFAULT_WINDOWS_HOURS

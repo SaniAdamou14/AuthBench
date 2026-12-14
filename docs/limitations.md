@@ -81,6 +81,10 @@ Stated here deliberately, ahead of any reviewer.
     Isolation Forest, ECOD and HBOS are refitted with five seeds (`fit_variance.json`); on the
     harmonised protocol PCA's first detection ranges from 13 to 243 alerts a day. The
     autoencoders and Euler are fitted once, and may move as much.
+    (Update, 14 December 2026: the run of 8 and 9 December 2026 refits the autoencoders and
+    Euler with five seeds too. Euler moves most: in the harmonised protocol its first
+    detection ranges from 9 to 1,478 alerts a day, and its campaign recall at 500 a day from
+    0% to 24.7%; see report version 3, section C3.)
 16. **Thresholds fitted on a short window do not transfer.** With the harmonised protocol's
     41 training hours, a threshold calibrated for 10 alerts a day raises 149 a day on average
     on the test for PCA (8,222 on its worst day); the daily top-k hides that by construction.

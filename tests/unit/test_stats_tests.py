@@ -37,9 +37,7 @@ def test_holm_bonferroni_rejects_only_small_p_values() -> None:
     [
         [0.001, 0.6, 0.02],
         [0.5, 0.5, 0.5],
-        # Twelve pairs tied on the bootstrap's resolution floor and one just
-        # above it — the exact shape of the published LANL family, where the
-        # adjusted value is what tells a reader how little margin there is.
+        # Twelve pairs on the resolution floor, one just above: the published LANL family's shape.
         [*([0.001] * 12), 0.004998, 0.021989, *([0.4] * 7)],
         [1.0],
     ],
@@ -47,18 +45,9 @@ def test_holm_bonferroni_rejects_only_small_p_values() -> None:
 def test_adjusted_p_values_agree_with_the_step_down_rule_at_every_alpha(
     p_values: list[float],
 ) -> None:
-    """The two must not be able to disagree.
+    """`adjusted <= alpha` gives the step-down rule's verdict at every alpha below 1.
 
-    `holm_bonferroni` walks the step-down rule; `holm_adjusted_p_values`
-    reports the alpha at which each comparison would start to be rejected.
-    They are two readings of one procedure, and the adjusted value is only
-    worth publishing if `adjusted <= alpha` gives the same verdict as the rule
-    itself — at every alpha, not just at 0.05.
-
-    `alpha == 1` is excluded and the reason is the clipping, not the
-    procedure: an adjusted p-value may not exceed 1, so a family the step-down
-    rule rejects nothing of still ends up with adjusted values of exactly 1.0,
-    which `<= 1.0` then admits. No significance level is 1.
+    Alpha 1 is excluded: adjusted values are clipped to 1, which `<= 1.0` would always admit.
     """
     adjusted = holm_adjusted_p_values(p_values)
 
@@ -85,13 +74,7 @@ def test_adjusted_p_values_of_an_empty_family() -> None:
 
 
 def test_a_p_value_at_the_resolution_floor_is_printed_as_a_bound() -> None:
-    """The floor is a bound, and the sentence has to say so.
-
-    A bootstrap in which no resample crossed zero has shown that p lies
-    *below* `2/(R+1)`. Writing `=` there reports the number of resamples as if
-    it were a measurement of the models — which is the single claim this
-    project exists to refuse.
-    """
+    """A p-value at the floor `2/(R+1)` prints as a bound (`<=`), a measured one with `=`."""
     floored = PairwiseComparison(
         model_a="A",
         model_b="B",
@@ -119,10 +102,7 @@ def test_a_p_value_at_the_resolution_floor_is_printed_as_a_bound() -> None:
 
 
 def test_the_printed_p_value_is_the_adjusted_one_not_the_raw_one() -> None:
-    """Regression guard for the mislabelling this replaced: the JSON key said
-    `p_value_corrected` and the sentence said "corrected p", while both
-    carried the uncorrected number.
-    """
+    """The record keeps raw and Holm-adjusted p apart, and the sentence prints the adjusted one."""
     comparison = PairwiseComparison(
         model_a="A",
         model_b="B",

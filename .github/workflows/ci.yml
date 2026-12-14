@@ -17,19 +17,11 @@ jobs:
       - name: Set up Python
         run: uv python install 3.11
 
-      # `--locked` is load-bearing, not a style preference: it fails the
-      # build instead of silently re-resolving if uv.lock and pyproject.toml
-      # ever disagree. Without it, a fresh install can quietly resolve newer
-      # numpy/scipy/scikit-learn than the ones `reports/demo/` was generated
-      # with, and the very next check below starts failing for a reason
-      # that has nothing to do with this project's own code -- which is
-      # exactly what happened before this file existed.
+      # `--locked`: fail if uv.lock and pyproject.toml disagree (reports/demo/ depends on exact versions).
       - name: Install dependencies from the lockfile
         run: uv sync --extra classical --extra deep --extra graph --extra dev --locked
 
-      # scripts/ is in scope: generate_demo_data.py produces the sample the
-      # whole demo pipeline and two test modules run against, so it is
-      # project code, not a scratch file.
+      # scripts/ is project code (it generates the demo sample).
       - name: Lint (ruff)
         run: .venv/bin/python -m ruff check src tests scripts
 
@@ -42,13 +34,8 @@ jobs:
       - name: Unit + integration tests (with coverage gate on evaluate/, features/, ingest/ and models/)
         run: |
           .venv/bin/python -m pytest --cov=authbench --cov-report=xml --cov-report=term-missing
-          # The deep and graph extras are installed above (CPU-only torch, see
-          # pyproject.toml), so M4, M5 and F5 are tested here rather than skipped.
-          #
-          # ingest/ is in the gate because it is the code that will run once,
-          # unattended, for hours, over 1.05 billion rows: the download and the
-          # Parquet conversion. It sat at 0% covered while the metrics it feeds
-          # were held to 85%.
+          # Deep and graph extras are installed, so M4, M5 and F5 are tested, not skipped.
+          # ingest/ is gated too: it runs unattended over 1.05 billion rows.
           .venv/bin/python -m coverage report \
             --include="src/authbench/evaluate/*,src/authbench/features/*,src/authbench/ingest/*,src/authbench/models/*" \
             --fail-under=85
@@ -58,18 +45,11 @@ jobs:
           .venv/bin/python -m authbench.cli demo
         timeout-minutes: 5
 
-      # Bit-identical reruns, asserted rather than claimed. `reports/demo/` is committed
-      # output; the step above has just rewritten it from scratch with pinned
-      # seeds. If a single number moved, the run is not reproducible and the
-      # committed results are not the ones this code produces.
-      #
-      # This caught a real one: Polars' `group_by` gives no ordering guarantee,
-      # so the bootstrap's campaign blocks were reshuffled between runs and
-      # every confidence interval drifted while the point estimates held still.
+      # The seeded demo run above must reproduce the committed reports/demo/ exactly.
       - name: Committed reference results must regenerate byte for byte
         run: |
           git diff --exit-code -- reports/demo/tables reports/demo/data_quality.json \
-            || { echo "::error::reports/demo/ drifted — a seeded run is no longer reproducible."; exit 1; }
+            || { echo "::error::reports/demo/ drifted: a seeded run is no longer reproducible."; exit 1; }
 
       - name: Report numbers, tables and figure must regenerate from the committed runs
         run: |
@@ -77,7 +57,7 @@ jobs:
           git diff --exit-code --stat -- 'reports/paper/generated/*.tex' \
             || { echo "::error::reports/paper/generated/ is stale; run scripts/paper_assets.py."; exit 1; }
 
-      # Uploaded on failure too: the regenerated reports are what a drift is diagnosed from.
+      # Uploaded on failure too, to diagnose a drift.
       - name: Upload report artifacts
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,4 +1,4 @@
-"""F3 relations: user-destination, user-source and source-destination novelty and day-anchored rarity."""
+"""F3: user-destination, user-source and source-destination novelty, and day-anchored rarity."""
 
 from __future__ import annotations
 

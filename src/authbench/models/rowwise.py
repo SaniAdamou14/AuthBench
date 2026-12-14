@@ -1,11 +1,7 @@
 """Linear algebra whose result for a row depends on that row alone, to the last bit.
 
-BLAS, MKL and oneDNN choose their accumulation order from the shape of the whole
-matrix, so one event scored alone and the same event scored among millions can
-differ (measured on the demo: one ULP for PCA, 1.6e-7 for the autoencoder). A
-score that depends on its batch makes ranks depend on `chunk_rows`, a memory
-setting. Accumulating one input column at a time with separate multiply and add
-fixes the order of every sum, whatever the batch size, alignment or kernel.
+BLAS kernels pick their summation order from the matrix shape; summing one column at a time
+fixes the order, so scores (and ranks) do not depend on the batch size.
 """
 
 from __future__ import annotations

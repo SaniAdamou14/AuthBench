@@ -1,0 +1,12 @@
+{
+  "n_training_nodes": 13807,
+  "n_test_nodes_unseen": 690,
+  "n_test_events": 54690768,
+  "n_test_events_unseen_source": 536359,
+  "n_test_events_unseen_destination": 107452,
+  "n_test_events_unseen_either": 544581,
+  "share_test_events_unseen_either": 0.009957457536526092,
+  "n_red_team_events": 282,
+  "n_red_team_events_unseen_either": 10,
+  "share_red_team_events_unseen_either": 0.03546099290780142
+}

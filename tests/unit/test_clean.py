@@ -78,3 +78,18 @@ def test_clean_redteam_deduplicates() -> None:
     typed, n_dupes = clean_redteam(raw)
     assert typed.collect().height == 1
     assert n_dupes == 1
+
+
+def test_a_time_beyond_int32_fails_the_cast_instead_of_wrapping() -> None:
+    """The 58-day range is guarded by Polars' strict cast, not by an explicit check."""
+    import polars as pl
+    import pytest
+
+    from authbench.parse.clean import clean_auth
+    from authbench.parse.schema import RAW_AUTH_COLUMNS
+
+    row = [2**31, "U1@DOM1", "U1@DOM1", "C1", "C2", "NTLM", "Network", "LogOn", "Success"]
+    raw = pl.DataFrame([row], schema=RAW_AUTH_COLUMNS, orient="row").lazy()
+    typed, _ = clean_auth(raw)
+    with pytest.raises(pl.exceptions.InvalidOperationError):
+        typed.collect()

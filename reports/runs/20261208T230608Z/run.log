@@ -1,0 +1,21 @@
+[2026-12-08T23:06:08Z] start install: uv sync --extra classical --extra deep --extra tracking --extra dev --locked --python 3.11
+[2026-12-08T23:06:08Z] done install in 0 s
+[2026-12-08T23:06:08Z] start preflight: uv run authbench preflight
+[2026-12-08T23:06:10Z] done preflight in 2 s
+[2026-12-08T23:06:10Z] raw files present, download skipped; source: Imperial College mirror lanl.ma.ic.ac.uk/data/cyber1, downloaded 2026-12-08; SHA-256 identical to the 2026-10-22 run
+[2026-12-08T23:06:15Z] conversion reused: data/interim/auth from an earlier run on this machine (see its convert.log)
+[2026-12-08T23:06:15Z] start features_temporal: uv run python -m authbench.pipeline.build_features split=temporal
+[2026-12-08T23:06:15Z] start features_harmonised: uv run python -m authbench.pipeline.build_features split=harmonised
+[2026-12-08T23:06:15Z] start euler_fidelity: uv run python scripts/euler_fidelity.py data/interim/auth data/raw/redteam.txt.gz reports/runs/20261208T230608Z
+[2026-12-08T23:27:51Z] done features_temporal in 1296 s
+[2026-12-08T23:27:51Z] start evaluate_temporal: uv run python -m authbench.pipeline.train_eval split=temporal runtime.deep_models=true runtime.euler=true runtime.scoring_jobs=4 paths.reports_dir=reports/runs/20261208T230608Z/temporal paths.tables_dir=reports/runs/20261208T230608Z/temporal/tables paths.figures_dir=reports/runs/20261208T230608Z/temporal/figures mlflow.tracking_uri=sqlite:///reports/runs/20261208T230608Z/temporal/mlruns.db
+[2026-12-08T23:34:33Z] done features_harmonised in 1698 s
+[2026-12-08T23:34:33Z] start evaluate_harmonised: uv run python -m authbench.pipeline.train_eval split=harmonised runtime.deep_models=true runtime.euler=true runtime.scoring_jobs=4 paths.reports_dir=reports/runs/20261208T230608Z/harmonised paths.tables_dir=reports/runs/20261208T230608Z/harmonised/tables paths.figures_dir=reports/runs/20261208T230608Z/harmonised/figures mlflow.tracking_uri=sqlite:///reports/runs/20261208T230608Z/harmonised/mlruns.db
+[2026-12-08T23:35:54Z] done euler_fidelity in 1779 s
+[2026-12-09T06:34:29Z] done evaluate_temporal in 25598 s
+[2026-12-09T09:57:28Z] done evaluate_harmonised in 37375 s
+[2026-12-09T09:57:28Z] start euler_original_lr0.005: bash scripts/euler_original.sh reports/runs/20261208T230608Z/euler_original/lr0.005 0.005 10 5
+[2026-12-09T11:50:24Z] done euler_original_lr0.005 in 6776 s
+[2026-12-09T11:50:24Z] start euler_original_lr0.01: bash scripts/euler_original.sh reports/runs/20261208T230608Z/euler_original/lr0.01 0.01 10 5
+[2026-12-09T13:26:46Z] done euler_original_lr0.01 in 5782 s
+[2026-12-09T13:26:46Z] run finished in 14.34 h, about 12.29 EUR at 0.857 EUR/h

@@ -1,11 +1,4 @@
-"""The headline figure is a pipeline output, so it is covered like one.
-
-`plot_campaign_recall_vs_budget` is called at the very end of both
-`authbench demo` and the DVC `train_eval` stage — the point where a crash
-costs a full run. These tests exercise the paths that would only otherwise
-be discovered there: the floor/model split, the tie case the marker scheme
-exists for, and the empty-input guard.
-"""
+"""The campaign-recall figure, drawn at the end of the demo and `train_eval`, across its paths."""
 
 from __future__ import annotations
 
@@ -48,9 +41,7 @@ def test_writes_a_non_empty_png_and_creates_missing_parent_directories(tmp_path:
 
 
 def test_handles_models_that_tie_at_every_budget(tmp_path: Path) -> None:
-    """Campaign recall is a ratio over a handful of campaigns, so exact ties
-    are the normal case, not an edge case.
-    """
+    """Curves tied at every budget still plot (ties are common with few campaigns)."""
     out_path = tmp_path / CAMPAIGN_RECALL_FIGURE
     tied = [_curve(f"M{i}_model", [1.0, 1.0, 1.0, 1.0]) for i in range(1, 10)]
 
@@ -63,14 +54,7 @@ def test_refuses_to_write_a_figure_with_no_curves(tmp_path: Path) -> None:
 
 
 def test_the_tie_bracket_is_shaded_only_where_it_has_width() -> None:
-    """The shading has to mean something, which means it has to be absent.
-
-    A band drawn under every curve would say nothing; drawn only where the
-    tie-break could have changed the answer, its presence marks the soft
-    numbers and its absence certifies the rest. A curve carrying no bracket at
-    all — everything built before `compute_budget_curve` reported one — must
-    also draw nothing rather than crash.
-    """
+    """The tie bracket is shaded only where it has width; a curve without one draws nothing."""
     fig, ax = plt.subplots()
     try:
         soft = _curve("M0b_always_fail", [0.0, 0.0, 0.0, 0.75])

@@ -1,25 +1,9 @@
 #!/usr/bin/env python
-"""Deterministic synthetic demo dataset generator.
+"""Deterministic synthetic demo dataset: a small LANL-shaped auth/redteam pair under `data/demo/`.
 
-Produces a small, LANL-shaped `auth.txt`/`redteam.txt` pair under
-`data/demo/`, small enough to run the entire pipeline in well under five
-minutes, while preserving the properties that make the pipeline
-meaningful to demo:
-
-- normal per-user behavior (a small set of "home" machines, a preferred
-  login-hour window, some jitter) so history/novelty/temporal features have
-  something real to key on;
-- machine accounts (`$` suffix) with their own distinct pattern;
-- realistic null rates for `auth_type` (~55%) and `logon_type` (~14%);
-- ten complete red-team lateral-movement campaigns (A→B→C chains) spread
-  across the train/val/test partitions of `conf/split/demo_temporal.yaml`
-  — three, three and **four** respectively, for the reasons set out at
-  `_CAMPAIGNS_PER_PARTITION` — with every campaign event's quadruplet
-  duplicated verbatim into the redteam file, and the full history of the
-  users/machines involved preserved: a naive random event sample would
-  destroy exactly the historical features this benchmark is about.
-
-Deterministic: same seed, same output, byte for byte.
+Per-user habits, machine accounts, LANL-like null rates, and complete lateral-movement campaigns
+with their users' full history (random event sampling would destroy the historical features).
+Same seed, same output, byte for byte.
 """
 
 from __future__ import annotations
@@ -56,48 +40,25 @@ class CampaignSpec:
     chain: list[str]
 
 
-# Where each partition of `conf/split/demo_temporal.yaml` sits, as a fraction of
-# `n_days`, so a sample regenerated with a different `--n-days` keeps landing
-# campaigns in the right places. At the default 14 days these resolve to the
-# configured train [0, 7] / val [8, 10] / test [11, 13].
-#
-# Day 0 is deliberately excluded: an attack on the first day has no prior
-# history for F2/F3 to contrast it against, so it would be detected (or missed)
-# for reasons that have nothing to do with the models.
+# Campaign day ranges as fractions of `n_days`, inside `conf/split/demo_temporal.yaml`'s partitions
+# for any `--n-days`. Day 0 is excluded: it has no prior history for F2/F3 to contrast with.
 _PARTITION_DAY_FRACTIONS: dict[str, tuple[float, float]] = {
     "train": (0.15, 0.54),
     "val": (0.58, 0.76),
     "test": (0.80, 0.97),
 }
 
-# How many campaigns land in each partition, and why the counts are not equal.
-#
-# **test gets the most, and never fewer than two.** The number of campaigns in
-# a partition *is* the sample size of the block bootstrap that
-# produces every confidence interval and every pairwise p-value. With one
-# campaign in the test split, resampling cannot vary the campaign composition
-# at all: no pairwise difference can change sign, every p-value collapses onto
-# the resolution floor 2/(R+1), and the whole comparison table reads
-# "significant" off a single attack. That is a property of the sample, not of
-# the models, and `stats_tests.MIN_CAMPAIGNS_FOR_SIGNIFICANCE` now refuses to
-# report a verdict below two — so a one-campaign test split makes the demo
-# unable to demonstrate the one thing it exists to demonstrate.
-#
-# **val gets three**, because M1's weight calibration maximizes AUC-PR there
-# and a single campaign makes that objective nearly degenerate.
-#
-# **train gets three**, so the semi-supervised regime (R2) has something to
-# learn from and the unsupervised regime (R1) has contamination to be robust to.
+# Campaigns per partition. Test: the campaign count is the block bootstrap's sample size, and
+# `stats_tests.MIN_CAMPAIGNS_FOR_SIGNIFICANCE` gives no verdict below two. Val: M1 calibrates its
+# weights on AUC-PR there, nearly degenerate with one campaign. Train: R2 needs positives to learn
+# from, R1 contamination to be robust to.
 _CAMPAIGNS_PER_PARTITION: dict[str, int] = {"train": 3, "val": 3, "test": 4}
 
-# Chain lengths cycle, so campaigns differ in event count the way real ones do
-# — a two-hop smash-and-grab and a four-hop walk are not the same detection
-# problem, and `campaign_summary.csv` should show that.
+# Chain lengths cycle, so campaigns differ in event count as real ones do.
 _CHAIN_LENGTHS: list[int] = [3, 4, 3, 5]
 
-# Most intrusions here happen at night, where F4's calibrated night window can
-# see them. Two do not: a benchmark whose every positive is trivially separable
-# on one feature measures that feature, not the models.
+# Most campaigns start at night, inside F4's window; two run by day so no single feature separates
+# every positive.
 _NIGHT_START_HOURS: list[int] = [2, 3, 4, 5]
 _DAYTIME_CAMPAIGN_INDICES: frozenset[int] = frozenset({4, 8})
 
@@ -105,10 +66,8 @@ _DAYTIME_CAMPAIGN_INDICES: frozenset[int] = frozenset({4, 8})
 def build_campaign_specs(n_days: int, users: list[str], computers: list[str]) -> list[CampaignSpec]:
     """Lay out the red-team campaigns across the three partitions.
 
-    Every campaign gets its own user, because `label.redteam_join` groups
-    campaigns per `user@domain`: two chains sharing a user within the 24-hour
-    gap threshold would be merged into one campaign, silently undoing the
-    counts above.
+    One user per campaign: `label.redteam_join` groups by `user@domain`, so two chains of one user
+    within the 24-hour gap would merge into one campaign.
     """
     specs: list[CampaignSpec] = []
     index = 0
@@ -125,10 +84,8 @@ def build_campaign_specs(n_days: int, users: list[str], computers: list[str]) ->
             specs.append(
                 CampaignSpec(
                     user=users[index % len(users)],
-                    # Spread across the partition's days; two campaigns may
-                    # share a day when the partition is shorter than the
-                    # number of campaigns, which is fine — different users
-                    # keep them separate campaigns.
+                    # Two campaigns may share a day in a short partition; distinct users keep
+                    # them apart.
                     day=first_day + (slot % span),
                     start_hour=(
                         10 + (index % 5)
@@ -159,8 +116,7 @@ def generate(
     machine_accounts = [f"M{idx:04d}$" for idx in range(n_machine_accounts)]
     computers = [f"C{idx:04d}" for idx in range(n_computers)]
 
-    # Each human user gets a small "home" set of machines and a preferred
-    # login-hour window, so F2/F3/F4 have real signal to find.
+    # Each user gets a few home machines and a preferred login hour: signal for F2/F3/F4.
     user_home_computers = {
         u: rng.choice(computers, size=rng.integers(2, 5), replace=False).tolist() for u in users
     }

@@ -1,21 +1,25 @@
 # Technical report
 
-`main.tex` is the AuthBench report, version 2: written against the full LANL
-run of 22 October 2026
-([`../runs/20261022T102638Z/RUN.md`](../runs/20261022T102638Z/RUN.md)), both
-protocols, with the wider-window run of September
-([`../lanl/wider_window_results/RUN.md`](../lanl/wider_window_results/RUN.md))
+`main.tex` is the AuthBench report, version 3 (draft, not yet archived): written
+against the full LANL run of 8 and 9 December 2026
+(`../runs/20261208T230608Z/`, code at the tag `v3.0.1-freeze`), both protocols,
+with the analyses fixed beforehand in
+[`../../docs/preregistration_v3.md`](../../docs/preregistration_v3.md). The
+authors' Euler code at the patience of its run script and the user-day activity
+are read from the run of 22 October 2026
+([`../runs/20261022T102638Z/RUN.md`](../runs/20261022T102638Z/RUN.md)), and the
+wider-window run of September
+([`../lanl/wider_window_results/RUN.md`](../lanl/wider_window_results/RUN.md)) is
 compared in an appendix on the same temporal partitions.
 Version 1 (single-day run) is archived on Zenodo,
 [10.5281/zenodo.23159768](https://doi.org/10.5281/zenodo.23159768); its two
 errors are listed in the correction notice at the top of the repository README.
 Version 2 is archived as
-[10.5281/zenodo.23687498](https://doi.org/10.5281/zenodo.23687498). Since then,
-`main.tex` carries one correction that the archived PDF does not: the favourable
-end of the tie bracket is now the exact maximum over tie orders, so pair rarity
-(M2a) at 10 alerts per day reads 34.0% instead of 32.1% (harmonised) and 38.5%
-instead of 32.7% (temporal). Nothing else in the report changes; cite the
-archived version 2 until a new version is archived.
+[10.5281/zenodo.23687498](https://doi.org/10.5281/zenodo.23687498); its one later
+correction (the favourable end of the tie bracket is the exact maximum over tie
+orders, so pair rarity at 10 alerts per day reads 34.0% instead of 32.1%
+harmonised and 38.5% instead of 32.7% temporal) is carried by version 3. Cite
+the archived version 2 until version 3 is archived.
 
 ## Where every number comes from
 

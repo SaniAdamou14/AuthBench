@@ -1,9 +1,6 @@
-"""The cost model behind `authbench preflight`.
+"""The cost model behind `authbench preflight` (measured constants, see `docs/scaling.md`).
 
-Its constants are measured, not guessed (see `docs/scaling.md`), but a cost
-model nobody checks is a cost model that quietly stops matching the pipeline
-it describes. These tests pin the invariants: it scales with event count, it
-inverts consistently, and it errs high rather than low.
+It scales with the event count, inverts consistently and errs high rather than low.
 """
 
 from __future__ import annotations
@@ -43,18 +40,14 @@ def test_disk_is_cumulative_and_memory_is_the_largest_single_stage() -> None:
 
 
 def _fixed_disk_bytes() -> int:
-    """Everything that does not scale with the event count: the whole gzip
-    source LANL serves in one piece, and train_eval's small fixed outputs."""
+    """Disk that does not scale with event count: the whole gzip source and train_eval's outputs."""
     budget = lanl_budget()
     scaling = {"to_parquet", "label_split_features"}
     return sum(s.disk_bytes for s in budget if not any(k in s.stage for k in scaling))
 
 
 def test_only_the_per_event_terms_scale_with_the_event_count() -> None:
-    """Ten times the events costs ten times the *converted* data — but not ten
-    times the download, which is one gzip stream LANL serves whole however few
-    days a run keeps. Getting that wrong understates a partial run's disk by
-    the size of the source file."""
+    """Converted data scales with the event count; the download (one whole gzip stream) does not."""
     fixed = _fixed_disk_bytes()
     small = total_disk_bytes(lanl_budget(100_000_000)) - fixed
     large = total_disk_bytes(lanl_budget(1_000_000_000)) - fixed
@@ -68,15 +61,10 @@ def test_only_the_per_event_terms_scale_with_the_event_count() -> None:
 
 
 def test_the_pipeline_still_costs_several_times_the_download() -> None:
-    """docs/scaling.md's headline claim, at the ratio the pipeline now has.
+    """The whole pipeline needs several times the download's disk (`docs/scaling.md`).
 
-    It used to be about twenty times the download. It is around seven, because
-    the per-event terms were recalibrated on LANL itself — the demo-derived
-    estimates were 60% high on interim Parquet and 57% high on the feature
-    store — and because the store now persists only the columns something
-    reads. The download did not change; the pipeline got cheaper. Asserted
-    loosely on purpose: the claim worth defending is "planning for the
-    download alone is not enough", not any particular multiple."""
+    Loose on purpose: the claim is that the download alone is not enough, not a given multiple.
+    """
     budget = lanl_budget(LANL_TOTAL_EVENTS)
     download = next(s for s in budget if "download" in s.stage)
 
@@ -89,8 +77,7 @@ def test_max_events_for_disk_inverts_the_disk_budget() -> None:
     available = 40 * 1024**3
     fits = max_events_for_disk(available)
 
-    # `max_events_for_disk` excludes train_eval's fixed overhead and keeps a
-    # 5 GB margin, so the answer is comfortably inside the full budget.
+    # It leaves out train_eval's fixed overhead but keeps a margin, so the answer fits.
     assert total_disk_bytes(lanl_budget(fits)) < available
     assert total_disk_bytes(lanl_budget(int(fits * 1.5))) > available
 
@@ -101,8 +88,7 @@ def test_max_events_for_disk_never_goes_negative() -> None:
 
 
 def test_memory_follows_the_largest_day_not_the_run() -> None:
-    """Features and evaluation both run one day at a time, so doubling the days of a
-    run at the same daily volume costs disk, not memory."""
+    """More days at the same daily volume cost disk, not memory (both stages run day by day)."""
     two_weeks = lanl_budget(239_000_000, n_days=14)
     four_weeks = lanl_budget(478_000_000, n_days=28)
     assert peak_rss_bytes(two_weeks) == peak_rss_bytes(four_weeks)
@@ -131,3 +117,11 @@ def test_available_disk_and_memory_are_readable_here(
 
     assert available_disk_bytes(tmp_path) == 12345
     assert available_memory_bytes() > 0
+
+
+def test_model_matrix_size_follows_the_model_feature_columns() -> None:
+    """The RAM estimate counts every column the models read, as float64."""
+    from authbench.features import MODEL_FEATURE_COLUMNS
+    from authbench.ingest.budget import MODEL_MATRIX_BYTES_PER_EVENT
+
+    assert len(MODEL_FEATURE_COLUMNS) * 8 == MODEL_MATRIX_BYTES_PER_EVENT

@@ -17,7 +17,7 @@ BUDGETS = [1, 3, 10, 40]
 
 
 def _frame(seed: int, levels: int) -> pl.DataFrame:
-    """Four days, scores on `levels` values (heavy ties), campaigns spanning days, shared seconds."""
+    """Four days, scores on `levels` values (heavy ties), campaigns across days, shared seconds."""
     rng = np.random.default_rng(seed)
     n = 600
     day = np.sort(rng.integers(0, 4, n))

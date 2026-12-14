@@ -1,8 +1,4 @@
-"""The conversion that will run once, for hours, on 1.05 billion rows.
-
-Until this file existed the module had zero test coverage — the stage that
-touches the most data was the least verified thing in the project.
-"""
+"""`to_parquet`: whole line blocks, bounded memory, exact row counts and clean overwrites."""
 
 from __future__ import annotations
 
@@ -57,8 +53,7 @@ def test_a_line_longer_than_a_block_is_never_truncated(tmp_path: Path) -> None:
 
 
 def test_memory_is_bounded_by_block_size_not_file_size(tmp_path: Path) -> None:
-    """The property the LANL run depends on: `auth.txt.gz` expands to roughly
-    65 GB, and no resident buffer may be a function of that."""
+    """No block exceeds `block_bytes` plus one line, whatever the file size."""
     src = _write(tmp_path / "src", ROWS * 5000, gzipped=True)
 
     sizes = [len(block) for block in iter_line_blocks(src, block_bytes=4096)]
@@ -83,8 +78,7 @@ def test_gzip_and_plain_sources_produce_identical_datasets(tmp_path: Path, gzipp
 
 
 def test_a_malformed_timestamp_is_counted_not_fatal(tmp_path: Path) -> None:
-    """One bad row in 1.05 billion must not abort a multi-hour conversion, and
-    must not vanish either: the row-count reconciliation has to stay exact."""
+    """A malformed timestamp is dropped and counted, and the row count still reconciles exactly."""
     lines = [*ROWS, "not-a-timestamp,U9@DOM1,U9@DOM1,C1,C2,Negotiate,Batch,LogOn,Success"]
     src = _write(tmp_path / "bad", lines)
 
@@ -128,9 +122,7 @@ def test_a_directory_with_partitions_is_refused_without_overwrite(tmp_path: Path
 
 
 def test_overwrite_replaces_every_part_of_an_earlier_conversion(tmp_path: Path) -> None:
-    """The defect it guards against: parts are named by block index, so a second
-    conversion with larger blocks wrote fewer parts and the first one's extra
-    parts stayed in the dataset as duplicated rows."""
+    """Overwrite removes every earlier part, even when larger blocks write fewer parts."""
     src = _write(tmp_path / "src", ROWS * 50)
     out = tmp_path / "out"
     first = to_parquet_partitioned(src, out, block_bytes=512)

@@ -1,9 +1,7 @@
-"""Positives ledger: the day rank of every red-team event under every model, and what follows from it.
+"""Positives ledger: the day rank of every red-team event under every model, and what follows.
 
-Every budget-shaped quantity (recall at any budget, per-campaign detection
-budgets, their quantiles and log-area, regrouped campaigns, resampling, the
-random-ranking null) is a function of these ranks and the day sizes alone. The
-ledger is written once per run, so these analyses never re-score a model.
+Every budget-shaped quantity is a function of these ranks and the day sizes alone, so the ledger,
+written once per run, lets these analyses run without re-scoring a model.
 """
 
 from __future__ import annotations
@@ -82,14 +80,14 @@ def budget_quantile(budgets: np.ndarray, q: float) -> int:
 def log_area(budgets: np.ndarray, k_max: int) -> float:
     """Area under campaign recall against log budget on [1, k_max], normalised to [0, 1].
 
-    R(k) is a step function of the b(c), so the integral of R(k) dk / k is exactly
-    the mean over campaigns of ln(k_max / b(c)) for b(c) <= k_max.
+    Exact: R(k) steps at each b(c), so the integral of R(k) dk / k is the mean over campaigns of
+    ln(k_max / b(c)) for b(c) <= k_max.
     """
     if not budgets.size or k_max <= 1:
         return 0.0
     within = budgets[budgets <= k_max].astype(np.float64)
     area = np.sum(np.log(k_max / within)) / (budgets.size * math.log(k_max))
-    # numpy's vectorised log differs in the last bit between CPUs; 12 decimals are machine-independent.
+    # numpy's vectorised log differs in the last bit across CPUs; 12 decimals remove that.
     return round(float(area), 12)
 
 
@@ -114,7 +112,7 @@ class BudgetSummary:
 def resample_summaries(
     budgets: np.ndarray, groups: np.ndarray, k_max: int, n_resamples: int, seed: int
 ) -> np.ndarray:
-    """Summaries over a cluster bootstrap that resamples whole groups (accounts) with replacement."""
+    """Summaries over a cluster bootstrap resampling whole groups (accounts) with replacement."""
     rng = np.random.default_rng(seed)
     labels, inverse = np.unique(groups, return_inverse=True)
     members = [np.flatnonzero(inverse == g) for g in range(labels.size)]
@@ -216,10 +214,8 @@ def summary_record(
 def regroup_campaigns(ledger: pl.DataFrame, users: pl.DataFrame, gap_hours: float) -> pl.DataFrame:
     """`event_id` and its campaign rebuilt per account at another gap, from one model's ledger.
 
-    As in `label.redteam_join.group_into_campaigns`, a campaign starts when the account's
-    previous positive is more than `gap_hours` earlier. Only the positives of this split
-    are seen, so a campaign that continues outside the split can divide differently than
-    over the whole red-team file.
+    A campaign starts after a gap over `gap_hours`, as in `label.redteam_join.group_into_campaigns`;
+    only this split's positives are seen, so grouping can differ from the whole red-team file.
     """
     ordered = (
         ledger.select("event_id", "campaign_id", "time")
@@ -277,8 +273,7 @@ def write_ledger_outputs(
     gaps_hours: list[float] | None = None,
     budgets: list[int] | None = None,
 ) -> dict[str, dict[str, object]]:
-    """Write positives_ledger.csv, day_sizes.csv, budget_summary.json and, with `gaps_hours`,
-    campaign_gap_sensitivity.json; return the summaries."""
+    """Write the ledger tables (gap sensitivity only with `gaps_hours`) and return the summaries."""
     ledger = pl.concat(
         [
             stats.positives.select(pl.lit(name).alias("model"), *LEDGER_COLUMNS[1:])

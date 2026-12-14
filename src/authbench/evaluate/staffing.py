@@ -1,27 +1,16 @@
-"""How many analysts a daily alert budget stands for.
-
-A budget is only meaningful against the people who would work it. The model is deliberately
-small and every input is published with its source and its weakness:
-
-- **Triage time per analyst-day: 2.7 hours.** Vectra (2023), a survey of 2,000 IT security
-  analysts at organisations of more than 1,000 employees, run by Sapio Research in
-  March-April 2023: "Analysts spend nearly 3 hours (2.7) each day manually triaging alerts".
-  Self-reported, vendor-commissioned.
-- **Minutes per alert: 10 to 20, 5 to 30 as a sensitivity range.** Li et al. (2026, section
-  4.5, figure 14c): half of 10 practitioners of one SOC answered 10 to 20 minutes to
-  investigate an alert. Self-reported, small, one SOC, a preprint. Published industry figures
-  run from about 5 to 40 minutes depending on what "triage" covers.
-
-The same survey reports 4,484 alerts a day per SOC, of which analysts could not deal with
-67%: about 1,480 handled a day across every tool a SOC runs, the ceiling for any one detector.
-"""
+"""How many analysts a daily alert budget stands for; each input is cited with its weakness."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+#: Vectra (2023), Sapio survey of 2,000 analysts: "nearly 3 hours (2.7) each day manually triaging
+#: alerts". Self-reported, vendor-commissioned.
 TRIAGE_MINUTES_PER_ANALYST_DAY = 2.7 * 60
+#: Li et al. (2026, sec. 4.5, fig. 14c): half of 10 practitioners of one SOC said 10 to 20 minutes.
+#: Self-reported, small, one SOC, a preprint; industry figures run from about 5 to 40 minutes.
 MINUTES_PER_ALERT = {"low": 5.0, "central_low": 10.0, "central_high": 20.0, "high": 30.0}
+#: Vectra (2023): 4,484 alerts a day per SOC, 67% not dealt with; the ceiling for any one detector.
 SOC_ALERTS_HANDLED_PER_DAY = 4484 * (1 - 0.67)
 
 

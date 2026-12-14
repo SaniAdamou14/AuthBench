@@ -313,3 +313,38 @@ Candidates found, all left unverified:
 - **King, personal communication, 23 October 2026.** Email from Isaiah King (American University) to the author, 23 October 2026, 20:59 UTC, in reply to the request of the same day (copy to H. Howie Huang). Points summarised in Section 9 with his permission ("You may summarize my response in the report"): Table VI values are "the average of 5 independent runs"; hidden dimensions "Probably [64,32] but others (Argus and CyberGFM) have replicated similar AUC and AP with [32,16]"; learning rate "0.01"; environment "PyTorch on a CentOS server", versions in `requirements.txt`; preprocessing "Most likely the version in the most up to date commit of the repo", preprocessing and training on separate machines, the repository "frequently outdated", and the `acm` branch possibly more up to date (journal rework); unaware of the preprocessing and loader issues, "it's possible there is a bug in the code that was overlooked"; licence: "I believe it is fully open source", to be MIT or GPL, "you are free to redistribute any part of the repo". Personal communications are cited in text only (APA 7, 8.9) and have no entry in `references.bib`.
 - **Configuration of our authors'-code runs.** `reports/runs/20261022T102638Z/euler_original/results.txt`, first line (run.py's argument namespace): `hidden=32, zdim=16`, `lr=0.005`, `patience=5`, `workers=4`, `tests=5`; the generator reads these values into the report.
 - **authbenchsoftware, updated 24 October 2026.** Record: https://zenodo.org/api/records/23623196, version 2.1.0, published 2026-10-24, title "AuthBench v2.1.0: temporally leak-free, alert-budget evaluation of authentication anomaly detectors", creator with ORCID 0009-0001-5561-753X, concept DOI 10.5281/zenodo.23183807. Version 2.0.0 (10.5281/zenodo.23588281) predates review round 3 and lacks the code behind the user-day activity rankings.
+
+## Added 3 December 2026 (v3 methods)
+
+Each DOI below resolved through Crossref on 2 or 3 December 2026, and the bibliographic fields were
+copied from that record (authors, title, journal or proceedings, volume, issue, pages). Full text
+was read for every entry, except where stated.
+
+- nosek2018: Crossref 10.1073/pnas.1708274114, PNAS 115(11), 2600-2606. Cited for preregistration
+  on existing data and its limits.
+- kiperwasser2016: Crossref 10.1162/tacl_a_00101, TACL 4, 313-327. Word dropout: a word is replaced
+  by the unknown symbol with probability alpha / (#(w) + alpha) (p. 323), alpha = 0.25 (their Table 2).
+- gibbs2021: NeurIPS 34 proceedings page (URL in the entry) and arXiv 2106.00170. The update
+  alpha_{t+1} = alpha_t + gamma (alpha - err_t), with err_t a binary miscoverage indicator, and the
+  long-run bound of Proposition 4.1 are stated for that update only. No DOI (NeurIPS).
+- le2021: Crossref 10.1109/TNSM.2021.3071928, IEEE TNSM 18(2), 1152-1164. Full text: the authors'
+  copy, which names this DOI as the version of record. Cited for the investigation budget.
+- ghantasala2026: arXiv 2611.38480v1, submitted 28 November 2026, eight authors; the arXiv comment
+  says it describes the method of US Patent Application Publication US 2026/0006036 A1. Preprint,
+  not peer-reviewed. Section 7.3 sets the review threshold as a quantile on a recent calibration
+  window for k alerts a day; section 14 scores LANL user-days with k = 10; Table 10 gives realised
+  alerts a day of 5.9 to 16.3 over its rows (columns aligned by hand from the PDF).
+- bilot2026lares: the authors' PDF (URL in the entry) and the ACSAC 2026 program (read 3 December
+  2026), which lists the paper; author order from the program, which
+  matches the entry. No DOI yet. Cited for Euler's loss with hosts unseen in training.
+- glasserman1992: Crossref 10.1287/mnsc.38.6.884, Management Science 38(6), 884-908. Cited for
+  common random numbers reducing the variance of a difference only for a limited class of systems.
+- bouthillier2021: MLSys 2021 proceedings page (URL in the entry) and arXiv 2103.03098; 16 authors
+  checked against the proceedings page. No DOI (MLSys).
+- mcnemar1947: Crossref 10.1007/BF02295996, Psychometrika 12(2), 153-157. Cited for the test only.
+- fagerland2013: Crossref 10.1186/1471-2288-13-91, BMC Medical Research Methodology 13, article 91.
+  Equations 5 and 6 (mid-p) and Table 6 are reproduced by `tests/unit/test_power.py`.
+- hoenig2001: Crossref 10.1198/000313001300339897, The American Statistician 55(1), 19-24. Observed
+  power is a function of the p-value and adds nothing to it.
+- dietterich1998: Crossref 10.1162/089976698300017197, Neural Computation 10(7), 1895-1923.
+  McNemar's test compares two fitted classifiers and does not measure training variance.
