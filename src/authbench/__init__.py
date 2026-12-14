@@ -1,3 +1,3 @@
 """AuthBench: leak-free, alert-budget-constrained benchmark for auth-log anomaly detection."""
 
-__version__ = "2.2.0"
+__version__ = "3.0.0"
