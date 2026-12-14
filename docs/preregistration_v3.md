@@ -311,6 +311,17 @@ the report's numbers. Effect: exploratory only; the v3 fidelity values have no s
 draw, to be compared with v2's five-seed means as such; for `ntlm` and `all` the configuration
 also changed (D3). No confirmatory analysis uses the check.
 
+**D16. Days that fill the C1 windows in `temporal`** (entry of 14 December 2026). Plan, section 4,
+C1: "Whole days before the test split feed the windows". The frozen code feeds them from the
+partition just before the test only (`warmup=timeline[-2]` in `train_eval.py`): day 0 in
+`harmonised`, but in `temporal` the three validation days, not the training days before them. Type:
+execution of a confirmatory analysis. Reason: the code passes one partition as warm-up; the gap
+between it and the plan's wording was not noticed before the freeze. Moment: (a), in the frozen
+code; found on 14 December 2026 in a review after the run. Effect: none on `harmonised`, the
+primary protocol. In `temporal`, which the plan calls descriptive, a seven-day window is never full
+on the three test days, so only W = 1 is summarised; with the training days 4 to 7 added, W = 7
+could have been summarised there.
+
 ### Unregistered steps (9 December 2026, after the run)
 
 Choices the plan left open, made by the author, each with the moment it was made.
@@ -356,6 +367,12 @@ days of `harmonised`.
 **Correction, 9 December 2026.** U2 above gives 0.0103 as the upper bound with divisor n at learning
 rate 0.01. That figure was computed from AP values rounded to six decimals; from the values in
 `results.txt` it is 0.0102. The verdict is unchanged.
+
+**Correction, 14 December 2026.** D12 above calls the run's own estimate "EUR 12.29". The hourly
+price passed to the run script (`HOURLY_EUR=0.857`, `machine/autopilot.sh`) was the provider
+console's price, shown in US dollars, so the fields `hourly_eur` and `cost_eur` of `run.json` hold
+dollars despite their names: the estimate is USD 12.29 for the full run alone, beside the USD 18.03
+the console shows for preparation, rehearsal and run.
 
 ## 9. AI use
 

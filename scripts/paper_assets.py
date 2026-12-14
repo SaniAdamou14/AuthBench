@@ -33,6 +33,8 @@ from authbench.evaluate.budget import (  # noqa: E402
     random_first_detection_quantile,
     random_first_detection_survival,
 )
+from authbench.evaluate.rolling import ADAPTIVE_CAP as ROLL_CAP  # noqa: E402
+from authbench.evaluate.stats_tests import holm_bonferroni  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / "reports" / "runs" / "20261208T230608Z"
@@ -419,6 +421,25 @@ def _protocol_macros(macros: Macros, p: Protocol) -> None:
     }
     for hours, name in ((1, "One"), (6, "Six"), (24, "TwentyFour"), (72, "SeventyTwo")):
         macros.add(f"{t}GapCampaigns{name}", str(gaps[hours]))
+    if t == "Harm":
+        _distinct_pairs(macros, p, users["comparisons"])
+
+
+def _distinct_pairs(macros: Macros, p: Protocol, user_pairs: list[dict[str, Any]]) -> None:
+    """Harmonised M1 equals M1u, so its 78 pairs hold M1 against M1u and 11 duplicates.
+
+    The counts over the 66 distinct pairs are given beside those of the run, and Holm over the
+    distinct pairs alone must not change any verdict, or the text's sentence is wrong.
+    """
+    for label, pairs in (("Pairs", p.pairs), ("UserCluster", user_pairs)):
+        distinct = [c for c in pairs if "M1_rules" not in (c["model_a"], c["model_b"])]
+        holm = holm_bonferroni([float(c["p_value_raw"]) for c in distinct])
+        if any(h != bool(c["significant"]) for h, c in zip(holm, distinct, strict=True)):
+            raise ValueError(f"Holm over the distinct {label} pairs changes a verdict.")
+        macros.add(f"Harm{label}Distinct", str(len(distinct)))
+        macros.add(
+            f"Harm{label}SignificantDistinct", str(sum(bool(c["significant"]) for c in distinct))
+        )
 
 
 def _permutation_p(x: list[float], y: list[float], observed: float) -> float:
@@ -1207,14 +1228,18 @@ class AuthorsRuns:
             np.mean([float(r[3]) / (float(r[3]) + float(r[4])) for r in self.runs])
         )
 
-    def row(self, label: str, total: re.Match[str], evaluated: int) -> str:
-        """A row of the Euler table; the spread is the standard deviation (divisor n - 1)."""
+    def row(self, label: str, events: str, total: re.Match[str], evaluated: int) -> str:
+        """A row of the Euler table; the spread is the standard deviation (divisor n - 1).
+
+        `events`: the NTLM lines without self-loops that the authors' preprocessing keeps, one
+        fewer than ours (it skips the first red-team line as a header, section on the test sets).
+        """
         n = len(self.runs)
         auc_sd = float(self.stderr["AUC"]) * math.sqrt(n)
         ap_sd = float(self.stderr["AP"]) * math.sqrt(n)
         cells = [
             label,
-            "NTLM, as above",
+            events,
             f"{_int(int(total.group(2)))} ({evaluated} scored)",
             f"{float(self.mean['AUC']):.4f} $\\pm$ {auc_sd:.4f}",
             f"{float(self.mean['AP']):.5f} $\\pm$ {ap_sd:.5f}",
@@ -1259,6 +1284,43 @@ def _c_five(macros: Macros, infix: str, runs: AuthorsRuns) -> None:
     macros.add(f"{name}ApGapSe", f"{gap_se:.1f}")
 
 
+def _fidelity_seeds(macros: Macros) -> None:
+    """Where seed 42, the only seed of this run's fidelity check (D15), fell among v2's five.
+
+    In the vocabulary configuration, whose code path is unchanged, seed 42 is also compared across
+    the two machines: same number of epochs, AUC equal to four decimals but not to the last bit.
+    """
+    for config, name in (("ntlm_vocabulary", "Vocabulary"), ("ntlm_code", "Code")):
+        runs = {r["seed"]: r for r in _load(V2_RUN / f"euler_fidelity_{config}.json")["runs"]}
+        if len(runs) != 5 or 42 not in runs:
+            raise ValueError(f"v2 fidelity {config}: five seeds with 42 expected.")
+        others = [r["auc"] for s, r in runs.items() if s != 42]
+        seed = runs[42]["auc"]
+        position = {True: "highest", False: "lowest"}
+        if not (seed > max(others) or seed < min(others)):
+            raise ValueError(f"v2 fidelity {config}: seed 42 is not the extreme the text says.")
+        macros.add(f"EulerFid{name}VtwoPosition", position[seed > max(others)])
+        macros.add(f"EulerFid{name}VtwoOthersLow", f"{min(others):.3f}")
+        macros.add(f"EulerFid{name}VtwoOthersHigh", f"{max(others):.3f}")
+        macros.add(f"EulerFid{name}VtwoSeedFortyTwo", f"{seed:.4f}")
+        if config == "ntlm_vocabulary":
+            v3 = _load(RUN / f"euler_fidelity_{config}.json")["runs"]
+            if len(v3) != 1 or v3[0]["seed"] != 42:
+                raise ValueError("The v3 fidelity check ran seed 42 alone (D15).")
+            if v3[0]["training_epochs"] != runs[42]["training_epochs"]:
+                raise ValueError("The text says both machines trained seed 42 for as many epochs.")
+            if v3[0]["auc"] == seed or round(v3[0]["auc"], 4) != round(seed, 4):
+                raise ValueError(
+                    "The text says the two AUCs agree to four decimals, not to the bit."
+                )
+            macros.add("EulerFidVocabularyEpochs", str(runs[42]["training_epochs"]))
+            macros.add("EulerFidVocabularyVtwoSix", f"{seed:.6f}")
+            macros.add("EulerFidVocabularyVthreeSix", f"{v3[0]['auc']:.6f}")
+            epochs = [r["training_epochs"] for s, r in runs.items() if s != 42]
+            macros.add("EulerFidVocabularyOthersEpochsLow", str(min(epochs)))
+            macros.add("EulerFidVocabularyOthersEpochsHigh", str(max(epochs)))
+
+
 def _euler(macros: Macros) -> None:
     rows = []
     for config, label in EULER_CONFIGS:
@@ -1292,6 +1354,7 @@ def _euler(macros: Macros) -> None:
             macros.add("EulerTestEdges", _int(data["test_edges"]))
             macros.add("EulerAnomalousEdges", str(data["anomalous_edges"]))
             macros.add("EulerNtlmEvents", _int(data["events_kept"]))
+    _fidelity_seeds(macros)
     # The authors' code in the October run (patience 5), which v2 compared with the paper.
     october = AuthorsRuns(V2_RUN / "euler_original" / "results.txt")
     n = len(october.runs)
@@ -1349,6 +1412,7 @@ def _euler(macros: Macros) -> None:
     assert nodes and kept
     macros.add("EulerAuthorsNodes", nodes.group(1).replace(",", "{,}"))
     macros.add("EulerAuthorsNtlmLines", kept.group(1).replace(",", "{,}"))
+    authors_events = _int(int(kept.group(2).replace(",", "")))
     macros.add("EulerAuthorsNtlmNoLoops", kept.group(2).replace(",", "{,}"))
     macros.add("EulerAuthorsRuns", str(n))
     macros.add("EulerAuthorsAuc", f"{auc_mean:.4f}")
@@ -1360,7 +1424,12 @@ def _euler(macros: Macros) -> None:
     macros.add("EulerAuthorsFirstSnapshot", first.group(1))
     macros.add("EulerAuthorsEvaluated", str(evaluated))
     rows.append(
-        october.row(f"Authors' code, patience {october.patience} (v2 run)", total, evaluated)
+        october.row(
+            f"Authors' code, patience {october.patience} (v2 run)",
+            authors_events,
+            total,
+            evaluated,
+        )
     )
     # C5: the same code and data at the paper's patience; it must score the same test edges.
     for infix, path in EULER_C_FIVE.items():
@@ -1369,7 +1438,12 @@ def _euler(macros: Macros) -> None:
             raise ValueError(f"C5 {infix}: the authors' code scored other test edges than in v2.")
         _c_five(macros, infix, runs)
         rows.append(
-            runs.row(f"Authors' code, patience {runs.patience}, lr {runs.lr}", total, evaluated)
+            runs.row(
+                f"Authors' code, patience {runs.patience}, lr {runs.lr}",
+                authors_events,
+                total,
+                evaluated,
+            )
         )
     # Exploratory: sizes 64 and 32 at the run script's patience (9 November 2026, outside the plan).
     sizes = AuthorsRuns(EULER_SIZES)
@@ -1387,10 +1461,22 @@ def _euler(macros: Macros) -> None:
     macros.add("EulerSizesApSd", f"{sizes.ap.std(ddof=1):.4f}")
     macros.add("EulerSizesApMax", f"{sizes.ap.max():.4f}")
     macros.add("EulerSizesAucMean", f"{sizes.auc.mean():.4f}")
+    # One repetition is far below the others: the mean of the other four is given beside it.
+    lowest = int(np.argmin(sizes.ap))
+    others = np.delete(sizes.ap, lowest)
+    if not sizes.ap[lowest] < 0.5 * others.min():
+        raise ValueError("The text calls the lowest 64/32 repetition an outlier; it is not.")
+    macros.add("EulerSizesApMin", f"{sizes.ap[lowest]:.4f}")
+    macros.add("EulerSizesApMeanOthers", f"{others.mean():.4f}")
+    if not others.mean() > ap_mean:
+        raise ValueError(
+            "The text says the other four 64/32 repetitions average above the defaults."
+        )
     rows.append(
         sizes.row(
             f"Authors' code, sizes {sizes.hidden}/{sizes.zdim}, patience {sizes.patience}, "
             f"lr {sizes.lr} (exploratory)",
+            authors_events,
             total,
             evaluated,
         )
@@ -1851,8 +1937,80 @@ def _rolling(macros: Macros, p: Protocol) -> None:
     macros.add(f"{t}RollKeepAny", str(sum(1 for m in models if sum(kept[m].values()))))
     for name, count in failing.items():
         macros.add(f"{t}RollNonTrivial{name}", str(count))
+    if t == "Harm":
+        _rolling_diagnostics(macros, p, data, policies)
     _write(f"table_rolling_{t.lower()}.tex", rows)
     _write(f"table_rolling_summary_{t.lower()}.tex", summary)
+
+
+def _rolling_diagnostics(
+    macros: Macros,
+    p: Protocol,
+    data: dict[str, list[dict[str, Any]]],
+    policies: list[tuple[int, int, float]],
+) -> None:
+    """Why C1 fails, read from the run's daily alerts, harmonised protocol only.
+
+    The adaptive quota is rebuilt from the daily alerts: it starts at k, the warm-up day 0 does not
+    move it (no earlier day, so no threshold, `rolling.py`), and after each reported day it moves by
+    gamma times the shortfall, clipped to [1, 10 k]. A volume jump is a test day with at least 1.2
+    times the events of the day before: the label-free day sizes give it, no score.
+    """
+    sizes = {d: row["events"] for d, row in p.days_by_number.items()}
+    jumps = {d for d in sizes if d - 1 in sizes and sizes[d] >= 1.2 * sizes[d - 1]}
+    adaptive = floor_policies = floor_days = cap_days = 0
+    tail = {w: [0, 0] for w in ROLL_WINDOWS}
+    changed = 0
+    for model in p.non_trivial():
+        by_policy = {(r["budget"], r["window_days"], r["gamma"]): r for r in data[model]}
+        for k, w, g in policies:
+            r = by_policy[(k, w, g)]
+            if g > 0:
+                adaptive += 1
+                quota, reached = float(k), False
+                for alerts in r["alerts_per_day"]:
+                    reached |= quota == 1
+                    floor_days += quota == 1
+                    cap_days += quota == ROLL_CAP * k
+                    quota = float(np.clip(quota + g * (k - alerts), 1, ROLL_CAP * k))
+                floor_policies += reached
+            days = list(zip(r["days"], r["alerts_per_day"], r["complete_window"], strict=True))
+            if not any(f for _, _, f in days):
+                continue
+
+            def keeps(
+                skip: int | None, days: list[tuple[int, int, bool]] = days, k: int = k
+            ) -> bool:
+                ratios = np.array([a / k for d, a, f in days if f and d != skip], dtype=float)
+                return bool(0.5 <= np.median(ratios) <= 2 and np.mean(ratios > 2) <= 0.10)
+
+            changed += keeps(None) != keeps(2)
+            ratios = np.array([a / k for _, a, f in days if f], dtype=float)
+            if 0.5 <= np.median(ratios) <= 2 and not keeps(None):
+                over = [d for d, a, f in days if f and a > 2 * k]
+                tail[w][0] += len(over)
+                tail[w][1] += sum(d in jumps for d in over)
+    if cap_days:
+        raise ValueError("The text says the adaptive quota never reaches its cap.")
+    if changed:
+        raise ValueError("The text says leaving out test day 2 changes no C1 verdict.")
+    macros.add("HarmRollAdaptivePolicies", str(adaptive))
+    macros.add("HarmRollAdaptiveFloorPolicies", str(floor_policies))
+    macros.add("HarmRollAdaptiveFloorDays", _int(floor_days))
+    macros.add("HarmRollJumpDays", str(len(jumps)))
+    macros.add("HarmRollJumpDayList", ", ".join(str(d) for d in sorted(jumps)))
+    for w, (over, on_jump) in tail.items():
+        name = ROLL_WINDOWS[w]
+        macros.add(f"HarmRollTailDays{name}", _int(over))
+        macros.add(f"HarmRollTailJumpDays{name}", _int(on_jump))
+        macros.add(f"HarmRollTailJumpShare{name}", _pct(on_jump / over, 0))
+    for model in ("M0a_random",):
+        by_policy = {(r["budget"], r["window_days"], r["gamma"]): r for r in data[model]}
+        for g, rule in ROLL_RULES.items():
+            r = by_policy[(500, 1, g)]
+            if r["days"][1] != 2:
+                raise ValueError("The second reported harmonised day is not day 2.")
+            macros.add(f"HarmRandomRollDayTwo{rule}", _int(r["alerts_per_day"][1]))
 
 
 def _sensitivity(macros: Macros, protocols: tuple[Protocol, ...]) -> None:
