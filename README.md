@@ -9,11 +9,13 @@ Comprehensive Multi-Source Cyber-Security Events dataset.
 [![Paper DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23687498.svg)](https://doi.org/10.5281/zenodo.23687498)
 [![Software DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23183807.svg)](https://doi.org/10.5281/zenodo.23183807)
 
+**Report, version 3:** source [`reports/paper/main.tex`](reports/paper/main.tex), built on the
+full LANL run of 8 and 9 December 2026 under an analysis plan made public before the run
+([`docs/preregistration_v3.md`](docs/preregistration_v3.md)); not yet archived.
 **Report, version 2:** [doi.org/10.5281/zenodo.23687498](https://doi.org/10.5281/zenodo.23687498)
 (a separate record, because a Zenodo issue,
 [zenodo/zenodo-rdm#1501](https://github.com/zenodo/zenodo-rdm/issues/1501), blocks new versions of version 1's record),
-source [`reports/paper/main.tex`](reports/paper/main.tex), built on the full LANL run of
-22 October 2026; version 1 is archived at
+built on the full LANL run of 22 October 2026; version 1 is archived at
 [doi.org/10.5281/zenodo.23159768](https://doi.org/10.5281/zenodo.23159768).
 **Code, all versions:** [doi.org/10.5281/zenodo.23183807](https://doi.org/10.5281/zenodo.23183807)
 (release v2.2.0, [10.5281/zenodo.23843172](https://doi.org/10.5281/zenodo.23843172), corrects one bound of report version 2;
@@ -37,12 +39,14 @@ v2.1.0, [10.5281/zenodo.23623196](https://doi.org/10.5281/zenodo.23623196), is t
 
 ## The result
 
-The full LANL run of 22 October 2026 evaluates eleven detectors and two floors
+The full LANL run of 8 and 9 December 2026 evaluates eleven detectors and two floors
 (rules with and without labels, rarity scores, PCA, three outlier detectors, two
 autoencoders and Euler) on all 58 days, under two protocols; ten of the detectors
-are distinct in the harmonised protocol below, where M1 reduces to M1u. Provenance, every
-number and every caveat:
-[`reports/runs/20261022T102638Z/RUN.md`](reports/runs/20261022T102638Z/RUN.md).
+are distinct in the harmonised protocol below, where M1 reduces to M1u. The analyses
+that no earlier run measured were fixed in a public plan before the run; every departure
+from it is logged there and in the report's appendix. Provenance:
+[`reports/runs/20261208T230608Z/RUN.md`](reports/runs/20261208T230608Z/RUN.md). Every
+number below is in the report, generated from the run outputs.
 
 ![Campaign recall against the daily alert budget, both protocols](reports/paper/generated/figure_campaign_recall.png)
 
@@ -51,7 +55,7 @@ number and every caveat:
 **Harmonised protocol** (Larroche, 2026): train on hours 0-41, test on hours
 41-1392 (57 days, 702 red-team events in 162 campaigns over 98 accounts), no
 label read anywhere. Its 369,569,626 events and 702 positives are exactly the
-LANL event set of Larroche (2026, Table 4).
+LANL event set of Larroche (2026, Table 4). One fit per detector (seed 42):
 
 | Model | AUC-PR [95% BCa] | ROC-AUC | Camp. @500 events | Camp. @500 user-days | Budget for 1st detection | P(random ≤ it) |
 |---|---|---:|---:|---:|---:|---:|
@@ -60,53 +64,50 @@ LANL event set of Larroche (2026, Table 4).
 | M1u rules, uniform (= M1 here) | 1.16e-6 [8.35e-7, 1.78e-6] | 0.244 | 0.0% | 0.0% | 41,065 | 0.984 |
 | M2a pair rarity | 4.21e-4 [2.59e-4, 8.78e-4] | 0.949 | 1.2% | 21.6% | 405 | 0.040 |
 | M2c source rarity | 1.58e-5 [1.08e-5, 2.83e-5] | 0.926 | 0.0% | 50.6% | 3,737 | 0.314 |
-| M2b PCA | 1.23e-5 [7.83e-6, 1.78e-5] | 0.888 | 2.5% | 41.4% | **20** | **0.002** |
+| M2b PCA | 1.23e-5 [7.83e-6, 1.78e-5] | 0.888 | 2.5% | 41.4% | 20 | 0.002 |
 | M3a Isolation Forest | 7.37e-5 [4.43e-5, 1.31e-4] | 0.957 | 0.0% | 16.0% | 718 | 0.070 |
 | M3b HBOS | 5.92e-5 [4.20e-5, 9.21e-5] | **0.979** | 0.0% | 13.0% | 1,262 | 0.120 |
 | M3c ECOD | 1.71e-4 [1.07e-4, 3.60e-4] | 0.972 | 0.0% | 29.0% | 1,691 | 0.157 |
-| M4a autoencoder | 3.94e-5 [2.55e-5, 6.85e-5] | 0.935 | 1.9% | 37.7% | 59 | 0.006 |
-| M4b VAE | 5.53e-5 [3.52e-5, 9.50e-5] | 0.959 | **4.3%** | 43.8% | 27 | 0.003 |
-| M5c Euler | **7.19e-4** [4.75e-4, 1.24e-3] | 0.961 | 0.6% | 51.2% | 203 | 0.020 |
+| M4a autoencoder | 1.72e-5 [1.16e-5, 2.66e-5] | 0.922 | 1.9% | 34.6% | 111 | 0.011 |
+| M4b VAE | 8.33e-5 [5.44e-5, 1.31e-4] | 0.963 | **3.7%** | 37.7% | **13** | **0.001** |
+| M5c Euler (reimplementation) | **5.64e-4** [3.78e-4, 9.26e-4] | 0.953 | 1.2% | 45.7% | 232 | 0.023 |
 | *Most distinct destinations that day (no detector, no label)* | | | | **56.8%** | | |
 
-- **No detector catches a campaign at 10 alerts a day**, in either protocol.
-  At 500 events a day the best is 4.3% of the campaigns (harmonised, VAE) and
-  9.6% (temporal, PCA, tuned on validation labels).
-- **Read at the level of the intrusion**, the autoencoder alerts on the attack's
-  first test day at 100 alerts a day, and PCA and the VAE a week later at 50,
-  but none of these is established beyond one fit: PCA does so in 2 of its 5
-  fits, the others were fitted once, and the first day is partial (hours 41 to
-  47): without it the autoencoder's first detection moves from 59 to 528.
-- **Threshold-free metrics and budgets**: in the harmonised protocol, which reads
-  no label, neither ROC-AUC (ρ = 0.55 with the median campaign budget, Holm
-  p = 0.734) nor AUC-PR (0.79, p = 0.100) orders the detectors by their
-  campaign budgets; a campaign-weighted AP does (0.93, p = 0.005). No metric
-  orders them by first detection; with ten detectors, that is absence of
-  evidence, not independence.
-- **Another seed is another result**: PCA's harmonised first detection ranges
-  from 13 to 243 alerts a day over five fitting seeds (median 137); the
-  autoencoders and Euler were fitted once.
-- **Units measure fan-out**: ranked as user-days, Euler and source rarity reach
-  about half of the campaigns at 500 a day, but ranking each day's users by how
-  many distinct computers they touched, with no detector and no label, reaches
-  56.8% (30.2% at 50 a day, against 13.6% for Euler). No detector beats that
-  count. Against random event scores aggregated by their maximum (6.0% at 500)
-  most detectors still stand out; against a uniform ranking of user-days (3.0%)
-  everything does, which is why that null was the wrong one. Computed after the
-  run by `scripts/user_day_activity.py`.
+- **In the fits reported, no detector catches a campaign at 10 alerts a day**, in
+  either protocol; at 500 events a day the best is 3.7% of the campaigns
+  (harmonised, VAE) and 9.6% (temporal, PCA, tuned on validation labels). Over five
+  fitting seeds, two fits do catch one at 10 a day (the VAE at 6, Euler at 9), and one
+  of Euler's fits reaches 24.7% at 500 while three reach none: which detector is best
+  is a property of the fits drawn.
+- **Read at the level of the intrusion**, the autoencoder and Euler alert on the
+  attack's first, partial test day at 500 alerts a day, and PCA and the VAE a week
+  later at 50. Only the VAE's early detection holds for all five seeds.
+- **Thresholds set each day from earlier days' scores** (planned before the run):
+  apart from the random floor, at best 4 of 16 policies (PCA) keep a detector's daily
+  alerts within its budget, and the days that break it are often busy days after
+  quiet ones.
+- **Threshold-free metrics and budgets**: in the harmonised protocol, ROC-AUC does not
+  order the detectors by their median campaign budget (ρ = 0.60, Holm p = 0.509),
+  while AUC-PR (0.95, p = 0.001) and a campaign-weighted AP (0.94, p = 0.003) do.
+  In report version 2 AUC-PR did not (0.79, p = 0.100): the change comes from the
+  three refitted neural detectors alone. No metric orders the detectors by first
+  detection.
+- **The training seed**: four pairwise AUC-PR differences that the bootstrap calls
+  significant are seed-dependent: another pair of fits orders the two detectors the
+  other way.
+- **Units measure fan-out**: ranked as user-days, source rarity reaches 50.6% of the
+  campaigns at 500 a day, but ranking each day's users by how many distinct
+  computers they touched, with no detector and no label, reaches 56.8% (30.2% at 50
+  a day). No detector beats that count.
 - **A threshold fixed on the 41 training hours does not hold**: calibrated for
   10 alerts a day, PCA raises 149 a day on average on the test, 8,222 on its
   worst day.
-- **Euler**: the authors' own code, rerun on the same machine with its released
-  preprocessing and the defaults of its run script (hidden sizes 32 and 16,
-  learning rate 0.005), stays within 0.003 of its published AUC (0.9879 against
-  0.9906) and below half its published average precision in all five runs (at
-  most 0.0080 against 0.0155). Its first author answered on 23 October 2026: the
-  published row is a mean of five runs and probably used hidden sizes 64 and 32
-  with a learning rate of 0.01. That configuration has not been run yet, so the
-  AP gap is a result about the released defaults, not about the published run.
-  AuthBench's reimplementation reaches 0.9570 and 0.0027 on the same test
-  events, and the test sets are reconciled edge by edge with the paper's counts.
+- **Euler**: the authors' own code, with its released preprocessing, stays near its
+  published AUC but below its published average precision (0.0155): mean 0.0058 at
+  the defaults of its run script, 0.0079 and 0.0074 at the paper's patience with
+  learning rates 0.005 and 0.01, and 0.0051 in an exploratory run at the hidden sizes
+  its first author indicates. Under the rule fixed before the run, the published AP
+  is not reproduced; those sizes at the paper's patience remain to be run.
 
 **Temporal protocol** (train days 0-7, validation 8-10, test 11-13, all
 events, 282 red-team events in 52 campaigns): M1, its weights tuned on
@@ -114,9 +115,8 @@ validation labels, first detects at 42 alerts a day and catches 1, 2 and 3
 campaigns at 50, 100 and 500; with uniform weights the same rules rank the red
 team below benign traffic (ROC-AUC 0.244), because machine-account and
 failure rules point the wrong way on LANL. Removing the 50 training red-team
-events (regime R2) moves Euler's first detection from 15,945 to 8,481 and the
-autoencoder's from 494 to 1,565, changes that cannot be separated from fitting
-noise with one fit each.
+events (regime R2) moves Euler's first detection from 7,982 to 9,945 and the
+autoencoder's from 715 to 2,192, within the range of their five seeds.
 
 > **One intrusion, not 162 campaigns.** 683 of the 715 distinct red-team events
 > (95.5%) start from one source computer, C17693, and only four source
@@ -435,11 +435,11 @@ last column hold the property on every push.
 | The daily alert budget, ties and first detection, as readable whole-frame definitions | `evaluate/budget.py` | `tests/unit/test_budget.py`, `tests/unit/test_budget_metrics.py` |
 | The same metrics as computed on LANL, one day at a time | `evaluate/statistics.py` (`SplitAccumulator`), fed by `pipeline/train_eval.py` (`score_split`) | `tests/unit/test_statistics.py`, which checks each one against `evaluate/budget.py` and scikit-learn |
 | Confidence intervals, and when the report may say "outperforms" | `evaluate/stats_tests.py` | `tests/unit/test_paired_bootstrap.py` |
-| Every number, table and figure of the report | `scripts/paper_assets.py`, from `reports/runs/20261022T102638Z/` | CI regenerates `reports/paper/generated/` and fails on any difference |
+| Every number, table and figure of the report | `scripts/paper_assets.py`, from `reports/runs/20261208T230608Z/` (and the earlier run it compares with) | CI regenerates `reports/paper/generated/` and fails on any difference |
 
 The report's run was produced by `scripts/run_lanl.sh`, not by `dvc repro`
 (see the end of `dvc.yaml`); its commit, machine, data source and logs are in
-[`reports/runs/20261022T102638Z/RUN.md`](reports/runs/20261022T102638Z/RUN.md).
+[`reports/runs/20261208T230608Z/RUN.md`](reports/runs/20261208T230608Z/RUN.md).
 
 ## Saying "outperforms" only when it is earned
 
@@ -572,7 +572,12 @@ Being explicit about this is part of the point of the benchmark.
 
 **Done**
 
-- **The full LANL run of 22 October 2026** (primary, the basis of report
+- **The full LANL run of 8 and 9 December 2026** (primary, the basis of report
+  version 3): the same protocols and detectors, the neural detectors refitted
+  with five seeds, the analyses of the plan, and the authors' Euler code at the
+  paper's patience.
+  [`reports/runs/20261208T230608Z/`](reports/runs/20261208T230608Z/RUN.md).
+- **The full LANL run of 22 October 2026** (the basis of report
   version 2): all 58 days, the `temporal` split in both regimes and Larroche's
   `harmonised` protocol, with the autoencoders and Euler, Euler's fidelity
   check and the authors' own Euler code on the same machine.
@@ -631,7 +636,10 @@ packaging). Version 1 is published as a preprint on Zenodo, DOI
 [10.5281/zenodo.23159768](https://doi.org/10.5281/zenodo.23159768); version 2,
 rewritten on the full run of 22 October 2026 after three rounds of simulated
 review (see its AI use disclosure), is
-[10.5281/zenodo.23687498](https://doi.org/10.5281/zenodo.23687498), and arXiv submission in `cs.CR` awaits an endorsement. There is still deliberately no
+[10.5281/zenodo.23687498](https://doi.org/10.5281/zenodo.23687498), and arXiv submission in `cs.CR` awaits an endorsement.
+Version 3, on the run of 8 and 9 December 2026 under the analysis plan of
+[`docs/preregistration_v3.md`](docs/preregistration_v3.md), is the source in this
+repository and is not yet archived. There is still deliberately no
 `report` stage in `dvc.yaml`: LaTeX compilation is not part of the
 reproducible pipeline `dvc repro` runs, only of the write-up built on top of
 its output.
@@ -674,7 +682,8 @@ Requires Python ≥3.11, <3.13. Optional extras: `classical` (PyOD), `deep`
 - One intrusion: 97.5% of the test red-team events start from one host, so
   campaigns are not independent attacks.
 - Campaign grouping has no canonical definition; the gap threshold is a
-  published parameter, and its sensitivity analysis has not been run yet.
+  published parameter, and the report gives the campaign counts at 1, 6, 24
+  and 72 hours.
 - No adaptive adversary: LANL's red team was not evading these specific models.
 
 Full discussion: [`docs/limitations.md`](docs/limitations.md).

@@ -28,7 +28,8 @@ Each partition also reads `history_warmup_days: 2` days before its first day,
 featurised but never written, so its first events have a past. This was the
 evaluated configuration of September 2026 (`reports/lanl/wider_window_results/`); since
 23 October 2026 the report is built on the full run `reports/runs/20261022T102638Z/`, which
-evaluates this split and `harmonised` with the current code. The first LANL
+evaluates this split and `harmonised` with the current code; report version 3 is built on
+the full run `reports/runs/20261208T230608Z/` of 8 and 9 December 2026, same split. The first LANL
 run used one day per partition (train 5, validation 8, test 12) without warm-up,
 because an 8 GB machine could not hold more; it is kept in `reports/lanl/RUN.md`.
 
