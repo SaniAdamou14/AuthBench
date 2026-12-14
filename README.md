@@ -18,7 +18,8 @@ full LANL run of 8 and 9 December 2026 under an analysis plan made public before
 built on the full LANL run of 22 October 2026; version 1 is archived at
 [doi.org/10.5281/zenodo.23159768](https://doi.org/10.5281/zenodo.23159768).
 **Code, all versions:** [doi.org/10.5281/zenodo.23183807](https://doi.org/10.5281/zenodo.23183807)
-(release v2.2.0, [10.5281/zenodo.23843172](https://doi.org/10.5281/zenodo.23843172), corrects one bound of report version 2;
+(release v3.0.0, [10.5281/zenodo.25190620](https://doi.org/10.5281/zenodo.25190620), is the code of report version 3;
+v2.2.0, [10.5281/zenodo.23843172](https://doi.org/10.5281/zenodo.23843172), corrects one bound of report version 2;
 v2.1.0, [10.5281/zenodo.23623196](https://doi.org/10.5281/zenodo.23623196), is the code of report version 2; v2.0.0 is
 [10.5281/zenodo.23588281](https://doi.org/10.5281/zenodo.23588281) and v1.0.0
 [10.5281/zenodo.23183808](https://doi.org/10.5281/zenodo.23183808)).
@@ -77,7 +78,7 @@ LANL event set of Larroche (2026, Table 4). One fit per detector (seed 42):
   either protocol; at 500 events a day the best is 3.7% of the campaigns
   (harmonised, VAE) and 9.6% (temporal, PCA, tuned on validation labels). Over five
   fitting seeds, two fits do catch one at 10 a day (the VAE at 6, Euler at 9), and one
-  of Euler's fits reaches 24.7% at 500 while three reach none: which detector is best
+  of Euler's fits reaches 24.7% at 500 while two reach none: which detector is best
   is a property of the fits drawn.
 - **Read at the level of the intrusion**, the autoencoder and Euler alert on the
   attack's first, partial test day at 500 alerts a day, and PCA and the VAE a week
@@ -650,7 +651,8 @@ the GitHub-Zenodo integration: all versions under
 [10.5281/zenodo.23183808](https://doi.org/10.5281/zenodo.23183808), `v2.0.0` as
 [10.5281/zenodo.23588281](https://doi.org/10.5281/zenodo.23588281), `v2.1.0`, the code of report version 2, as
 [10.5281/zenodo.23623196](https://doi.org/10.5281/zenodo.23623196), `v2.2.0` as
-[10.5281/zenodo.23843172](https://doi.org/10.5281/zenodo.23843172). `.zenodo.json` sets the archive's metadata (author ORCID,
+[10.5281/zenodo.23843172](https://doi.org/10.5281/zenodo.23843172), `v3.0.0`, the code of report version 3, as
+[10.5281/zenodo.25190620](https://doi.org/10.5281/zenodo.25190620). `.zenodo.json` sets the archive's metadata (author ORCID,
 licence, keywords, the link to the report). `CITATION.cff` carries both identifiers, and
 GitHub's "Cite this repository" button reads from it directly.
 
