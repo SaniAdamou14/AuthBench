@@ -6,17 +6,18 @@ budget-constrained evaluation harness, with a case study on the LANL
 Comprehensive Multi-Source Cyber-Security Events dataset.
 
 [![CI](https://github.com/SaniAdamou14/AuthBench/actions/workflows/ci.yml/badge.svg)](https://github.com/SaniAdamou14/AuthBench/actions/workflows/ci.yml)
-[![Paper DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23687498.svg)](https://doi.org/10.5281/zenodo.23687498)
+[![Paper DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23687497.svg)](https://doi.org/10.5281/zenodo.23687497)
 [![Software DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23183807.svg)](https://doi.org/10.5281/zenodo.23183807)
 
-**Report, version 3:** source [`reports/paper/main.tex`](reports/paper/main.tex), built on the
-full LANL run of 8 and 9 December 2026 under an analysis plan made public before the run
-([`docs/preregistration_v3.md`](docs/preregistration_v3.md)); not yet archived.
-**Report, version 2:** [doi.org/10.5281/zenodo.23687498](https://doi.org/10.5281/zenodo.23687498)
-(a separate record, because a Zenodo issue,
-[zenodo/zenodo-rdm#1501](https://github.com/zenodo/zenodo-rdm/issues/1501), blocks new versions of version 1's record),
-built on the full LANL run of 22 October 2026; version 1 is archived at
-[doi.org/10.5281/zenodo.23159768](https://doi.org/10.5281/zenodo.23159768).
+**Report, version 3:** [doi.org/10.5281/zenodo.25190954](https://doi.org/10.5281/zenodo.25190954)
+(source [`reports/paper/main.tex`](reports/paper/main.tex)), built on the full LANL run of
+8 and 9 December 2026 under an analysis plan made public before the run
+([`docs/preregistration_v3.md`](docs/preregistration_v3.md)). It is a new version of version 2,
+[doi.org/10.5281/zenodo.23687498](https://doi.org/10.5281/zenodo.23687498), which stays available
+(run of 22 October 2026); the DOI of all versions of the report is
+[10.5281/zenodo.23687497](https://doi.org/10.5281/zenodo.23687497). Version 1 is a separate record,
+[doi.org/10.5281/zenodo.23159768](https://doi.org/10.5281/zenodo.23159768) (a Zenodo issue,
+[zenodo/zenodo-rdm#1501](https://github.com/zenodo/zenodo-rdm/issues/1501), blocks new versions of its record).
 **Code, all versions:** [doi.org/10.5281/zenodo.23183807](https://doi.org/10.5281/zenodo.23183807)
 (release v3.0.0, [10.5281/zenodo.25190620](https://doi.org/10.5281/zenodo.25190620), is the code of report version 3;
 v2.2.0, [10.5281/zenodo.23843172](https://doi.org/10.5281/zenodo.23843172), corrects one bound of report version 2;
@@ -639,8 +640,9 @@ rewritten on the full run of 22 October 2026 after three rounds of simulated
 review (see its AI use disclosure), is
 [10.5281/zenodo.23687498](https://doi.org/10.5281/zenodo.23687498), and arXiv submission in `cs.CR` awaits an endorsement.
 Version 3, on the run of 8 and 9 December 2026 under the analysis plan of
-[`docs/preregistration_v3.md`](docs/preregistration_v3.md), is the source in this
-repository and is not yet archived. There is still deliberately no
+[`docs/preregistration_v3.md`](docs/preregistration_v3.md), is
+[10.5281/zenodo.25190954](https://doi.org/10.5281/zenodo.25190954), a new version of the
+record of version 2. There is still deliberately no
 `report` stage in `dvc.yaml`: LaTeX compilation is not part of the
 reproducible pipeline `dvc repro` runs, only of the write-up built on top of
 its output.

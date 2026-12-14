@@ -1,6 +1,7 @@
 # Technical report
 
-`main.tex` is the AuthBench report, version 3 (draft, not yet archived): written
+`main.tex` is the AuthBench report, version 3, archived as
+[10.5281/zenodo.25190954](https://doi.org/10.5281/zenodo.25190954): written
 against the full LANL run of 8 and 9 December 2026
 (`../runs/20261208T230608Z/`, code at the tag `v3.0.1-freeze`), both protocols,
 with the analyses fixed beforehand in
@@ -19,7 +20,7 @@ Version 2 is archived as
 correction (the favourable end of the tie bracket is the exact maximum over tie
 orders, so pair rarity at 10 alerts per day reads 34.0% instead of 32.1%
 harmonised and 38.5% instead of 32.7% temporal) is carried by version 3. Cite
-the archived version 2 until version 3 is archived.
+version 3 for the current results; version 2 stays available under its own DOI.
 
 ## Where every number comes from
 

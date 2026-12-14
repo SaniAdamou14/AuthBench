@@ -54,9 +54,10 @@ preferred-citation:
       orcid: "https://orcid.org/0009-0001-5561-753X"
       affiliation: University of the People
   year: 2026
-  month: 10
+  month: 12
   publisher:
     name: Zenodo
-  notes: "Preprint, version 2. Version 1: https://doi.org/10.5281/zenodo.23159768"
-  doi: "10.5281/zenodo.23687498"
-  url: "https://doi.org/10.5281/zenodo.23687498"
+  version: v3
+  notes: "Preprint, version 3 (a new version of version 2, 10.5281/zenodo.23687498; all versions: 10.5281/zenodo.23687497). Version 1: https://doi.org/10.5281/zenodo.23159768"
+  doi: "10.5281/zenodo.25190954"
+  url: "https://doi.org/10.5281/zenodo.25190954"
