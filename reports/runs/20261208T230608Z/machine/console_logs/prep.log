@@ -1,4 +1,4 @@
-== 1. Outils
+== 1. Tools
 Hit:1 https://mirror.hetzner.com/ubuntu/packages noble InRelease
 Hit:2 https://mirror.hetzner.com/ubuntu/packages noble-updates InRelease
 Hit:3 https://mirror.hetzner.com/ubuntu/packages noble-backports InRelease
@@ -24,10 +24,10 @@ To add $HOME/.local/bin to your PATH, either restart your shell or run:
     source $HOME/.local/bin/env (sh, bash, zsh)
     source $HOME/.local/bin/env.fish (fish)
 uv 0.13.13 (x86_64-unknown-linux-gnu)
-== 2. Code au tag v3.0.1-freeze
+== 2. Code at the tag v3.0.1-freeze
 Cloning into 'AuthBench'...
-OK : v3.0.1-freeze = 5b92be25476a702435efab24711f219b5f188372
-== 3. Données LANL (miroir Imperial College)
+OK: v3.0.1-freeze = 5b92be25476a702435efab24711f219b5f188372
+== 3. LANL data (Imperial College mirror)
   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
                                  Dload  Upload   Total   Spent    Left  Speed
   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100  4858  100  4858    0     0  21329      0 --:--:-- --:--:-- --:--:-- 21307
@@ -39,7 +39,7 @@ total 7447772
 -rw-r--r-- 1 root root       4858 Dec  8 16:58 redteam.txt.gz
 eee54f2ee202756f25e403b7b896ec1d4c6152f1ab65fc1b5beb3a3187faf53d  data/raw/auth.txt.gz
 e8ffba5383035389b0de67ccbe8ec61ba10d3cb4467e754cb9f5188b3d7a4aff  data/raw/redteam.txt.gz
-OK : fichiers identiques octet par octet à ceux du run du 22 oct. 2026
+OK: files byte-identical to those of the run of 22 October 2026
 == 4. Machine
 32
                total        used        free      shared  buff/cache   available
@@ -47,4 +47,4 @@ Mem:             122           1         114           0           8         121
 Swap:              0           0           0
 Filesystem      Size  Used Avail Use% Mounted on
 /dev/sda1       563G  8.6G  532G   2% /
-Préparation terminée. Étape suivante : la répétition, dans tmux (voir le guide).
+Preparation finished. Next step: the rehearsal, in tmux (see the guide).
