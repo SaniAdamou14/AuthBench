@@ -78,7 +78,7 @@ LANL event set of Larroche (2026, Table 4). One fit per detector (seed 42):
   either protocol; at 500 events a day the best is 3.7% of the campaigns
   (harmonised, VAE) and 9.6% (temporal, PCA, tuned on validation labels). Over five
   fitting seeds, two fits do catch one at 10 a day (the VAE at 6, Euler at 9), and one
-  of Euler's fits reaches 24.7% at 500 while three reach none: which detector is best
+  of Euler's fits reaches 24.7% at 500 while two reach none: which detector is best
   is a property of the fits drawn.
 - **Read at the level of the intrusion**, the autoencoder and Euler alert on the
   attack's first, partial test day at 500 alerts a day, and PCA and the VAE a week
