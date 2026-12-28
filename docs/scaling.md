@@ -1,5 +1,9 @@
 # Scaling: what a real LANL run costs, and how to make it fit
 
+> **Current figures (from 22 October 2026):** about 55 GB of disk and 19 GB of RAM for the full
+> dataset. Tables below that show about 81 GB and 49 GB describe the earlier pipeline and are
+> kept as history.
+
 Run `authbench preflight` (or `make preflight`) for these numbers computed on
 *your* machine, and `authbench preflight --events N` to price a slice. This
 document explains where the numbers come from and what was done to bring them
